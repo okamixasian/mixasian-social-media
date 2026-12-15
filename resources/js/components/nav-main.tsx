@@ -18,22 +18,24 @@ export function NavMain({ items }: { items: Item[] }) {
 
     return (
         <SidebarGroup className="p-0">
-            <SidebarGroupLabel className="mb-2.5 h-auto px-0 text-xs leading-[1.45] font-medium text-muted-foreground">
+            <SidebarGroupLabel className="mb-2.5 h-auto px-0 text-xs leading-[1.45] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
                 Main Menu
             </SidebarGroupLabel>
             <nav aria-label="Main menu">
-                <SidebarMenu className="gap-[3px]">
+                <SidebarMenu className="gap-[3px] group-data-[collapsible=icon]:items-center">
                     {items.map(({ href, icon: Icon, title }) => {
                         const active =
                             href !== undefined && isCurrentOrParentUrl(href);
                         const content = (
                             <>
                                 {Icon && <Icon aria-hidden="true" />}
-                                <span>{title}</span>
+                                <span className="group-data-[collapsible=icon]:sr-only">
+                                    {title}
+                                </span>
                             </>
                         );
                         const className =
-                            'h-11 gap-[11px] rounded-[8px] px-[10px] text-[13px] font-semibold text-muted-foreground data-[active=true]:text-sidebar-foreground disabled:opacity-75';
+                            'h-11 gap-[11px] rounded-[8px] px-[10px] text-[13px] font-semibold text-muted-foreground data-[active=true]:text-sidebar-foreground disabled:opacity-75 group-data-[collapsible=icon]:justify-center';
 
                         return (
                             <SidebarMenuItem key={title}>

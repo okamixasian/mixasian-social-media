@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { CalendarDays, Facebook, Instagram, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ClientContentPreview } from '@/components/client-content-preview';
+import { scheduleReturnQuery } from '@/components/client-schedule-navigation';
 import { ClientDraftFileDrop } from '@/components/client-draft-file-drop';
 import type { DraftFilePreview } from '@/components/client-draft-file-drop';
 import InputError from '@/components/input-error';
@@ -26,6 +27,7 @@ import { store, update } from '@/routes/clients/content';
 import type {
     ClientDraft,
     ClientPlatform,
+    ClientScheduleContext,
     ClientSummary,
     ContentFormat,
     MetaSummary,
@@ -43,9 +45,14 @@ type DraftForm = {
     media: File[];
     cover: File | null;
     remove_cover: boolean;
+    music: File | null;
+    remove_music: boolean;
 };
 
-type DraftUploads = Pick<DraftForm, 'media' | 'cover' | 'remove_cover'>;
+type DraftUploads = Pick<
+    DraftForm,
+    'media' | 'cover' | 'remove_cover' | 'music' | 'remove_music'
+>;
 
 export function ClientDraftDialog({
     client,
@@ -53,6 +60,7 @@ export function ClientDraftDialog({
     accountPictures,
     slot,
     draft,
+    scheduleContext,
     onClose,
 }: {
     client: ClientSummary;
@@ -60,6 +68,7 @@ export function ClientDraftDialog({
     accountPictures?: MetaProfilePictures | null;
     slot: string | null;
     draft?: ClientDraft;
+    scheduleContext?: ClientScheduleContext;
     onClose: () => void;
 }) {
     const form = useForm<DraftForm>({
@@ -72,6 +81,8 @@ export function ClientDraftDialog({
         media: [],
         cover: null,
         remove_cover: false,
+        music: null,
+        remove_music: false,
     });
     const { data, errors, processing, progress, setData } = form;
     const settings = formats[data.format];
@@ -82,6 +93,11 @@ export function ClientDraftDialog({
         accountPictures === undefined;
     const keepMedia = draft?.format === data.format;
     const savedMedia = keepMedia ? draft.media : [];
+    const savingUnfinishedCaption =
+        !draft &&
+        data.format !== 'story' &&
+        data.caption.trim() !== '' &&
+        (data.title.trim() === '' || data.media.length === 0);
     const savedCover =
         !data.remove_cover && data.format === 'reels' && draft?.coverUrl
             ? { url: draft.coverUrl, name: 'Current cover', video: false }
@@ -90,17 +106,35 @@ export function ClientDraftDialog({
     const [coverPreview, setCoverPreview] = useState<DraftFilePreview | null>(
         null,
     );
+    const [musicPreview, setMusicPreview] = useState<{
+        file: File;
+        url: string;
+    } | null>(null);
     const [sizeError, setSizeError] = useState('');
     const [confirmClose, setConfirmClose] = useState(false);
     const [inactiveUploads, setInactiveUploads] = useState<
         Partial<Record<ContentFormat, DraftUploads>>
     >({});
     const hasInactiveChanges = Object.values(inactiveUploads).some(
-        ({ media, cover, remove_cover }) =>
-            media.length > 0 || cover !== null || remove_cover,
+        ({ media, cover, remove_cover, music, remove_music }) =>
+            media.length > 0 ||
+            cover !== null ||
+            remove_cover ||
+            music !== null ||
+            remove_music,
     );
     const activeAssets = assets.filter(({ file }) => data.media.includes(file));
     const activeCover = coverPreview?.file === data.cover ? coverPreview : null;
+    const savedMusic = keepMedia ? draft?.music : null;
+    const selectedMusic =
+        data.music && musicPreview?.file === data.music
+            ? { name: data.music.name, url: musicPreview.url }
+            : null;
+    const activeMusic = data.music
+        ? selectedMusic
+        : data.remove_music
+          ? null
+          : savedMusic;
     const filesError = Object.entries(errors).find(([key]) =>
         key.startsWith('media.'),
     )?.[1];
@@ -149,6 +183,18 @@ export function ClientDraftDialog({
         return () => URL.revokeObjectURL(url);
     }, [data.cover]);
 
+    useEffect(() => {
+        const file = data.music;
+        if (file === null) {
+            setMusicPreview(null);
+            return;
+        }
+
+        const url = URL.createObjectURL(file);
+        setMusicPreview({ file, url });
+        return () => URL.revokeObjectURL(url);
+    }, [data.music]);
+
     function changeFormat(format: ContentFormat) {
         if (format === data.format) return;
 
@@ -159,6 +205,8 @@ export function ClientDraftDialog({
                 media: data.media,
                 cover: data.cover,
                 remove_cover: data.remove_cover,
+                music: data.music,
+                remove_music: data.remove_music,
             },
         });
         setData((current) => ({
@@ -167,13 +215,17 @@ export function ClientDraftDialog({
             media: next?.media ?? [],
             cover: next?.cover ?? null,
             remove_cover: next?.remove_cover ?? false,
+            music: next?.music ?? null,
+            remove_music: next?.remove_music ?? false,
         }));
         const uploadErrors = Object.keys(errors).filter(
             (key): key is keyof typeof errors =>
                 key === 'media' ||
                 key.startsWith('media.') ||
                 key === 'cover' ||
-                key === 'remove_cover',
+                key === 'remove_cover' ||
+                key === 'music' ||
+                key === 'remove_music',
         );
         if (uploadErrors.length > 0) form.clearErrors(...uploadErrors);
         setSizeError('');
@@ -182,7 +234,7 @@ export function ClientDraftDialog({
     function saveDraft(withoutSlot = false) {
         const total = data.media.reduce(
             (size, file) => size + file.size,
-            data.cover?.size ?? 0,
+            (data.cover?.size ?? 0) + (data.music?.size ?? 0),
         );
         if (total > 48 * 1024 * 1024) {
             setSizeError('The total upload must be 48 MB or smaller.');
@@ -191,13 +243,22 @@ export function ClientDraftDialog({
         setSizeError('');
         const route = draft
             ? update.form.patch({ client: client.id, contentItem: draft.id })
-            : store.form(client.id);
+            : store.form(client.id, {
+                  query: scheduleReturnQuery(scheduleContext),
+              });
 
         form.transform((values) =>
-            withoutSlot ? { ...values, slot: null } : values,
+            withoutSlot
+                ? {
+                      ...values,
+                      slot: null,
+                      save_incomplete: savingUnfinishedCaption,
+                  }
+                : values,
         );
         form.post(route.action, {
             forceFormData: true,
+            preserveScroll: Boolean(scheduleContext),
             onSuccess: onClose,
         });
     }
@@ -221,7 +282,11 @@ export function ClientDraftDialog({
                         {draft ? 'Edit draft' : 'Add content'}
                     </DialogTitle>
                     <DialogDescription className="wrap-anywhere">
-                        {draft ? 'Update the draft for ' : 'Save a draft for '}
+                        {draft
+                            ? 'Update the draft for '
+                            : slot
+                              ? 'Schedule publication for '
+                              : 'Save a draft for '}
                         {client.name}.
                     </DialogDescription>
                 </DialogHeader>
@@ -436,7 +501,7 @@ export function ClientDraftDialog({
                                 key={data.format}
                                 id="content-files"
                                 label={
-                                    keepMedia
+                                    savedMedia.length > 0
                                         ? 'Replace media (optional)'
                                         : 'Upload content'
                                 }
@@ -505,6 +570,92 @@ export function ClientDraftDialog({
                                         )}
                                 </div>
                             )}
+                            {data.format !== 'feed' && (
+                                <div className="grid min-w-0 gap-2">
+                                    <Label htmlFor="content-music">
+                                        Music (optional)
+                                    </Label>
+                                    <Input
+                                        id="content-music"
+                                        type="file"
+                                        accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav"
+                                        aria-describedby="content-music-help"
+                                        disabled={processing}
+                                        onChange={(event) => {
+                                            const file =
+                                                event.currentTarget.files?.[0];
+                                            if (!file) return;
+                                            setData('music', file);
+                                            form.clearErrors('music');
+                                            setSizeError('');
+                                            event.currentTarget.value = '';
+                                        }}
+                                    />
+                                    <p
+                                        id="content-music-help"
+                                        className="text-xs text-muted-foreground"
+                                    >
+                                        MP3 or WAV, up to 8 MB. Music replaces
+                                        the original video audio.
+                                        {data.format === 'story' &&
+                                            ' A photo with music becomes a 15-second video.'}
+                                    </p>
+                                    <InputError message={errors.music} />
+                                    {activeMusic && (
+                                        <div className="grid min-w-0 gap-2 rounded-md border bg-muted/30 p-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="min-w-0 text-sm wrap-anywhere">
+                                                    {activeMusic.name}
+                                                </p>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={processing}
+                                                    onClick={() => {
+                                                        setData((current) => ({
+                                                            ...current,
+                                                            music: null,
+                                                            remove_music:
+                                                                !!savedMusic,
+                                                        }));
+                                                        setSizeError('');
+                                                    }}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </div>
+                                            <audio
+                                                key={activeMusic.url}
+                                                src={activeMusic.url}
+                                                controls
+                                                preload="none"
+                                                aria-label="Music preview"
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    )}
+                                    {data.remove_music &&
+                                        savedMusic &&
+                                        !data.music && (
+                                            <Button
+                                                type="button"
+                                                variant="link"
+                                                size="sm"
+                                                className="w-fit px-0"
+                                                disabled={processing}
+                                                onClick={() =>
+                                                    setData(
+                                                        'remove_music',
+                                                        false,
+                                                    )
+                                                }
+                                            >
+                                                Restore saved music
+                                            </Button>
+                                        )}
+                                </div>
+                            )}
                         </div>
                         <div
                             role="region"
@@ -564,7 +715,7 @@ export function ClientDraftDialog({
                             {draft
                                 ? 'Save changes'
                                 : slot
-                                  ? 'Add draft to slot'
+                                  ? 'Schedule publish'
                                   : 'Save draft'}
                         </Button>
                     </DialogFooter>
@@ -572,9 +723,13 @@ export function ClientDraftDialog({
                 <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Save your changes?</DialogTitle>
+                            <DialogTitle>
+                                {savingUnfinishedCaption
+                                    ? 'Save this caption as a draft?'
+                                    : 'Save your changes?'}
+                            </DialogTitle>
                             <DialogDescription>
-                                {slot && !draft
+                                {savingUnfinishedCaption || (slot && !draft)
                                     ? 'You can save this as an unscheduled draft in Content.'
                                     : 'You can continue editing from the Content tab.'}
                                 {hasInactiveChanges &&

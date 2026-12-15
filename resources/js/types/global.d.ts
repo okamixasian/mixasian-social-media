@@ -1,4 +1,8 @@
 import type { Auth } from '@/types/auth';
+import type {
+    ClientProfilePictureEntry,
+    SidebarClient,
+} from '@/types/client-content';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -12,7 +16,11 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
-            connectedClientCount: number;
+            sidebarClients: SidebarClient[];
+            clientProfilePictures?: Record<
+                number,
+                ClientProfilePictureEntry | undefined
+            >;
             [key: string]: unknown;
         };
     }

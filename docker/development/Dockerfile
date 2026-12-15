@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim AS node
 FROM php:8.4-cli-bookworm
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev \
+    && apt-get install -y --no-install-recommends ffmpeg libpq-dev \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl \
     && rm -rf /var/lib/apt/lists/*
 

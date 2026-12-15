@@ -19,15 +19,29 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'facebook_page_id', 'facebook_page_name', 'instagram_account_id', 'instagram_username',
-    'access_token', 'instagram_user_access_token', 'expires_at', 'checked_at', 'needs_reconnect',
+    'access_token', 'instagram_user_access_token', 'expires_at', 'checked_at', 'needs_reconnect', 'profile_pictures_revision',
 ])]
-#[Hidden(['access_token', 'instagram_user_access_token'])]
+#[Hidden(['access_token', 'instagram_user_access_token', 'profile_pictures_revision'])]
 class ClientMetaConnection extends Model
 {
     /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function profilePictureIdentity(): string
+    {
+        return hash('sha256', implode(':', [$this->getKey(), $this->facebook_page_id, $this->instagram_account_id]));
+    }
+
+    public function profilePictureRevision(): string
+    {
+        return hash('sha256', implode(':', [
+            $this->profilePictureIdentity(),
+            $this->getRawOriginal('profile_pictures_revision'),
+            $this->getRawOriginal('access_token'),
+        ]));
     }
 
     public function requiresReconnect(): bool

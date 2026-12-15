@@ -60,11 +60,13 @@ class ClientWorkspaceTest extends TestCase
         $this->post(route('clients.content.store', $client), $this->feed())->assertSessionHasErrors('media');
 
         $this->assertFalse($client->refresh()->is_active);
+        $this->get(route('clients.show', $client))
+            ->assertInertia(fn (Assert $page) => $page->where('agenda.days.0.slots.0.available', false));
         $this->assertDatabaseCount('client_content_items', 0);
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_team_can_upload_a_private_carousel_draft_to_an_assigned_clients_slot(): void
+    public function test_team_can_upload_and_schedule_a_private_carousel_in_one_step(): void
     {
         $client = $this->clientWithSlots();
         $team = User::factory()->create();
@@ -74,6 +76,7 @@ class ClientWorkspaceTest extends TestCase
         $this->post(route('clients.content.store', $client), [
             ...$this->feed(),
             'slot' => '2026-12-07 09:30',
+            'platforms' => ['facebook'],
             'media' => [$this->image('first.png'), $this->image('second.png')],
             'status' => 'published',
         ])->assertRedirect(route('clients.show', ['client' => $client, 'week' => '2026-12-07']));
@@ -82,8 +85,15 @@ class ClientWorkspaceTest extends TestCase
         $this->assertDatabaseHas('client_content_items', [
             'id' => $draft->id,
             'user_id' => $team->id,
-            'status' => 'draft',
+            'status' => 'scheduled',
             'proposed_at' => '2026-12-07 01:30:00',
+        ]);
+        $this->assertDatabaseHas('client_content_publications', [
+            'client_content_item_id' => $draft->id,
+            'platform' => 'facebook',
+            'account_id' => '120',
+            'status' => 'pending',
+            'available_at' => '2026-12-07 01:30:00',
         ]);
         $this->assertCount(2, $draft->media);
         Storage::disk('local')->assertExists($draft->media[0]['path']);
@@ -92,8 +102,9 @@ class ClientWorkspaceTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canManage', false)
                 ->has('contents.data', 1)
-                ->where('contents.data.0.status', 'draft')
+                ->where('contents.data.0.status', 'scheduled')
                 ->where('contents.data.0.proposedAt', '07 Dec 2026, 09:30')
+                ->where('contents.data.0.proposedAtIso', '2026-12-07T09:30:00+08:00')
                 ->where('contents.data.0.author', $team->name)
                 ->where('contents.data.0.media.0.name', 'first.png')
                 ->missing('contents.data.0.media.0.path'));
@@ -105,7 +116,9 @@ class ClientWorkspaceTest extends TestCase
 
         $this->get(route('clients.show', $client))->assertInertia(fn (Assert $page) => $page
             ->where('agenda.days.0.slots.0.available', false)
-            ->where('agenda.days.0.slots.0.content.title', $draft->title));
+            ->where('agenda.days.0.slots.0.content.title', $draft->title)
+            ->where('agenda.days.0.slots.0.content.proposedAtIso', '2026-12-07T09:30:00+08:00')
+            ->where('agenda.days.0.slots.0.content.status', 'scheduled'));
     }
 
     public function test_client_and_media_access_are_checked_for_every_request(): void
@@ -158,6 +171,35 @@ class ClientWorkspaceTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_scheduling_validation_fails_without_booking_the_slot_or_leaving_files(): void
+    {
+        $client = $this->clientWithSlots();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        config(['services.meta.media_base_url' => 'https://media.example.com']);
+
+        $this->post(route('clients.content.store', $client), [
+            ...$this->feed(),
+            'platforms' => ['instagram'],
+            'slot' => '2026-12-07 09:30',
+        ])->assertSessionHasErrors(['slot' => 'Use JPEG for Instagram photos and Reel covers.']);
+        $this->assertDatabaseCount('client_content_items', 0);
+        $this->assertDatabaseCount('client_content_publications', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $this->post(route('clients.content.store', $client), [
+            ...$this->feed(),
+            'platforms' => ['instagram'],
+        ])->assertSessionHasNoErrors();
+        $draft = $client->contentItems()->sole();
+        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 09:30'])
+            ->assertSessionHasErrors(['slot' => 'Use JPEG for Instagram photos and Reel covers.']);
+
+        $this->assertSame('draft', $draft->refresh()->status);
+        $this->assertNull($draft->proposed_at);
+        $this->assertDatabaseCount('client_content_publications', 0);
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+    }
+
     public function test_upload_validates_format_and_stores_a_story_without_caption(): void
     {
         $client = Client::factory()->create();
@@ -181,6 +223,59 @@ class ClientWorkspaceTest extends TestCase
             'link_label' => 'See the collection',
             'proposed_at' => null,
         ]);
+    }
+
+    public function test_a_caption_can_be_saved_as_an_unscheduled_draft_until_media_is_added(): void
+    {
+        $client = $this->clientWithSlots();
+        $member = User::factory()->create();
+        $member->assignedClients()->attach($client);
+        $this->actingAs($member);
+
+        $this->post(route('clients.content.store', $client), [
+            'caption' => 'Caption for the upcoming launch.',
+            'format' => 'feed',
+            'platforms' => ['instagram'],
+            'save_incomplete' => true,
+        ])->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'content']));
+
+        $draft = $client->contentItems()->sole();
+        $this->assertSame('Untitled draft', $draft->title);
+        $this->assertSame([], $draft->media);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertNull($draft->proposed_at);
+        $this->get(route('clients.show', ['client' => $client, 'tab' => 'content']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('contents.data.0.caption', 'Caption for the upcoming launch.')
+                ->where('contents.data.0.proposedAtIso', null)
+                ->where('contents.data.0.status', 'draft')
+                ->where('contents.data.0.canPublish', false));
+        $this->get(route('clients.show', $client))
+            ->assertInertia(fn (Assert $page) => $page->has('unscheduledDrafts', 0));
+        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 09:30'])
+            ->assertSessionHasErrors(['slot' => 'Add media before scheduling this draft.']);
+
+        $this->patch(route('clients.content.update', [$client, $draft]), $this->feed())->assertRedirect();
+        $this->get(route('clients.show', $client))
+            ->assertInertia(fn (Assert $page) => $page->where('unscheduledDrafts.0.id', $draft->id));
+        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 09:30'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_the_caption_draft_option_cannot_bypass_validation_when_adding_to_a_slot(): void
+    {
+        $client = $this->clientWithSlots();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $this->post(route('clients.content.store', $client), [
+            'caption' => 'An unfinished caption.',
+            'format' => 'reels',
+            'platforms' => ['instagram'],
+            'slot' => '2026-12-07 09:30',
+            'save_incomplete' => true,
+        ])->assertSessionHasErrors(['title', 'media']);
+
+        $this->assertDatabaseCount('client_content_items', 0);
     }
 
     public function test_an_existing_draft_can_be_placed_in_an_open_slot_and_rescheduled_without_uploading_again(): void
@@ -210,19 +305,34 @@ class ClientWorkspaceTest extends TestCase
             'from_unscheduled' => true,
         ])->assertRedirect(route('clients.show', ['client' => $client, 'week' => '2026-12-07']));
 
+        $publication = $draft->publications()->sole();
+        $this->assertSame('scheduled', $draft->refresh()->status);
+        $this->assertSame('2026-12-07 01:30:00', $publication->available_at->format('Y-m-d H:i:s'));
+        $this->get(route('clients.show', ['client' => $client, 'draft' => $draft->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('selectedDraft.id', $draft->id));
+
         $this->put(route('clients.content.schedule', [$client, $draft]), [
             'slot' => '2026-12-07 10:30',
             'from_unscheduled' => true,
         ])->assertSessionHasErrors('slot');
 
-        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 10:30'])
-            ->assertSessionHasNoErrors();
+        $this->put(route('clients.content.schedule', [
+            'client' => $client,
+            'contentItem' => $draft,
+            'from_schedule' => 1,
+            'date' => '2026-12-13',
+            'view' => 'month',
+        ]), ['slot' => '2026-12-07 10:30'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'publish', 'date' => '2026-12-07', 'view' => 'month']));
 
         $this->assertDatabaseHas('client_content_items', [
             'id' => $draft->id,
-            'status' => 'draft',
+            'status' => 'scheduled',
             'proposed_at' => '2026-12-07 02:30:00',
         ]);
+        $this->assertSame($publication->id, $draft->publications()->sole()->id);
+        $this->assertSame('2026-12-07 02:30:00', $publication->refresh()->available_at->format('Y-m-d H:i:s'));
         $this->assertCount(1, Storage::disk('local')->allFiles());
 
         $this->get(route('clients.show', $client))->assertInertia(fn (Assert $page) => $page
@@ -248,15 +358,16 @@ class ClientWorkspaceTest extends TestCase
         $this->assertNull($draft->refresh()->proposed_at);
     }
 
-    public function test_edit_keeps_the_slot_and_existing_media_until_a_replacement_is_saved(): void
+    public function test_edit_keeps_the_legacy_proposed_slot_and_existing_media_until_a_replacement_is_saved(): void
     {
         $client = $this->clientWithSlots();
         $member = User::factory()->create();
         $member->assignedClients()->attach($client);
         $this->actingAs($member);
-        $this->post(route('clients.content.store', $client), [...$this->feed(), 'slot' => '2026-12-07 09:30'])->assertRedirect();
+        $this->post(route('clients.content.store', $client), $this->feed())->assertSessionHasNoErrors();
 
         $draft = $client->contentItems()->sole();
+        $draft->update(['proposed_at' => now()->setTime(1, 30)]);
         $original = $draft->media[0]['path'];
         $metadata = [
             'title' => 'Updated title',
@@ -293,6 +404,7 @@ class ClientWorkspaceTest extends TestCase
         $this->actingAs($member);
         $this->post(route('clients.content.store', $client), [...$this->feed(), 'slot' => '2026-12-07 09:30'])->assertRedirect();
         $draft = $client->contentItems()->sole();
+        $this->delete(route('clients.content.publication.destroy', [$client, $draft]))->assertSessionHasNoErrors();
 
         $this->delete(route('clients.content.destroy', [$client, $draft]))->assertForbidden();
         $this->assertModelExists($draft);
@@ -306,6 +418,136 @@ class ClientWorkspaceTest extends TestCase
             ->where('agenda.days.0.slots.0.available', true));
     }
 
+    public function test_the_calendar_groups_publications_by_wita_day_across_month_boundaries(): void
+    {
+        $client = Client::factory()->create();
+        $other = Client::factory()->create();
+        $team = User::factory()->create();
+        $team->assignedClients()->attach($client);
+        $this->actingAs($team);
+        $this->travelTo(now('UTC')->setDate(2026, 12, 31)->setTime(16, 0));
+
+        $content = ['format' => 'feed', 'platforms' => ['facebook'], 'media' => []];
+        $december = $client->contentItems()->create([
+            ...$content, 'title' => 'December', 'proposed_at' => '2026-12-31 15:59:00',
+        ]);
+        $january = $client->contentItems()->create([
+            ...$content, 'title' => 'January', 'proposed_at' => '2026-12-31 16:00:00',
+        ]);
+        $january->forceFill(['status' => 'published'])->save();
+        $other->contentItems()->create([
+            ...$content, 'title' => 'Another client', 'proposed_at' => '2027-01-08 01:00:00',
+        ]);
+
+        $this->get(route('clients.show', ['client' => $client, 'tab' => 'publish', 'view' => 'month', 'layout' => 'schedule']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('agenda.layout', 'schedule')
+                ->where('agenda.date', '2027-01-01')
+                ->where('agenda.today', '2027-01-01')
+                ->where('agenda.start', '2027-01-01')
+                ->where('agenda.end', '2027-01-31')
+                ->where('agenda.previous', '2026-12-01')
+                ->where('agenda.next', '2027-02-01')
+                ->has('agenda.days', 2)
+                ->where('agenda.days.0.date', '2026-12-31')
+                ->where('agenda.days.0.slots.0.time', '23:59')
+                ->where('agenda.days.0.slots.0.content.id', $december->id)
+                ->where('agenda.days.1.date', '2027-01-01')
+                ->where('agenda.days.1.slots.0.time', '00:00')
+                ->where('agenda.days.1.slots.0.content.id', $january->id)
+                ->where('agenda.days.1.slots.0.content.status', 'published')
+                ->where('agenda.days.1.slots.0.content.canReschedule', false));
+
+        $this->get(route('clients.show', ['client' => $client, 'date' => '2027-01-01', 'view' => 'month', 'layout' => 'list']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('agenda.layout', 'list')
+                ->where('agenda.date', '2027-01-01')
+                ->where('agenda.days.1.slots.0.content.id', $january->id));
+
+        $this->get(route('clients.show', ['client' => $client, 'week' => '2027-01-10']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('agenda.view', 'week')
+                ->where('agenda.layout', null)
+                ->where('agenda.start', '2027-01-04')
+                ->where('agenda.end', '2027-01-10')
+                ->has('agenda.days', 0));
+
+        $this->get(route('clients.show', ['client' => $other, 'tab' => 'publish', 'view' => 'month']))
+            ->assertNotFound();
+    }
+
+    public function test_calendar_forms_keep_the_open_period_when_saving_and_queueing_content(): void
+    {
+        $client = $this->clientWithSlots();
+        $member = User::factory()->create();
+        $member->assignedClients()->attach($client);
+        $this->actingAs($member);
+
+        $context = ['from_schedule' => 1, 'view' => 'month', 'date' => '2026-12-23', 'layout' => 'list'];
+        $calendar = ['client' => $client, 'tab' => 'publish', 'date' => '2026-12-23', 'view' => 'month', 'layout' => 'list'];
+
+        $this->post(route('clients.content.store', ['client' => $client, ...$context]), [
+            ...$this->feed(),
+            'title' => 'Calendar draft',
+        ])->assertRedirect(route('clients.show', $calendar));
+        $draft = $client->contentItems()->sole();
+        $this->assertSame('draft', $draft->status);
+
+        $this->post(route('clients.content.store', ['client' => $client, ...$context]), [
+            ...$this->feed(),
+            'slot' => '2027-01-04 09:30',
+        ])->assertRedirect(route('clients.show', [...$calendar, 'date' => '2027-01-04']));
+
+        $draft->update(['proposed_at' => '2026-12-14 01:30:00']);
+        $action = ['client' => $client, 'contentItem' => $draft, ...$context];
+
+        $this->post(route('clients.content.publication.store', $action))
+            ->assertRedirect(route('clients.show', $calendar));
+        $this->assertSame('scheduled', $draft->refresh()->status);
+        $this->assertSame('pending', $draft->publications()->sole()->status);
+
+        $this->delete(route('clients.content.publication.destroy', $action))
+            ->assertRedirect(route('clients.show', $calendar));
+        $this->assertSame('draft', $draft->refresh()->status);
+        $this->assertNull($draft->proposed_at);
+        $this->assertSame(0, $draft->publications()->count());
+
+        $this->post(route('clients.content.store', ['client' => $client, ...$context, 'view' => 'invalid']), $this->feed())
+            ->assertSessionHasErrors('view');
+        $this->post(route('clients.content.store', ['client' => $client, ...$context, 'layout' => 'invalid']), $this->feed())
+            ->assertSessionHasErrors('layout');
+        $this->assertDatabaseCount('client_content_items', 2);
+    }
+
+    public function test_a_draft_link_uses_the_same_clients_wita_slot_and_explains_a_stale_selection(): void
+    {
+        $client = $this->clientWithSlots();
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin);
+
+        $this->post(route('clients.content.store', $client), [
+            ...$this->feed(),
+            'slot' => '2026-12-21 09:30',
+        ])->assertSessionHasNoErrors();
+        $item = $client->contentItems()->sole();
+        $draftLink = route('clients.show', ['client' => $client, 'draft' => $item->id]);
+
+        $this->get($draftLink)->assertInertia(fn (Assert $page) => $page
+            ->where('agenda.date', '2026-12-21')
+            ->where('selectedDraft.id', $item->id)
+            ->where('draftUnavailable', false));
+
+        $item->forceFill(['status' => 'publishing'])->save();
+
+        $this->get($draftLink)->assertInertia(fn (Assert $page) => $page
+            ->where('agenda.date', '2026-12-21')
+            ->where('selectedDraft', null)
+            ->where('draftUnavailable', true));
+        $this->put(route('clients.content.schedule', [$client, $item]), ['slot' => '2026-12-28 09:30'])
+            ->assertSessionHasErrors(['slot' => 'This content can no longer be rescheduled.']);
+        $this->assertSame('2026-12-21 01:30:00', $item->refresh()->proposed_at->toDateTimeString());
+    }
+
     private function clientWithSlots(): Client
     {
         $client = Client::factory()->create();
@@ -313,6 +555,19 @@ class ClientWorkspaceTest extends TestCase
         $days[0] = ['enabled' => true, 'times' => ['09:30']];
         $client->weekly_schedule = $days;
         $client->save();
+        config([
+            'services.meta.app_id' => '100',
+            'services.meta.config_id' => '200',
+            'services.meta.app_secret' => 'test-secret',
+        ]);
+        $client->metaConnection()->create([
+            'facebook_page_id' => '120',
+            'facebook_page_name' => 'Test Page',
+            'instagram_account_id' => '230',
+            'instagram_username' => 'test_profile',
+            'access_token' => 'test-page-token',
+            'checked_at' => now(),
+        ]);
 
         return $client;
     }
@@ -324,7 +579,7 @@ class ClientWorkspaceTest extends TestCase
             'title' => 'Product launch',
             'format' => 'feed',
             'caption' => 'An upcoming launch.',
-            'platforms' => ['facebook', 'instagram'],
+            'platforms' => ['facebook'],
             'media' => [$this->image('launch.png')],
         ];
     }

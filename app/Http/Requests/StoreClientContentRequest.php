@@ -15,17 +15,31 @@ class StoreClientContentRequest extends FormRequest
     {
         $existing = $this->route('contentItem');
         $requiresMedia = ! $existing instanceof ClientContentItem || $existing->format !== $this->input('format');
+        $captionDraft = ! $existing instanceof ClientContentItem
+            && $this->boolean('save_incomplete')
+            && ! $this->filled('slot')
+            && in_array($this->input('format'), ['feed', 'reels'], true)
+            && $this->filled('caption');
+        $isFeed = $this->input('format') === 'feed';
 
         return [
-            'title' => ['required', 'string', 'max:120'],
+            'title' => [$captionDraft ? 'nullable' : 'required', 'string', 'max:120'],
             'format' => ['required', 'in:feed,reels,story'],
             'platforms' => ['required', 'array', 'list', 'max:2'],
             'platforms.*' => ['required', 'distinct', 'in:facebook,instagram'],
             'caption' => ['exclude_if:format,story', 'nullable', 'string', 'max:2200'],
             'link_label' => ['exclude_unless:format,story', 'nullable', 'string', 'max:120'],
             'slot' => ['nullable', 'date_format:Y-m-d H:i'],
-            'media' => [$requiresMedia ? 'required' : 'sometimes', 'array', 'list', $this->input('format') === 'feed' ? 'between:1,10' : 'size:1'],
+            'save_incomplete' => ['sometimes', 'boolean'],
+            'media' => [
+                $requiresMedia && ! $captionDraft ? 'required' : 'sometimes',
+                'array',
+                'list',
+                $captionDraft ? 'max:'.($isFeed ? '10' : '1') : ($isFeed ? 'between:1,10' : 'size:1'),
+            ],
             'remove_cover' => ['sometimes', 'boolean'],
+            'remove_music' => ['sometimes', 'boolean'],
+            'music' => ['exclude_if:format,feed', 'nullable', 'file', 'extensions:mp3,wav', 'mimetypes:audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/vnd.wave', 'max:8192'],
             'media.*' => match ($this->input('format')) {
                 'reels' => ['required', 'file', 'mimetypes:video/mp4', 'extensions:mp4', 'max:49152'],
                 'story' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4', 'extensions:jpg,jpeg,png,webp,mp4', 'max:49152'],
@@ -52,7 +66,11 @@ class StoreClientContentRequest extends FormRequest
 
                 $files = $this->file('media');
                 $cover = $this->file('cover');
+                $music = $this->input('format') === 'feed' ? null : $this->file('music');
                 $total = $cover instanceof UploadedFile && $cover->isValid() ? (int) $cover->getSize() : 0;
+                if ($music instanceof UploadedFile && $music->isValid()) {
+                    $total += (int) $music->getSize();
+                }
 
                 foreach (is_array($files) ? $files : [] as $file) {
                     if (! $file->isValid()) {

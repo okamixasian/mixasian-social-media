@@ -9,22 +9,40 @@ use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class UserController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', Rule::in(['all', ...array_column(UserRole::cases(), 'value')])],
+        ]);
+
+        $search = $filters['search'] ?? '';
+        $role = $filters['role'] ?? 'all';
+        $pattern = '%'.$search.'%';
+
+        $users = User::query()
+            ->select(['id', 'name', 'email', 'role'])
+            ->with('assignedClients:id,name')
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->whereLike('name', $pattern)
+                ->orWhereLike('email', $pattern)))
+            ->when($role !== 'all', fn ($query) => $query->where('role', $role))
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(10)
+            ->appends($filters);
+
         return Inertia::render('users/index', [
-            'users' => User::query()
-                ->select(['id', 'name', 'email', 'role'])
-                ->with('assignedClients:id,name')
-                ->orderBy('name')
-                ->orderBy('id')
-                ->paginate(10),
-            'clients' => Client::query()->orderBy('name')->orderBy('id')->get(['id', 'name']),
+            'users' => $users,
+            'clients' => fn () => Client::query()->orderBy('name')->orderBy('id')->get(['id', 'name']),
+            'filters' => ['search' => $search, 'role' => $role],
         ]);
     }
 

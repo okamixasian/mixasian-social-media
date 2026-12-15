@@ -64,6 +64,42 @@ class TeamAssignmentTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('clients.data', 0));
     }
 
+    public function test_an_admin_can_search_users_by_name_or_email_and_filter_by_role_across_pages(): void
+    {
+        $admin = User::factory()->create(['name' => 'Campaign Admin', 'role' => UserRole::Admin]);
+        User::factory()->count(10)->create(['name' => 'Campaign Member']);
+        $emailMatch = User::factory()->create([
+            'name' => 'Zara Member',
+            'email' => 'campaign@example.test',
+        ]);
+        User::factory()->create(['name' => 'Unrelated Member', 'email' => 'unrelated@example.test']);
+
+        $filters = ['search' => 'CAMPAIGN', 'role' => 'team'];
+
+        $this->actingAs($admin)
+            ->get(route('users.index', [...$filters, 'page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('users/index')
+                ->where('users.total', 11)
+                ->where('users.current_page', 2)
+                ->where('users.prev_page_url', route('users.index', [...$filters, 'page' => 1]))
+                ->has('users.data', 1)
+                ->where('users.data.0.id', $emailMatch->id)
+                ->where('filters', $filters));
+    }
+
+    public function test_user_filters_reject_an_unknown_role(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->from(route('users.index'))
+            ->get(route('users.index', ['role' => 'unknown']))
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHasErrors('role');
+    }
+
     public function test_invalid_and_duplicate_assignments_leave_existing_assignments_intact(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

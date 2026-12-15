@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Link2, RefreshCw, Unlink } from 'lucide-react';
-import InputError from '@/components/input-error';
 import { ClientMetaAccounts } from '@/components/client-meta-accounts';
+import { ClientMetaPairPicker } from '@/components/client-meta-pair-picker';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -13,14 +13,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { check, destroy, start, store } from '@/routes/clients/meta';
 import type { MetaManagement } from '@/types/client-content';
 
@@ -116,69 +108,11 @@ export function ClientMetaManagement({
             </ClientMetaAccounts>
 
             {configured && choices.length > 0 && (
-                <section
-                    aria-labelledby="choose-accounts"
-                    className="w-full max-w-2xl rounded-lg border bg-card p-4 sm:p-5"
-                >
-                    <h2 id="choose-accounts" className="font-semibold">
-                        Choose accounts to connect
-                    </h2>
-                    <Form
-                        {...store.form(client.id)}
-                        className="mt-4 grid gap-3"
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="meta-page">
-                                        Facebook Page and Instagram account
-                                    </Label>
-                                    <Select
-                                        name="page_id"
-                                        required
-                                        defaultValue={
-                                            choices.length === 1
-                                                ? choices[0].facebook_page_id
-                                                : undefined
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="meta-page"
-                                            className="w-full"
-                                            aria-invalid={Boolean(
-                                                errors.page_id,
-                                            )}
-                                        >
-                                            <SelectValue placeholder="Select accounts" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {choices.map((pair) => (
-                                                <SelectItem
-                                                    key={pair.facebook_page_id}
-                                                    value={
-                                                        pair.facebook_page_id
-                                                    }
-                                                >
-                                                    {pair.facebook_page_name} ·
-                                                    @{pair.instagram_username}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError
-                                        message={errors.page_id}
-                                        role="alert"
-                                    />
-                                </div>
-                                <div>
-                                    <Button type="submit" disabled={processing}>
-                                        Save connection
-                                    </Button>
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </section>
+                <ClientMetaPairPicker
+                    action={store.url(client.id)}
+                    choices={choices}
+                    submitLabel="Save connection"
+                />
             )}
         </div>
     );

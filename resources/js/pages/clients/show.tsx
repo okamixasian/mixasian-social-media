@@ -1,22 +1,20 @@
-import { Form, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CalendarPlus,
-    Ellipsis,
-    Pencil,
-    Trash2,
-    Link2,
-    Plus,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Form, Link, router } from '@inertiajs/react';
+import { ArrowLeft, Link2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { ClientAgendaView } from '@/components/client-agenda';
-import { ClientContentPreview } from '@/components/client-content-preview';
+import { ClientInfo } from '@/components/client-info';
+import { ClientInsightView } from '@/components/client-insight-view';
+import { ClientContentGrid } from '@/components/client-content-grid';
+import { ClientContentDetails } from '@/components/client-content-details';
 import { ClientDraftDialog } from '@/components/client-draft-dialog';
 import { ClientMetaManagement } from '@/components/client-meta-management';
 import { ClientMetaStatus } from '@/components/client-meta-status';
+import {
+    clientScheduleHref,
+    useClientScheduleNavigation,
+} from '@/components/client-schedule-navigation';
 import { ClientScheduleDraftDialog } from '@/components/client-schedule-draft-dialog';
 import { ClientWeeklySchedule } from '@/components/client-weekly-schedule';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -27,25 +25,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRowHeader,
-} from '@/components/ui/table';
-import {
-    WorkspacePage,
-    WorkspacePagination,
-} from '@/components/workspace-page';
-import type { PageData } from '@/components/workspace-page';
+import { WorkspacePage } from '@/components/workspace-page';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { index, show } from '@/routes/clients';
 import { destroy } from '@/routes/clients/content';
 import type {
@@ -53,11 +34,11 @@ import type {
     ClientTab,
     ClientWorkspace,
 } from '@/types/client-content';
-import { formats, platforms } from '@/types/client-content';
 
 const tabs: { key: ClientTab; label: string }[] = [
-    { key: 'publish', label: 'Publish' },
+    { key: 'publish', label: 'Schedule' },
     { key: 'content', label: 'Content' },
+    { key: 'insight', label: 'Insight' },
     { key: 'detail', label: 'Detail Account' },
     { key: 'meta', label: 'Manage Meta' },
 ];
@@ -69,10 +50,13 @@ export default function ShowClient({
     metaManagement,
     canManage,
     tab,
+    insights,
     weeklySchedule,
     agenda,
     contents,
     selectedDraft,
+    draftUnavailable,
+    selectedPreview,
     unscheduledDrafts,
 }: ClientWorkspace) {
     const [draft, setDraft] = useState<{
@@ -82,11 +66,56 @@ export default function ShowClient({
     const [draftToDelete, setDraftToDelete] = useState<ClientDraft | null>(
         null,
     );
-    const [chosenSlot, setChosenSlot] = useState<string | null>(null);
-    const [preview, setPreview] = useState<ClientDraft | null>(null);
+    const [chosenSlot, setChosenSlot] = useState<{
+        slot: string;
+        forSelectedDraft: boolean;
+    } | null>(null);
+    const [previewItem, setPreview] = useState<ClientDraft | null>(null);
+    const isMobile = useIsMobile();
+    const { schedules, rememberSchedule } = useClientScheduleNavigation();
+    const date = agenda?.date;
+    const view = agenda?.view;
+    const layout = agenda?.layout;
+    const scheduleContext = date && view ? { date, view, layout } : undefined;
+
+    useEffect(() => {
+        if (date && view) rememberSchedule(client.id, { date, view, layout });
+    }, [client.id, date, view, layout, rememberSchedule]);
+
+    const requestedPreview = previewItem ?? selectedPreview;
+    const currentAgendaContent = requestedPreview
+        ? agenda?.days
+              .flatMap((day) => day.slots)
+              .find(({ content }) => content?.id === requestedPreview.id)
+              ?.content
+        : null;
+    const preview =
+        contents?.data.find((item) => item.id === requestedPreview?.id) ??
+        currentAgendaContent ??
+        requestedPreview;
     const availableTabs = canManage
         ? tabs
         : tabs.filter(({ key }) => key !== 'meta');
+
+    function closePreview() {
+        setPreview(null);
+        if (selectedPreview) {
+            router.replace({
+                url: show.url(client.id, {
+                    query: {
+                        tab: 'content',
+                        page:
+                            contents && contents.current_page > 1
+                                ? contents.current_page
+                                : undefined,
+                    },
+                }),
+                props: (current) => ({ ...current, selectedPreview: null }),
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
+    }
 
     return (
         <WorkspacePage
@@ -129,9 +158,15 @@ export default function ShowClient({
                         size="sm"
                     >
                         <Link
-                            href={show(client.id, {
-                                query: key === 'publish' ? {} : { tab: key },
-                            })}
+                            href={
+                                key === 'publish'
+                                    ? clientScheduleHref(
+                                          client.id,
+                                          scheduleContext ??
+                                              schedules[client.id],
+                                      )
+                                    : show(client.id, { query: { tab: key } })
+                            }
                             aria-current={tab === key ? 'page' : undefined}
                         >
                             {label}
@@ -144,18 +179,26 @@ export default function ShowClient({
                 <ClientAgendaView
                     clientId={client.id}
                     agenda={agenda}
+                    connection={connection}
                     active={client.is_active}
                     selectedDraft={selectedDraft}
+                    draftUnavailable={draftUnavailable}
                     hasUnscheduledDrafts={unscheduledDrafts.length > 0}
-                    onChoose={setChosenSlot}
+                    onChoose={(slot) =>
+                        setChosenSlot({
+                            slot,
+                            forSelectedDraft: selectedDraft !== null,
+                        })
+                    }
                     onAdd={(slot) => setDraft({ slot })}
                     onPreview={setPreview}
                 />
             )}
             {tab === 'content' && contents && (
-                <ContentList
+                <ClientContentGrid
                     clientId={client.id}
                     contents={contents}
+                    connection={connection}
                     active={client.is_active}
                     canDelete={canManage}
                     onDelete={setDraftToDelete}
@@ -164,13 +207,23 @@ export default function ShowClient({
                     onPreview={setPreview}
                 />
             )}
+            {tab === 'insight' && insights && (
+                <ClientInsightView clientId={client.id} insights={insights} />
+            )}
             {tab === 'detail' && weeklySchedule && (
-                <ClientWeeklySchedule
-                    key={JSON.stringify(weeklySchedule)}
-                    clientId={client.id}
-                    canManage={canManage}
-                    weeklySchedule={weeklySchedule}
-                />
+                <div className="grid gap-4">
+                    <ClientInfo
+                        key={JSON.stringify(client)}
+                        client={client}
+                        canManage={canManage}
+                    />
+                    <ClientWeeklySchedule
+                        key={JSON.stringify(weeklySchedule)}
+                        clientId={client.id}
+                        canManage={canManage}
+                        weeklySchedule={weeklySchedule}
+                    />
+                </div>
             )}
 
             {tab === 'meta' && metaManagement && (
@@ -184,18 +237,29 @@ export default function ShowClient({
                     accountPictures={publishAccountPictures}
                     slot={draft.slot}
                     draft={draft.item}
+                    scheduleContext={scheduleContext}
                     onClose={() => setDraft(null)}
                 />
             )}
-            {chosenSlot && (
-                <ClientScheduleDraftDialog
-                    clientId={client.id}
-                    drafts={unscheduledDrafts}
-                    selectedDraft={selectedDraft}
-                    slot={chosenSlot}
-                    onClose={() => setChosenSlot(null)}
-                />
-            )}
+            {chosenSlot &&
+                !(chosenSlot.forSelectedDraft && draftUnavailable) && (
+                    <ClientScheduleDraftDialog
+                        clientId={client.id}
+                        drafts={unscheduledDrafts}
+                        selectedDraft={selectedDraft}
+                        slot={chosenSlot.slot}
+                        scheduleContext={scheduleContext}
+                        onAdd={
+                            selectedDraft
+                                ? undefined
+                                : () => {
+                                      setDraft({ slot: chosenSlot.slot });
+                                      setChosenSlot(null);
+                                  }
+                        }
+                        onClose={() => setChosenSlot(null)}
+                    />
+                )}
             {draftToDelete && (
                 <Dialog
                     open
@@ -242,210 +306,26 @@ export default function ShowClient({
                 </Dialog>
             )}
             {preview && (
-                <Dialog open onOpenChange={(open) => !open && setPreview(null)}>
-                    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-                        <DialogHeader>
-                            <DialogTitle className="wrap-anywhere">
-                                {preview.title}
-                            </DialogTitle>
-                            <DialogDescription>
-                                {platforms
-                                    .filter(({ key }) =>
-                                        preview.platforms.includes(key),
-                                    )
-                                    .map(({ label }) => label)
-                                    .join(' · ')}
-                            </DialogDescription>
-                        </DialogHeader>
-                        <ClientContentPreview
-                            name={client.name}
-                            format={preview.format}
-                            files={preview.media}
-                            cover={preview.coverUrl}
-                            text={preview.caption ?? preview.link_label}
-                        />
-                        <p className="text-sm text-muted-foreground">
-                            {preview.proposedAt
-                                ? 'Proposed time: ' +
-                                  preview.proposedAt +
-                                  ' WITA'
-                                : 'No proposed time'}
-                            {preview.author &&
-                                ' · Created by ' + preview.author}
-                        </p>
-                    </DialogContent>
-                </Dialog>
+                <ClientContentDetails
+                    clientId={client.id}
+                    connection={connection}
+                    item={preview}
+                    scheduleContext={scheduleContext}
+                    rescheduleHref={
+                        tab === 'publish' && preview.canReschedule
+                            ? clientScheduleHref(
+                                  client.id,
+                                  scheduleContext,
+                                  preview.id,
+                              )
+                            : undefined
+                    }
+                    bottomSheet={isMobile}
+                    onClose={closePreview}
+                />
             )}
         </WorkspacePage>
     );
 }
 
-function ContentList({
-    clientId,
-    contents,
-    active,
-    canDelete,
-    onEdit,
-    onDelete,
-    onAdd,
-    onPreview,
-}: {
-    clientId: number;
-    contents: PageData<ClientDraft>;
-    active: boolean;
-    canDelete: boolean;
-    onEdit: (draft: ClientDraft) => void;
-    onDelete: (draft: ClientDraft) => void;
-    onAdd: () => void;
-    onPreview: (draft: ClientDraft) => void;
-}) {
-    return (
-        <section
-            aria-labelledby="client-content-heading"
-            className="overflow-hidden rounded-lg border bg-card"
-        >
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-                <h2 id="client-content-heading" className="font-semibold">
-                    Client content
-                </h2>
-                {active && (
-                    <Button size="sm" onClick={onAdd}>
-                        <Plus /> Add content
-                    </Button>
-                )}
-            </header>
-            <Table>
-                <TableHeader>
-                    <tr>
-                        <TableHead>Content</TableHead>
-                        <TableHead className="hidden w-24 sm:table-cell">
-                            Format
-                        </TableHead>
-                        <TableHead className="hidden w-48 sm:table-cell">
-                            Proposed time
-                        </TableHead>
-                        <TableHead className="w-20 sm:w-24">Status</TableHead>
-                        <TableHead className="w-[5.5rem] text-right sm:w-44">
-                            Actions
-                        </TableHead>
-                    </tr>
-                </TableHeader>
-                <TableBody>
-                    {contents.data.map((item) => (
-                        <tr key={item.id}>
-                            <TableRowHeader>
-                                <Button
-                                    variant="ghost"
-                                    className="h-auto max-w-full justify-start px-1 text-left wrap-anywhere whitespace-normal"
-                                    onClick={() => onPreview(item)}
-                                >
-                                    {item.title}
-                                </Button>
-                                <div className="mt-1 text-xs font-normal text-muted-foreground sm:hidden">
-                                    {formats[item.format].label}
-                                    {item.proposedAt &&
-                                        ' · ' + item.proposedAt + ' WITA'}
-                                </div>
-                            </TableRowHeader>
-                            <TableCell className="hidden sm:table-cell">
-                                {formats[item.format].label}
-                            </TableCell>
-                            <TableCell className="hidden text-muted-foreground sm:table-cell">
-                                {item.proposedAt
-                                    ? item.proposedAt + ' WITA'
-                                    : '—'}
-                            </TableCell>
-                            <TableCell>
-                                <Badge variant="outline" className="capitalize">
-                                    {item.status}
-                                </Badge>
-                            </TableCell>
-                            <TableCell className="pr-2.5 pl-0 text-right last:pr-2.5 sm:pl-2 sm:last:pr-4">
-                                {item.status === 'draft' && (
-                                    <div className="flex items-center justify-end gap-1">
-                                        {active && (
-                                            <Button
-                                                asChild
-                                                variant="outline"
-                                                size="sm"
-                                                className="max-sm:size-8 max-sm:p-0"
-                                            >
-                                                <Link
-                                                    href={show(clientId, {
-                                                        query: {
-                                                            draft: item.id,
-                                                        },
-                                                    })}
-                                                    aria-label={
-                                                        (item.proposedAt
-                                                            ? 'Reschedule '
-                                                            : 'Schedule ') +
-                                                        item.title
-                                                    }
-                                                >
-                                                    <CalendarPlus />
-                                                    <span className="hidden sm:inline">
-                                                        {item.proposedAt
-                                                            ? 'Reschedule'
-                                                            : 'Schedule'}
-                                                    </span>
-                                                </Link>
-                                            </Button>
-                                        )}
-                                        <DropdownMenu modal={false}>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-8"
-                                                    aria-label={
-                                                        'Actions for ' +
-                                                        item.title
-                                                    }
-                                                >
-                                                    <Ellipsis />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    onSelect={() =>
-                                                        onEdit(item)
-                                                    }
-                                                >
-                                                    <Pencil /> Edit
-                                                </DropdownMenuItem>
-                                                {canDelete && (
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onSelect={() =>
-                                                            onDelete(item)
-                                                        }
-                                                    >
-                                                        <Trash2 /> Delete
-                                                    </DropdownMenuItem>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </div>
-                                )}
-                            </TableCell>
-                        </tr>
-                    ))}
-                    {contents.data.length === 0 && (
-                        <tr>
-                            <TableCell
-                                colSpan={5}
-                                className="py-12 text-center text-muted-foreground"
-                            >
-                                No content yet.
-                            </TableCell>
-                        </tr>
-                    )}
-                </TableBody>
-            </Table>
-            <WorkspacePagination page={contents} />
-        </section>
-    );
-}
 ShowClient.layout = { showDesktopHeader: false };

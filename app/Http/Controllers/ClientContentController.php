@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ClientScheduleContext;
 use App\Http\Requests\StoreClientContentRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
+use App\Models\VideoUpload;
+use App\Services\ScheduleClientContentPublication;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -22,28 +25,38 @@ use Throwable;
 
 class ClientContentController extends Controller
 {
-    public function store(StoreClientContentRequest $request, Client $client): RedirectResponse
+    public function store(StoreClientContentRequest $request, Client $client, ScheduleClientContentPublication $publication): RedirectResponse
     {
+        $context = ClientScheduleContext::from($request);
         $this->validateAvailableClient($client);
         $data = $request->validated();
         $slot = isset($data['slot']) ? $this->parseSlot($data['slot']) : null;
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
 
         try {
-            $media = array_map(fn (UploadedFile $file) => $this->storeFile($file, $directory), $data['media']);
+            $media = array_map(fn (UploadedFile $file) => $this->storeFile($file, $directory), $data['media'] ?? []);
             $cover = isset($data['cover']) ? $this->storeFile($data['cover'], $directory) : null;
+            $music = isset($data['music']) ? $this->storeFile($data['music'], $directory) : null;
 
-            DB::transaction(function () use ($client, $request, $data, $media, $cover, $slot): void {
+            DB::transaction(function () use ($client, $request, $data, $media, $cover, $music, $slot, $publication): void {
                 $lockedClient = $this->lockClient($client);
                 $this->validateAvailableClient($lockedClient);
 
-                $lockedClient->contentItems()->create([
+                $item = $lockedClient->contentItems()->create([
                     ...$this->contentFields($data),
+                    'title' => $data['title'] ?? 'Untitled draft',
                     'user_id' => $request->user()->getAuthIdentifier(),
                     'media' => $media,
                     'cover' => $cover,
+                    'music' => $music,
                     'proposed_at' => $slot ? $this->availableSlot($lockedClient, $slot) : null,
                 ]);
+
+                VideoUpload::recordVideos($item, $request->user(), $media);
+
+                if ($slot !== null) {
+                    $publication->schedule($lockedClient, $item, 'slot');
+                }
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->deleteDirectory($directory);
@@ -51,9 +64,10 @@ class ClientContentController extends Controller
             throw $exception;
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft saved.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $slot ? 'Automatic publication scheduled.' : 'Draft saved.']);
 
-        return $slot ? $this->agendaRedirect($client, $slot) : $this->contentRedirect($client);
+        return $context?->redirect($client, $slot)
+            ?? ($slot ? $this->agendaRedirect($client, $slot) : $this->contentRedirect($client));
     }
 
     public function update(StoreClientContentRequest $request, Client $client, ClientContentItem $contentItem): RedirectResponse
@@ -64,8 +78,9 @@ class ClientContentController extends Controller
         try {
             $media = isset($data['media']) ? array_map(fn (UploadedFile $file) => $this->storeFile($file, $directory), $data['media']) : null;
             $cover = isset($data['cover']) ? $this->storeFile($data['cover'], $directory) : null;
+            $music = isset($data['music']) ? $this->storeFile($data['music'], $directory) : null;
 
-            $replaced = DB::transaction(function () use ($client, $contentItem, $data, $media, $cover): array {
+            $replaced = DB::transaction(function () use ($client, $request, $contentItem, $data, $media, $cover, $music): array {
                 $draft = $this->lockDraft($this->lockClient($client), $contentItem);
 
                 if ($media === null && $draft->format !== $data['format']) {
@@ -73,7 +88,15 @@ class ClientContentController extends Controller
                 }
 
                 $replaceCover = $cover !== null || $data['format'] !== 'reels' || ($data['remove_cover'] ?? false);
+                $replaceMusic = $music !== null || $draft->format !== $data['format'] || ($data['remove_music'] ?? false);
                 $replaced = $media === null ? [] : $draft->media;
+                if ($replaceMusic && $draft->music !== null) {
+                    $replaced[] = $draft->music;
+                }
+                $musicVideo = $draft->musicVideo();
+                if (($replaceMusic || $media !== null) && $musicVideo !== null) {
+                    $replaced[] = $musicVideo;
+                }
                 if ($replaceCover && $draft->cover !== null) {
                     $replaced[] = $draft->cover;
                 }
@@ -82,7 +105,10 @@ class ClientContentController extends Controller
                     ...$this->contentFields($data),
                     'media' => $media ?? $draft->media,
                     'cover' => $replaceCover ? $cover : $draft->cover,
+                    'music' => $replaceMusic ? $music : $draft->music,
                 ]);
+
+                VideoUpload::recordVideos($draft, $request->user(), $media ?? []);
 
                 return $replaced;
             });
@@ -103,10 +129,7 @@ class ClientContentController extends Controller
     {
         $files = DB::transaction(function () use ($client, $contentItem): array {
             $draft = $this->lockDraft($this->lockClient($client), $contentItem);
-            $files = $draft->media;
-            if ($draft->cover !== null) {
-                $files[] = $draft->cover;
-            }
+            $files = array_filter([...$draft->media, $draft->cover, $draft->music, $draft->musicVideo()]);
             $draft->delete();
 
             return $files;
@@ -118,33 +141,63 @@ class ClientContentController extends Controller
         return $this->contentRedirect($client);
     }
 
-    public function schedule(Request $request, Client $client, ClientContentItem $contentItem): RedirectResponse
+    public function schedule(Request $request, Client $client, ClientContentItem $contentItem, ScheduleClientContentPublication $publication): RedirectResponse
     {
+        $context = ClientScheduleContext::from($request);
         $data = $request->validate([
             'slot' => ['required', 'date_format:Y-m-d H:i'],
             'from_unscheduled' => ['sometimes', 'boolean'],
         ]);
         $slot = $this->parseSlot($data['slot']);
 
-        DB::transaction(function () use ($client, $contentItem, $slot, $data): void {
+        DB::transaction(function () use ($client, $contentItem, $slot, $data, $publication): void {
             $lockedClient = $this->lockClient($client);
             $this->validateAvailableClient($lockedClient, field: 'slot');
-            $draft = $this->lockDraft($lockedClient, $contentItem);
-            if (($data['from_unscheduled'] ?? false) && $draft->proposed_at !== null && ! $draft->proposed_at->equalTo($slot)) {
+            $item = $lockedClient->contentItems()->whereKey($contentItem->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($item->status, ['draft', 'scheduled'], true)) {
+                throw ValidationException::withMessages(['slot' => 'This content can no longer be rescheduled.']);
+            }
+            if ($item->media === []) {
+                throw ValidationException::withMessages(['slot' => 'Add media before scheduling this draft.']);
+            }
+            if (($data['from_unscheduled'] ?? false) && $item->proposed_at !== null && ! $item->proposed_at->equalTo($slot)) {
                 throw ValidationException::withMessages(['slot' => 'This draft is already on the schedule. Choose another draft.']);
             }
 
-            $draft->update(['proposed_at' => $this->availableSlot($lockedClient, $slot, $draft->id)]);
+            $item->proposed_at = $this->availableSlot($lockedClient, $slot, $item->id);
+            if ($item->status === 'scheduled') {
+                $item->publications()->where('status', 'pending')->update(['available_at' => $item->proposed_at]);
+                $item->save();
+            } else {
+                $publication->schedule($lockedClient, $item, 'slot');
+            }
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft added to the schedule.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Automatic publication scheduled.']);
 
-        return $this->agendaRedirect($client, $slot);
+        return $context?->redirect($client, $slot) ?? $this->agendaRedirect($client, $slot);
     }
 
     public function media(Client $client, ClientContentItem $contentItem, string $asset): BinaryFileResponse
     {
-        $file = $asset === 'cover' ? $contentItem->cover : $contentItem->media[(int) $asset] ?? null;
+        return $this->mediaResponse(match ($asset) {
+            'cover' => $contentItem->cover,
+            'music' => $contentItem->music,
+            default => $contentItem->media[(int) $asset] ?? null,
+        });
+    }
+
+    public function publicationMedia(string $contentItem, string $asset): BinaryFileResponse
+    {
+        $item = ClientContentItem::query()->findOrFail($contentItem);
+
+        return $this->mediaResponse($asset === 'cover' ? $item->cover : $item->mediaForPublication()[(int) $asset] ?? null);
+    }
+
+    /** @param array{path: string, name: string, mime: string}|null $file */
+    private function mediaResponse(?array $file): BinaryFileResponse
+    {
         abort_if($file === null, 404);
 
         $disk = Storage::disk('local');
@@ -155,7 +208,7 @@ class ClientContentController extends Controller
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
             'Cross-Origin-Resource-Policy' => 'same-origin',
-        ]);
+        ])->setPrivate();
     }
 
     /** @param array<string, mixed> $data
@@ -185,7 +238,7 @@ class ClientContentController extends Controller
         return CarbonImmutable::parse($value, ClientContentItem::TIMEZONE);
     }
 
-    private function availableSlot(Client $client, CarbonImmutable $slot, ?int $draftId = null): CarbonImmutable
+    private function availableSlot(Client $client, CarbonImmutable $slot, ?int $contentId = null): CarbonImmutable
     {
         $day = $client->scheduleDays()[$slot->dayOfWeekIso - 1];
         if (! $slot->isFuture() || ! $day['enabled'] || ! in_array($slot->format('H:i'), $day['times'], true)) {
@@ -193,8 +246,8 @@ class ClientContentController extends Controller
         }
 
         $utc = $slot->utc();
-        if ($client->contentItems()->where('proposed_at', $utc)->when($draftId !== null, fn ($query) => $query->whereKeyNot($draftId))->exists()) {
-            throw ValidationException::withMessages(['slot' => 'This slot already contains a draft. Choose another slot.']);
+        if ($client->contentItems()->where('proposed_at', $utc)->when($contentId !== null, fn ($query) => $query->whereKeyNot($contentId))->exists()) {
+            throw ValidationException::withMessages(['slot' => 'This slot already contains content. Choose another slot.']);
         }
 
         return $utc;

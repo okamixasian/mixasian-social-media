@@ -24,6 +24,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
             style={
                 {
                     '--sidebar-width': 'var(--workspace-sidebar-width)',
+                    '--sidebar-width-icon': '4rem',
                 } as CSSProperties
             }
         >

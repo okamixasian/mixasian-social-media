@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { scheduleReturnQuery } from '@/components/client-schedule-navigation';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +21,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { schedule } from '@/routes/clients/content';
-import type { DraftChoice } from '@/types/client-content';
+import type {
+    ClientScheduleContext,
+    DraftChoice,
+} from '@/types/client-content';
 import { formats } from '@/types/client-content';
 
 export function ClientScheduleDraftDialog({
@@ -28,12 +32,16 @@ export function ClientScheduleDraftDialog({
     slot,
     drafts,
     selectedDraft,
+    scheduleContext,
+    onAdd,
     onClose,
 }: {
     clientId: number;
     slot: string;
     drafts: DraftChoice[];
     selectedDraft: DraftChoice | null;
+    scheduleContext?: ClientScheduleContext;
+    onAdd?: () => void;
     onClose: () => void;
 }) {
     const [draftId, setDraftId] = useState(
@@ -51,7 +59,9 @@ export function ClientScheduleDraftDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {selectedDraft ? 'Schedule draft' : 'Choose draft'}
+                        {selectedDraft
+                            ? 'Schedule publication'
+                            : 'Choose draft'}
                     </DialogTitle>
                     <DialogDescription className="wrap-anywhere">
                         {selectedDraft ? selectedDraft.title + ' · ' : ''}
@@ -64,10 +74,17 @@ export function ClientScheduleDraftDialog({
                         event.preventDefault();
                         if (draftId)
                             form.put(
-                                schedule.url({
-                                    client: clientId,
-                                    contentItem: Number(draftId),
-                                }),
+                                schedule.url(
+                                    {
+                                        client: clientId,
+                                        contentItem: Number(draftId),
+                                    },
+                                    {
+                                        query: scheduleReturnQuery(
+                                            scheduleContext,
+                                        ),
+                                    },
+                                ),
                                 { onSuccess: onClose, preserveScroll: true },
                             );
                     }}
@@ -113,11 +130,21 @@ export function ClientScheduleDraftDialog({
                                 Cancel
                             </Button>
                         </DialogClose>
+                        {onAdd && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={form.processing}
+                                onClick={onAdd}
+                            >
+                                Add content
+                            </Button>
+                        )}
                         <Button
                             type="submit"
                             disabled={form.processing || !draftId}
                         >
-                            Add draft to slot
+                            Schedule publish
                         </Button>
                     </DialogFooter>
                 </form>

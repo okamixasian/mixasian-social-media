@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveClientRequest;
 use App\Models\Client;
-use App\Models\ClientMetaConnection;
-use App\Services\MetaGraph;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +13,7 @@ use Inertia\Response;
 
 class ClientController extends Controller
 {
-    public function index(Request $request, MetaGraph $meta): Response
+    public function index(Request $request): Response
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
@@ -38,30 +36,13 @@ class ClientController extends Controller
             ->orderBy('id')
             ->paginate(8)
             ->appends(['search' => $search, 'status' => $status]);
-        $connectedClientIds = $clients->getCollection()
-            ->filter(fn (Client $client): bool => $client->metaConnection !== null)
-            ->modelKeys();
 
         return Inertia::render('clients/index', [
             'clients' => $clients,
-            'clientProfilePictures' => $connectedClientIds === [] ? [] : Inertia::defer(fn (): array => $meta->profilePicturesForClients(
-                ClientMetaConnection::query()
-                    ->whereIn('client_id', $connectedClientIds)
-                    ->get(['id', 'client_id', 'facebook_page_id', 'instagram_account_id', 'access_token', 'needs_reconnect', 'expires_at'])
-            )),
             'filters' => ['search' => $search, 'status' => $status],
             'canManage' => $canManage,
             'today' => now('Asia/Makassar')->format('l d-m-Y'),
         ]);
-    }
-
-    public function store(SaveClientRequest $request): RedirectResponse
-    {
-        Client::create($request->validated());
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Client added.')]);
-
-        return to_route('clients.index');
     }
 
     public function update(SaveClientRequest $request, Client $client): RedirectResponse
@@ -70,7 +51,7 @@ class ClientController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Client updated.')]);
 
-        return to_route('clients.index');
+        return to_route('clients.show', ['client' => $client, 'tab' => 'detail']);
     }
 
     public function destroy(Client $client): RedirectResponse

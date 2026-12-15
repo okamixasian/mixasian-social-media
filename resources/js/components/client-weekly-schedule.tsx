@@ -1,6 +1,7 @@
-import { useForm } from '@inertiajs/react';
+import type { PendingVisit } from '@inertiajs/core';
+import { router, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { update as updateClient } from '@/routes/clients';
 import { update as updateSchedule } from '@/routes/clients/weekly-schedule';
 import type { ScheduleDay } from '@/types/client-content';
 import { weekdays } from '@/types/client-content';
@@ -31,15 +33,62 @@ export function ClientWeeklySchedule({
     canManage: boolean;
 }) {
     const form = useForm({ days: weeklySchedule });
+    const [pendingVisit, setPendingVisit] = useState<PendingVisit | null>(null);
+    const resumingVisit = useRef(false);
+    const scheduleUrl = updateSchedule.url(clientId);
+    const clientInfoUrl = updateClient.url(clientId);
+
+    useEffect(() => {
+        if (!canManage || !form.isDirty) return;
+
+        return router.on('before', ({ detail: { visit } }) => {
+            if (resumingVisit.current || visit.prefetch) return;
+
+            const currentUrl = new URL(window.location.href);
+            const savingSchedule =
+                visit.method === 'put' &&
+                visit.url.href === new URL(scheduleUrl, currentUrl).href;
+            const savingClientInfo =
+                visit.method === 'put' &&
+                visit.url.href === new URL(clientInfoUrl, currentUrl).href;
+            const reloadingInPlace =
+                visit.method === 'get' &&
+                visit.async &&
+                visit.preserveState &&
+                visit.url.href === currentUrl.href;
+            if (savingSchedule || savingClientInfo || reloadingInPlace) return;
+
+            if (!form.processing) setPendingVisit(visit);
+
+            return false;
+        });
+    }, [canManage, clientInfoUrl, form.isDirty, form.processing, scheduleUrl]);
+
+    function continueVisit(visit: PendingVisit) {
+        setPendingVisit(null);
+        resumingVisit.current = true;
+        try {
+            router.visit(visit.url, visit);
+        } finally {
+            resumingVisit.current = false;
+        }
+    }
+
+    function saveSchedule(visit?: PendingVisit) {
+        form.put(scheduleUrl, {
+            preserveScroll: true,
+            onSuccess: () => {
+                if (visit) continueVisit(visit);
+            },
+        });
+    }
 
     return (
         <form
             className="rounded-lg border bg-card p-3 min-[821px]:p-5"
             onSubmit={(event) => {
                 event.preventDefault();
-                form.put(updateSchedule.url(clientId), {
-                    preserveScroll: true,
-                });
+                saveSchedule();
             }}
         >
             <div className="mb-3 flex items-center justify-between gap-3 min-[821px]:mb-[17px]">
@@ -85,6 +134,46 @@ export function ClientWeeklySchedule({
                     Save weekly schedule
                 </Button>
             )}
+            <Dialog
+                open={pendingVisit !== null}
+                onOpenChange={(open) => {
+                    if (!open && !form.processing) setPendingVisit(null);
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Save weekly schedule?</DialogTitle>
+                        <DialogDescription>
+                            You have unsaved schedule changes. Save or discard
+                            them before leaving this page.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <InputError message={Object.values(form.errors)[0]} />
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={form.processing}
+                            onClick={() => {
+                                if (!pendingVisit) return;
+                                form.resetAndClearErrors();
+                                continueVisit(pendingVisit);
+                            }}
+                        >
+                            Discard changes
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={form.processing}
+                            onClick={() => {
+                                if (pendingVisit) saveSchedule(pendingVisit);
+                            }}
+                        >
+                            {form.processing ? 'Saving…' : 'Save and continue'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </form>
     );
 }

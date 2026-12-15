@@ -1,8 +1,10 @@
 import { Form } from '@inertiajs/react';
 import { Plus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
+import { ActionMenu } from '@/components/action-menu';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +17,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -25,13 +28,14 @@ import {
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WorkspaceFilterBar } from '@/components/workspace-filter-bar';
 import {
     WorkspacePage,
     WorkspacePagination,
 } from '@/components/workspace-page';
 import type { PageData } from '@/components/workspace-page';
 import { useInitials } from '@/hooks/use-initials';
-import { store } from '@/routes/users';
+import { index, store } from '@/routes/users';
 import { update } from '@/routes/users/clients';
 import type { User } from '@/types';
 
@@ -39,9 +43,24 @@ type Client = { id: number; name: string };
 type WorkspaceUser = Pick<User, 'id' | 'name' | 'email' | 'role'> & {
     assigned_clients: Client[];
 };
-type Props = { users: PageData<WorkspaceUser>; clients: Client[] };
+type UserFilters = { search: string; role: 'all' | User['role'] };
+type Props = {
+    users: PageData<WorkspaceUser>;
+    clients: Client[];
+    filters: UserFilters;
+};
 
-export default function Users({ users, clients }: Props) {
+const roleSelect = {
+    name: 'role',
+    label: 'Filter by role',
+    options: [
+        { value: 'all', label: 'All roles' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'team', label: 'Team' },
+    ],
+};
+
+export default function Users({ users, clients, filters }: Props) {
     const getInitials = useInitials();
     const [adding, setAdding] = useState(false);
     const [member, setMember] = useState<WorkspaceUser | null>(null);
@@ -56,6 +75,15 @@ export default function Users({ users, clients }: Props) {
             }
         >
             <div className="overflow-hidden rounded-lg border bg-card text-card-foreground">
+                <WorkspaceFilterBar
+                    resource="users"
+                    url={index.url()}
+                    search={filters.search}
+                    selection={filters.role}
+                    searchPlaceholder="Search by name or email"
+                    searchMaxLength={255}
+                    select={roleSelect}
+                />
                 <Table>
                     <TableHeader>
                         <tr>
@@ -64,10 +92,8 @@ export default function Users({ users, clients }: Props) {
                             <TableHead className="hidden w-[35%] sm:table-cell">
                                 Assigned clients
                             </TableHead>
-                            <TableHead className="w-14 text-right sm:w-36">
-                                <span className="sr-only sm:not-sr-only">
-                                    Actions
-                                </span>
+                            <TableHead className="w-14">
+                                <span className="sr-only">Actions</span>
                             </TableHead>
                         </tr>
                     </TableHeader>
@@ -76,12 +102,14 @@ export default function Users({ users, clients }: Props) {
                             <tr key={user.id}>
                                 <TableRowHeader className="align-top">
                                     <div className="flex min-w-0 items-start gap-2.5">
-                                        <span
+                                        <Avatar
                                             aria-hidden="true"
-                                            className="hidden size-8 shrink-0 place-items-center rounded-full bg-accent text-xs sm:grid"
+                                            className="hidden sm:flex"
                                         >
-                                            {getInitials(user.name)}
-                                        </span>
+                                            <AvatarFallback className="bg-accent text-xs text-accent-foreground">
+                                                {getInitials(user.name)}
+                                            </AvatarFallback>
+                                        </Avatar>
                                         <div className="min-w-0 wrap-anywhere">
                                             <div>{user.name}</div>
                                             <div className="mt-0.5 text-xs font-normal text-muted-foreground">
@@ -112,25 +140,16 @@ export default function Users({ users, clients }: Props) {
                                 <TableCell className="hidden align-top sm:table-cell">
                                     <AssignedClients user={user} />
                                 </TableCell>
-                                <TableCell className="text-right align-top max-sm:last:pr-2">
+                                <TableCell className="px-2 py-2 text-right align-top last:pr-2">
                                     {user.role === 'team' && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="max-sm:size-8 max-sm:p-0"
-                                            onClick={() => setMember(user)}
-                                            aria-label={
-                                                'Assign clients to ' + user.name
-                                            }
-                                        >
-                                            <UsersRound
-                                                className="sm:hidden"
-                                                aria-hidden="true"
-                                            />
-                                            <span className="hidden sm:inline">
+                                        <ActionMenu itemName={user.name}>
+                                            <DropdownMenuItem
+                                                onSelect={() => setMember(user)}
+                                            >
+                                                <UsersRound aria-hidden="true" />
                                                 Assign clients
-                                            </span>
-                                        </Button>
+                                            </DropdownMenuItem>
+                                        </ActionMenu>
                                     )}
                                 </TableCell>
                             </tr>
@@ -141,7 +160,9 @@ export default function Users({ users, clients }: Props) {
                                     colSpan={4}
                                     className="py-12 text-center text-muted-foreground"
                                 >
-                                    No users on this page.
+                                    {users.total === 0
+                                        ? 'No users match your filters.'
+                                        : 'No users on this page.'}
                                 </TableCell>
                             </tr>
                         )}

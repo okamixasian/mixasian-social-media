@@ -16,7 +16,7 @@ use Throwable;
  * @phpstan-type PagePair array{
  *     facebook_page_id: string, facebook_page_name: string,
  *     instagram_account_id: string, instagram_username: string,
- *     access_token: string, instagram_user_access_token?: string
+ *     access_token: string, instagram_user_access_token?: string, pictures?: ProfilePictures
  * }
  * @phpstan-type ProfilePictures array{facebook_profile_picture_url: ?string, instagram_profile_picture_url: ?string}
  */
@@ -27,10 +27,11 @@ class MetaGraph
         'instagram_profile_picture_url' => null,
     ];
 
-    public const PUBLISH_PERMISSIONS = [
-        'pages_show_list', 'pages_read_engagement', 'pages_manage_posts',
-        'instagram_basic', 'instagram_content_publish',
-    ];
+    private const FACEBOOK_PAGE_PERMISSIONS = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'];
+
+    private const INSTAGRAM_ACCOUNT_PERMISSIONS = ['instagram_basic', 'instagram_content_publish'];
+
+    public const PUBLISH_PERMISSIONS = [...self::FACEBOOK_PAGE_PERMISSIONS, ...self::INSTAGRAM_ACCOUNT_PERMISSIONS];
 
     public function configured(): bool
     {
@@ -53,8 +54,8 @@ class MetaGraph
         ], encoding_type: PHP_QUERY_RFC3986);
     }
 
-    /** @return list<PagePair> */
-    public function pagePairs(string $code): array
+    /** @return array{pairs: list<PagePair>, canAutoConnect: bool} */
+    public function authorizedPagePairs(string $code): array
     {
         $shortToken = $this->token([
             'redirect_uri' => $this->redirectUri(),
@@ -76,13 +77,19 @@ class MetaGraph
             );
         }
 
+        $userTokenData = $this->debugToken($userToken);
+        if (! $this->tokenStatus($userTokenData)['valid']) {
+            throw new MetaApiException('Meta did not verify the user token. Start the connection again.');
+        }
+
+        $targets = $this->assetTargets($userTokenData['granular_scopes'] ?? null);
         $pairs = [];
         $cursor = null;
         $seenCursors = [];
 
         do {
             $response = $this->get('me/accounts', array_filter([
-                'fields' => 'id,name,access_token,tasks,instagram_business_account{id,username}',
+                'fields' => 'id,name,access_token,tasks,picture.type(square),instagram_business_account{id,username,profile_picture_url}',
                 'limit' => 100,
                 'after' => $cursor,
             ], fn ($value) => $value !== null), $userToken);
@@ -102,7 +109,49 @@ class MetaGraph
             $seenCursors[$cursor] = true;
         } while (true);
 
-        return array_values($pairs);
+        $facebookIds = $targets['facebook_page_id'] ?? null;
+        $instagramIds = $targets['instagram_account_id'] ?? null;
+        $eligible = array_values(array_filter($pairs, fn (array $pair): bool => (
+            ($facebookIds === null || in_array($pair['facebook_page_id'], $facebookIds, true))
+            && ($instagramIds === null || in_array($pair['instagram_account_id'], $instagramIds, true))
+        )));
+
+        if ($pairs !== [] && $eligible === []) {
+            throw new MetaApiException('No eligible account pair matches the assets selected in Facebook. Review your Facebook selections and reconnect.');
+        }
+
+        return [
+            'pairs' => $eligible,
+            'canAutoConnect' => count($eligible) === 1
+                && (count($facebookIds ?? []) === 1 || count($instagramIds ?? []) === 1),
+        ];
+    }
+
+    /** @return array{facebook_page_id?: list<string>, instagram_account_id?: list<string>} */
+    private function assetTargets(mixed $granularScopes): array
+    {
+        $targets = [];
+
+        foreach (is_array($granularScopes) ? $granularScopes : [] as $permission) {
+            $scope = data_get($permission, 'scope');
+            $ids = data_get($permission, 'target_ids');
+            $asset = match (true) {
+                in_array($scope, self::FACEBOOK_PAGE_PERMISSIONS, true) => 'facebook_page_id',
+                in_array($scope, self::INSTAGRAM_ACCOUNT_PERMISSIONS, true) => 'instagram_account_id',
+                default => null,
+            };
+
+            if ($asset === null || ! is_array($ids)) {
+                continue;
+            }
+
+            $ids = array_map(strval(...), array_filter($ids, fn (mixed $id): bool => (is_string($id) || is_int($id)) && ctype_digit((string) $id)));
+            $targets[$asset] = array_values(array_unique(
+                isset($targets[$asset]) ? array_intersect($targets[$asset], $ids) : $ids,
+            ));
+        }
+
+        return $targets;
     }
 
     /**
@@ -189,17 +238,17 @@ class MetaGraph
 
     private function profilePicturesCacheKey(ClientMetaConnection $connection): string
     {
-        $version = hash('sha256', implode(':', [
-            $connection->facebook_page_id,
-            $connection->instagram_account_id,
-            (string) $connection->getRawOriginal('access_token'),
-        ]));
-
-        return "meta.profile-pictures.{$connection->getKey()}.$version";
+        return 'meta.profile-pictures.'.$connection->profilePictureRevision();
     }
 
     /** @return array{valid: bool, expires_at: ?Carbon} */
     public function inspectToken(string $token): array
+    {
+        return $this->tokenStatus($this->debugToken($token));
+    }
+
+    /** @return array<string, mixed> */
+    private function debugToken(string $token): array
     {
         $result = $this->get('debug_token', [
             'input_token' => $token,
@@ -209,6 +258,15 @@ class MetaGraph
             throw new MetaApiException('Meta could not verify this token. Try again in a moment.');
         }
 
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     * @return array{valid: bool, expires_at: ?Carbon}
+     */
+    private function tokenStatus(array $result): array
+    {
         $timestamps = array_filter(
             [(int) ($result['expires_at'] ?? 0), (int) ($result['data_access_expires_at'] ?? 0)],
             fn (int $timestamp): bool => $timestamp > 0,
@@ -239,6 +297,12 @@ class MetaGraph
             return self::EMPTY_PROFILE_PICTURES;
         }
 
+        return $this->picturesFromPage($data, $instagramId);
+    }
+
+    /** @return ProfilePictures */
+    private function picturesFromPage(mixed $data, string $instagramId): array
+    {
         return [
             'facebook_profile_picture_url' => data_get($data, 'picture.data.is_silhouette') === true
                 ? null : $this->profilePictureUrl(data_get($data, 'picture.data.url')),
@@ -254,13 +318,15 @@ class MetaGraph
         }
 
         $parts = parse_url($url);
-        if (($parts['scheme'] ?? null) !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+        if (($parts['scheme'] ?? null) !== 'https' || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             return null;
         }
 
         parse_str($parts['query'] ?? '', $query);
 
-        return isset($query['access_token']) || isset($query['appsecret_proof']) ? null : $url;
+        $credentialKeys = ['access_token', 'input_token', 'appsecret_proof', 'app_secret', 'client_secret'];
+
+        return array_intersect($credentialKeys, array_keys(array_change_key_case($query))) === [] ? $url : null;
     }
 
     /** @return PagePair|null */
@@ -289,6 +355,7 @@ class MetaGraph
             'instagram_username' => mb_substr($instagramUsername, 0, 255),
             'access_token' => $token,
             'instagram_user_access_token' => $userToken,
+            'pictures' => $this->picturesFromPage($page, $instagramId),
         ];
     }
 
@@ -337,6 +404,13 @@ class MetaGraph
         }
 
         return $data;
+    }
+
+    public function authenticatedRequest(string $token, int $timeout = 8): PendingRequest
+    {
+        return $this->graphRequest(Http::createPendingRequest(), $timeout)
+            ->withToken($token)
+            ->withQueryParameters(['appsecret_proof' => $this->appSecretProof($token)]);
     }
 
     private function graphRequest(PendingRequest $request, int $timeout): PendingRequest

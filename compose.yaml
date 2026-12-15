@@ -32,6 +32,36 @@ services:
       - frontend_dependencies:/app/node_modules
     command: ["npm", "run", "dev", "--", "--port", "5173", "--strictPort"]
 
+  scheduler:
+    image: mixasian-publish-dev:local
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    command: ["php", "artisan", "schedule:work", "--no-interaction"]
+
+  publishing-worker:
+    image: mixasian-publish-dev:local
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    command: ["php", "artisan", "queue:work", "--queue=content-publishing", "--timeout=80", "--no-interaction"]
+
 volumes:
   postgres_data:
   frontend_dependencies:

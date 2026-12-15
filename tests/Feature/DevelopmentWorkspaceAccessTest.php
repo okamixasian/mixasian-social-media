@@ -41,14 +41,15 @@ class DevelopmentWorkspaceAccessTest extends TestCase
                 ->where('tab', 'meta')
                 ->where('canManage', true)
                 ->has('metaManagement'));
+        config([
+            'services.meta.app_id' => '12345',
+            'services.meta.app_secret' => 'test-secret',
+            'services.meta.config_id' => '54321',
+            'services.meta.redirect_uri' => 'http://localhost/meta/callback',
+        ]);
         $this->withSession(['_token' => 'workspace-test-token'])
-            ->post(route('clients.store'), [
-                '_token' => 'workspace-test-token',
-                'name' => 'Local development client',
-                'is_active' => true,
-            ])->assertRedirect(route('clients.index'));
-
-        $this->assertDatabaseHas('clients', ['name' => 'Local development client']);
+            ->post(route('clients.meta.add.start'), ['_token' => 'workspace-test-token'])
+            ->assertRedirectContains('https://www.facebook.com/');
         $this->assertSame(UserRole::Team, $member->refresh()->role);
     }
 
@@ -80,11 +81,8 @@ class DevelopmentWorkspaceAccessTest extends TestCase
 
         $this->actingAs($member);
         $this->withSession(['_token' => 'workspace-test-token'])
-            ->post(route('clients.store'), [
-                '_token' => 'workspace-test-token',
-                'name' => 'Unauthorized client',
-                'is_active' => true,
-            ])->assertForbidden();
+            ->post(route('clients.meta.add.start'), ['_token' => 'workspace-test-token'])
+            ->assertForbidden();
         $this->get(route('clients.meta.show', $client))->assertForbidden();
         $this->get(route('users.index'))->assertForbidden();
 

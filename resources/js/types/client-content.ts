@@ -34,13 +34,23 @@ export const formats = {
 };
 
 export type ContentFormat = keyof typeof formats;
-export type ClientTab = 'publish' | 'content' | 'detail' | 'meta';
+export type ClientTab = 'publish' | 'content' | 'detail' | 'meta' | 'insight';
 export type ClientPlatform = 'facebook' | 'instagram';
 export type ClientSummary = { id: number; name: string; is_active: boolean };
 export type MetaSummary = {
     facebook_page_name: string;
     instagram_username: string;
     needs_reconnect: boolean;
+};
+export type ClientAccountSummary = Pick<ClientSummary, 'id' | 'name'> & {
+    meta_connection: Pick<
+        MetaSummary,
+        'facebook_page_name' | 'instagram_username'
+    > | null;
+};
+export type SidebarClient = ClientAccountSummary & {
+    avatar_key: string | null;
+    avatar_revision: string | null;
 };
 export type MetaAccountDetails = MetaSummary & {
     facebook_page_id: string;
@@ -53,15 +63,23 @@ export type MetaProfilePictures = Pick<
     MetaAccountDetails,
     'facebook_profile_picture_url' | 'instagram_profile_picture_url'
 >;
+export type ClientProfilePictureEntry = {
+    revision: string;
+    pictures: MetaProfilePictures | null;
+};
+export type MetaPairChoice = Pick<
+    MetaAccountDetails,
+    | 'facebook_page_id'
+    | 'facebook_page_name'
+    | 'instagram_account_id'
+    | 'instagram_username'
+    | 'facebook_profile_picture_url'
+    | 'instagram_profile_picture_url'
+>;
+
 export type MetaManagement = {
     configured: boolean;
-    choices: Pick<
-        MetaAccountDetails,
-        | 'facebook_page_id'
-        | 'facebook_page_name'
-        | 'instagram_account_id'
-        | 'instagram_username'
-    >[];
+    choices: MetaPairChoice[];
     connection: MetaAccountDetails | null;
 };
 export type ScheduleDay = { enabled: boolean; times: string[] };
@@ -76,8 +94,20 @@ export type ClientDraft = {
     link_label: string | null;
     author: string | null;
     proposedAt: string | null;
+    proposedAtIso: string | null;
+    canPublish: boolean;
+    canReschedule: boolean;
+    insightUrl?: string | null;
+    publications: {
+        platform: ClientPlatform;
+        accountName: string | null;
+        status: string;
+        postId: string | null;
+        error: string | null;
+    }[];
     media: ContentAsset[];
     coverUrl: string | null;
+    music: Pick<ContentAsset, 'name' | 'url'> | null;
 };
 export type DraftChoice = Pick<ClientDraft, 'id' | 'title' | 'format'>;
 
@@ -87,7 +117,15 @@ export type Slot = {
     available: boolean;
     content: ClientDraft | null;
 };
-export type ClientAgenda = {
+export type ClientScheduleLayout = 'list' | 'schedule';
+export type ClientScheduleContext = {
+    date: string;
+    view: 'week' | 'month';
+    layout?: ClientScheduleLayout | null;
+};
+export type ClientAgenda = ClientScheduleContext & {
+    today: string;
+    end: string;
     start: string;
     previous: string;
     next: string;
@@ -100,15 +138,59 @@ export type ClientAgenda = {
         slots: Slot[];
     }[];
 };
+export type InsightStatus =
+    | 'ready'
+    | 'pending'
+    | 'unavailable'
+    | 'reconnect'
+    | 'error'
+    | 'missing_id';
+type InsightMetric = 'reach' | 'views' | 'interactions';
+export type InsightPost = {
+    id: number;
+    title: string;
+    format: ContentFormat;
+    platform: ClientPlatform;
+    publishedAt: string | null;
+    updatedAt: string | null;
+    thumbnail: string | null;
+    permalink: string | null;
+    status: InsightStatus;
+    metrics: Record<InsightMetric, number | null>;
+};
+export type ClientInsights = {
+    period: '7' | '30' | '90' | 'all';
+    platform: ClientPlatform | 'all';
+    summaries: {
+        platform: ClientPlatform;
+        published: number;
+        updatedAt: string | null;
+        statuses: Partial<Record<InsightStatus, number>>;
+        metrics: Record<
+            InsightMetric,
+            { value: number | null; available: number }
+        >;
+        top: InsightPost[];
+    }[];
+    detail:
+        | (Pick<InsightPost, 'id' | 'title' | 'format'> & {
+              publications: InsightPost[];
+          })
+        | null;
+};
+
 export type ClientWorkspace = {
     client: ClientSummary;
     canManage: boolean;
     tab: ClientTab;
+    insights?: ClientInsights | null;
     connection: MetaSummary | null;
     publishAccountPictures?: MetaProfilePictures | null;
     metaManagement: MetaManagement | null;
     weeklySchedule: ScheduleDay[] | null;
     selectedDraft: DraftChoice | null;
+    draftUnavailable: boolean;
+    selectedPreview: ClientDraft | null;
     unscheduledDrafts: DraftChoice[];
     agenda: ClientAgenda | null;
     contents: PageData<ClientDraft> | null;
@@ -118,3 +200,30 @@ export const platforms = [
     { key: 'facebook', label: 'Facebook' },
     { key: 'instagram', label: 'Instagram' },
 ] as const;
+
+export function contentTargets(
+    item: ClientDraft,
+    connection: MetaSummary | null,
+) {
+    const connectedNames = {
+        facebook: connection?.facebook_page_name,
+        instagram: connection ? '@' + connection.instagram_username : undefined,
+    };
+
+    return platforms
+        .filter(({ key }) => item.platforms.includes(key))
+        .map(({ key, label }) => {
+            const publication = item.publications.find(
+                ({ platform }) => platform === key,
+            );
+
+            return {
+                key,
+                label,
+                name: publication
+                    ? publication.accountName
+                    : connectedNames[key],
+                publication,
+            };
+        });
+}

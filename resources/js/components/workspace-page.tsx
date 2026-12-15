@@ -32,10 +32,10 @@ export function WorkspacePage({
         >
             <Head title={title} />
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-7">
-                <div>
+                <div className="min-w-0">
                     <h1
                         id="workspace-title"
-                        className="text-[clamp(25px,3vw,36px)] leading-[1.18] font-[650]"
+                        className="text-[clamp(25px,3vw,36px)] leading-[1.18] font-[650] wrap-anywhere"
                     >
                         {title}
                     </h1>

@@ -5,25 +5,33 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveWeeklyScheduleRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
+use App\Models\ClientContentPublication;
+use App\Services\ClientInsights;
 use App\Services\ClientMetaSession;
 use App\Services\MetaGraph;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ClientWorkspaceController extends Controller
 {
-    public function show(Request $request, Client $client, MetaGraph $meta, ClientMetaSession $metaSession): Response
+    public function show(Request $request, Client $client, MetaGraph $meta, ClientMetaSession $metaSession, ClientInsights $insights): Response
     {
         $filters = $request->validate([
-            'tab' => ['nullable', 'in:publish,content,detail,meta'],
+            'tab' => ['nullable', 'in:publish,content,detail,meta,insight'],
+            'insight_days' => ['nullable', 'in:7,30,90,all'],
+            'insight_platform' => ['nullable', 'in:all,instagram,facebook'],
+            'insight_post' => ['nullable', 'integer', 'min:1'],
             'week' => ['nullable', 'date_format:Y-m-d'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'view' => ['nullable', 'in:week,month'],
+            'layout' => ['nullable', 'in:list,schedule'],
             'draft' => ['nullable', 'integer', 'min:1'],
+            'preview' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $tab = $filters['tab'] ?? 'publish';
@@ -31,13 +39,20 @@ class ClientWorkspaceController extends Controller
         abort_if($tab === 'meta' && ! $canManage, 403);
 
         $connection = $client->metaConnection;
-        $week = isset($filters['week'])
-            ? CarbonImmutable::parse($filters['week'], ClientContentItem::TIMEZONE)->startOfWeek(CarbonInterface::MONDAY)
-            : CarbonImmutable::now(ClientContentItem::TIMEZONE)->startOfWeek(CarbonInterface::MONDAY);
-
         $selectedDraft = $tab === 'publish' && isset($filters['draft'])
-            ? $client->contentItems()->where('status', 'draft')->whereKey($filters['draft'])->firstOrFail(['id', 'title', 'format'])
+            ? $client->contentItems()->whereKey($filters['draft'])->firstOrFail(['id', 'title', 'format', 'status', 'media', 'proposed_at'])
             : null;
+
+        $today = CarbonImmutable::today(ClientContentItem::TIMEZONE);
+        $requestedDate = $filters['date'] ?? $filters['week'] ?? null;
+        $date = $requestedDate === null
+            ? ($selectedDraft?->proposed_at?->toImmutable()->timezone(ClientContentItem::TIMEZONE)->startOfDay() ?? $today)
+            : CarbonImmutable::parse($requestedDate, ClientContentItem::TIMEZONE);
+
+        $draftUnavailable = $selectedDraft !== null && ! $this->canReschedule($client, $selectedDraft);
+        if ($draftUnavailable) {
+            $selectedDraft = null;
+        }
 
         return Inertia::render('clients/show', [
             'client' => $client->only(['id', 'name', 'is_active']),
@@ -51,23 +66,31 @@ class ClientWorkspaceController extends Controller
             'metaManagement' => $tab === 'meta' ? [
                 'configured' => $meta->configured(),
                 'connection' => $connection ? $meta->connectionDetails($connection) : null,
-                'choices' => array_map(
-                    fn (array $pair): array => Arr::only($pair, [
-                        'facebook_page_id', 'facebook_page_name', 'instagram_account_id', 'instagram_username',
-                    ]),
-                    $metaSession->selection($request, $client) ?? [],
-                ),
+                'choices' => $metaSession->publicChoices($request, $client),
             ] : null,
             'canManage' => $canManage,
             'tab' => $tab,
-            'selectedDraft' => $selectedDraft,
+            'insights' => $tab === 'insight' ? $insights->data(
+                $client,
+                $filters['insight_days'] ?? '30',
+                $filters['insight_platform'] ?? 'all',
+                isset($filters['insight_post']) ? (int) $filters['insight_post'] : null,
+            ) : null,
+            'selectedDraft' => $selectedDraft?->only(['id', 'title', 'format']),
+            'draftUnavailable' => $draftUnavailable,
+            'selectedPreview' => fn () => $tab === 'content' && isset($filters['preview'])
+                ? $this->contentData($client, $client->contentItems()->with(['author:id,name', 'publications'])->findOrFail($filters['preview']))
+                : null,
             'unscheduledDrafts' => $tab === 'publish' && $client->is_active && $selectedDraft === null
-                ? $client->contentItems()->where('status', 'draft')->whereNull('proposed_at')
+                ? $client->contentItems()->whereIn('status', ['draft', 'scheduled'])->whereJsonLength('media', '>', 0)->whereNull('proposed_at')
                     ->latest('id')->get(['id', 'title', 'format'])
                 : [],
             'weeklySchedule' => $tab === 'detail' ? $client->scheduleDays() : null,
-            'agenda' => $tab === 'publish' ? $this->agenda($client, $week) : null,
-            'contents' => $tab === 'content' ? $client->contentItems()->with('author:id,name')
+            'agenda' => fn () => $tab === 'publish' ? [
+                ...$this->agenda($client, $date, $today, $filters['view'] ?? 'week'),
+                'layout' => $filters['layout'] ?? null,
+            ] : null,
+            'contents' => fn () => $tab === 'content' ? $client->contentItems()->with(['author:id,name', 'publications'])
                 ->latest('id')->paginate(10)->appends(['tab' => 'content'])
                 ->through(fn (ClientContentItem $item) => $this->contentData($client, $item)) : null,
         ]);
@@ -103,22 +126,27 @@ class ClientWorkspaceController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function agenda(Client $client, CarbonImmutable $week): array
+    private function agenda(Client $client, CarbonImmutable $date, CarbonImmutable $today, string $view): array
     {
-        $items = $client->contentItems()
-            ->with('author:id,name')
-            ->where('proposed_at', '>=', $week->utc())
-            ->where('proposed_at', '<', $week->addWeek()->utc())
+        $month = $view === 'month';
+        $start = $month ? $date->startOfMonth() : $date->startOfWeek(CarbonInterface::MONDAY);
+        $end = $month ? $date->endOfMonth() : $start->addDays(6);
+        $firstDay = $start->startOfWeek(CarbonInterface::MONDAY);
+        $afterLastDay = $end->startOfWeek(CarbonInterface::MONDAY)->addWeek();
+        $itemsByDay = $client->contentItems()
+            ->with(['author:id,name', 'publications'])
+            ->where('proposed_at', '>=', $firstDay->utc())
+            ->where('proposed_at', '<', $afterLastDay->utc())
             ->orderBy('proposed_at')
             ->get()
-            ->keyBy(fn (ClientContentItem $item): string => $item->proposed_at?->copy()->timezone(ClientContentItem::TIMEZONE)->format('Y-m-d H:i') ?? '');
+            ->groupBy(fn (ClientContentItem $item): string => $item->proposed_at->copy()->timezone(ClientContentItem::TIMEZONE)->toDateString());
 
+        $schedule = $client->scheduleDays();
         $days = [];
-        foreach ($client->scheduleDays() as $index => $settings) {
-            $date = $week->addDays($index);
-            $dateKey = $date->toDateString();
+        for ($day = $firstDay; $day->lessThan($afterLastDay); $day = $day->addDay()) {
+            $dateKey = $day->toDateString();
+            $settings = $schedule[$day->dayOfWeekIso - 1];
             $times = $settings['enabled'] ? $settings['times'] : [];
-            $dayItems = $items->filter(fn (ClientContentItem $item, string $slot): bool => str_starts_with($slot, $dateKey.' '));
             $slots = [];
 
             foreach ($times as $time) {
@@ -126,14 +154,16 @@ class ClientWorkspaceController extends Controller
                 $slots[$key] = [
                     'time' => $time,
                     'slot' => $key,
-                    'available' => ! $items->has($key) && CarbonImmutable::parse($key, ClientContentItem::TIMEZONE)->isFuture(),
+                    'available' => $client->is_active && CarbonImmutable::parse($key, ClientContentItem::TIMEZONE)->isFuture(),
                     'content' => null,
                 ];
             }
 
-            foreach ($dayItems as $key => $item) {
+            foreach ($itemsByDay->get($dateKey, []) as $item) {
+                $time = $item->proposed_at->copy()->timezone(ClientContentItem::TIMEZONE)->format('H:i');
+                $key = $dateKey.' '.$time;
                 $slots[$key] = [
-                    'time' => substr($key, -5),
+                    'time' => $time,
                     'slot' => $key,
                     'available' => false,
                     'content' => $this->contentData($client, $item),
@@ -144,36 +174,70 @@ class ClientWorkspaceController extends Controller
                 ksort($slots);
                 $days[] = [
                     'date' => $dateKey,
-                    'day' => $date->format('l'),
-                    'dayNumber' => $date->format('d'),
-                    'month' => $date->format('M'),
+                    'day' => $day->format('l'),
+                    'dayNumber' => $day->format('d'),
+                    'month' => $day->format('M'),
                     'slots' => array_values($slots),
                 ];
             }
         }
 
         return [
-            'start' => $week->toDateString(),
-            'previous' => $week->subWeek()->toDateString(),
-            'next' => $week->addWeek()->toDateString(),
-            'label' => $week->format('d M').' – '.$week->addDays(6)->format('d M Y'),
+            'date' => $date->toDateString(),
+            'today' => $today->toDateString(),
+            'view' => $view,
+            'start' => $start->toDateString(),
+            'end' => $end->toDateString(),
+            'previous' => ($month ? $date->subMonthNoOverflow() : $date->subWeek())->toDateString(),
+            'next' => ($month ? $date->addMonthNoOverflow() : $date->addWeek())->toDateString(),
+            'label' => $month ? $start->locale('id')->translatedFormat('F Y') : $start->format('d M').' – '.$end->format('d M Y'),
             'days' => $days,
         ];
+    }
+
+    private function canReschedule(Client $client, ClientContentItem $item): bool
+    {
+        return $client->is_active && $item->media !== [] && in_array($item->status, ['draft', 'scheduled'], true);
     }
 
     /** @return array<string, mixed> */
     private function contentData(Client $client, ClientContentItem $item): array
     {
+        $connection = $client->metaConnection;
+        $proposedAt = $item->proposed_at?->toImmutable()->timezone(ClientContentItem::TIMEZONE);
+
         return [
             ...$item->only(['id', 'title', 'format', 'status', 'platforms', 'caption', 'link_label']),
             'author' => $item->author?->name,
-            'proposedAt' => $item->proposed_at?->copy()->timezone(ClientContentItem::TIMEZONE)->format('d M Y, H:i'),
+            'insightUrl' => $item->publications->contains('status', 'published')
+                ? route('clients.show', ['client' => $client, 'tab' => 'insight', 'insight_post' => $item->id], absolute: false)
+                : null,
+            'proposedAt' => $proposedAt?->format('d M Y, H:i'),
+            'proposedAtIso' => $proposedAt?->toIso8601String(),
+            'canPublish' => $item->status === 'draft' && $item->media !== [] && $client->is_active && ($item->proposed_at?->isFuture() ?? false),
+            'canReschedule' => $this->canReschedule($client, $item),
+            'publications' => $item->publications->map(fn (ClientContentPublication $publication): array => [
+                'platform' => $publication->platform,
+                'accountName' => match (true) {
+                    $connection === null => null,
+                    $publication->platform === 'facebook' && $publication->account_id === $connection->facebook_page_id => $connection->facebook_page_name,
+                    $publication->platform === 'instagram' && $publication->account_id === $connection->instagram_account_id => '@'.$connection->instagram_username,
+                    default => null,
+                },
+                'status' => $publication->status,
+                'postId' => $publication->post_id,
+                'error' => $publication->error,
+            ])->values()->all(),
             'media' => array_map(fn (array $file, int $index) => [
                 'url' => route('clients.content.media', [$client, $item, $index], absolute: false),
                 'name' => $file['name'],
                 'video' => $file['mime'] === 'video/mp4',
             ], $item->media, array_keys($item->media)),
             'coverUrl' => $item->cover ? route('clients.content.media', [$client, $item, 'cover'], absolute: false) : null,
+            'music' => $item->music === null ? null : [
+                'name' => $item->music['name'],
+                'url' => route('clients.content.media', [$client, $item, 'music'], absolute: false),
+            ],
         ];
     }
 }

@@ -31,11 +31,15 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="group h-[35px] gap-2.5 text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent"
+                            className="group h-[35px] gap-2.5 text-sidebar-accent-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent"
+                            aria-label={'Open user menu for ' + auth.user.name}
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} />
-                            <ChevronsUpDown className="ml-auto size-4" />
+                            <ChevronsUpDown
+                                className="ml-auto size-4 group-data-[collapsible=icon]:hidden"
+                                aria-hidden="true"
+                            />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
@@ -45,7 +49,7 @@ export function NavUser() {
                             isMobile
                                 ? 'bottom'
                                 : state === 'collapsed'
-                                  ? 'left'
+                                  ? 'right'
                                   : 'bottom'
                         }
                     >
