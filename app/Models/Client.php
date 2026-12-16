@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -57,6 +58,14 @@ class Client extends Model
     public function scheduleDays(): array
     {
         return $this->weekly_schedule ?? array_fill(0, 7, ['enabled' => false, 'times' => []]);
+    }
+
+    /** @return list<string> */
+    public function weeklyTimes(CarbonInterface $localDay): array
+    {
+        $day = $this->scheduleDays()[$localDay->dayOfWeekIso - 1];
+
+        return $day['enabled'] ? $day['times'] : [];
     }
 
     public function contentStorageDirectory(): string

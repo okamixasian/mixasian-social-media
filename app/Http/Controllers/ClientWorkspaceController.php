@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GenerateTestContentRequest;
 use App\Http\Requests\SaveWeeklyScheduleRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
@@ -69,6 +70,14 @@ class ClientWorkspaceController extends Controller
                 'choices' => $metaSession->publicChoices($request, $client),
             ] : null,
             'canManage' => $canManage,
+            'testGenerator' => $tab === 'content' && $client->is_active && $request->user()->can('generate-test-content')
+                ? [
+                    'today' => $today->toDateString(),
+                    'end' => $today->addDays(6)->toDateString(),
+                    'maxItems' => GenerateTestContentRequest::MAX_ITEMS,
+                    'maxDays' => GenerateTestContentRequest::MAX_DAYS,
+                ]
+                : null,
             'tab' => $tab,
             'insights' => $tab === 'insight' ? $insights->data(
                 $client,
@@ -79,7 +88,7 @@ class ClientWorkspaceController extends Controller
             'selectedDraft' => $selectedDraft?->only(['id', 'title', 'format']),
             'draftUnavailable' => $draftUnavailable,
             'selectedPreview' => fn () => $tab === 'content' && isset($filters['preview'])
-                ? $this->contentData($client, $client->contentItems()->with(['author:id,name', 'publications'])->findOrFail($filters['preview']))
+                ? $this->contentData($client, $client->contentItems()->with(['author:id,name', 'publications'])->whereKey($filters['preview'])->firstOrFail())
                 : null,
             'unscheduledDrafts' => $tab === 'publish' && $client->is_active && $selectedDraft === null
                 ? $client->contentItems()->whereIn('status', ['draft', 'scheduled'])->whereJsonLength('media', '>', 0)->whereNull('proposed_at')
@@ -130,6 +139,7 @@ class ClientWorkspaceController extends Controller
     {
         $month = $view === 'month';
         $start = $month ? $date->startOfMonth() : $date->startOfWeek(CarbonInterface::MONDAY);
+        $start->locale('id');
         $end = $month ? $date->endOfMonth() : $start->addDays(6);
         $firstDay = $start->startOfWeek(CarbonInterface::MONDAY);
         $afterLastDay = $end->startOfWeek(CarbonInterface::MONDAY)->addWeek();
@@ -141,12 +151,10 @@ class ClientWorkspaceController extends Controller
             ->get()
             ->groupBy(fn (ClientContentItem $item): string => $item->proposed_at->copy()->timezone(ClientContentItem::TIMEZONE)->toDateString());
 
-        $schedule = $client->scheduleDays();
         $days = [];
         for ($day = $firstDay; $day->lessThan($afterLastDay); $day = $day->addDay()) {
             $dateKey = $day->toDateString();
-            $settings = $schedule[$day->dayOfWeekIso - 1];
-            $times = $settings['enabled'] ? $settings['times'] : [];
+            $times = $client->weeklyTimes($day);
             $slots = [];
 
             foreach ($times as $time) {
@@ -190,7 +198,7 @@ class ClientWorkspaceController extends Controller
             'end' => $end->toDateString(),
             'previous' => ($month ? $date->subMonthNoOverflow() : $date->subWeek())->toDateString(),
             'next' => ($month ? $date->addMonthNoOverflow() : $date->addWeek())->toDateString(),
-            'label' => $month ? $start->locale('id')->translatedFormat('F Y') : $start->format('d M').' – '.$end->format('d M Y'),
+            'label' => $month ? $start->translatedFormat('F Y') : $start->format('d M').' – '.$end->format('d M Y'),
             'days' => $days,
         ];
     }

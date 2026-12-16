@@ -1,6 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ClearClientContent } from '@/components/clear-client-content';
 import { ClientAgendaView } from '@/components/client-agenda';
 import { ClientInfo } from '@/components/client-info';
 import { ClientInsightView } from '@/components/client-insight-view';
@@ -14,6 +15,7 @@ import {
     useClientScheduleNavigation,
 } from '@/components/client-schedule-navigation';
 import { ClientScheduleDraftDialog } from '@/components/client-schedule-draft-dialog';
+import { ClientTestContentGenerator } from '@/components/client-test-content-generator';
 import { ClientWeeklySchedule } from '@/components/client-weekly-schedule';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,6 +51,7 @@ export default function ShowClient({
     publishAccountPictures,
     metaManagement,
     canManage,
+    testGenerator,
     tab,
     insights,
     weeklySchedule,
@@ -201,6 +204,15 @@ export default function ShowClient({
                     connection={connection}
                     active={client.is_active}
                     canDelete={canManage}
+                    generator={
+                        testGenerator && (
+                            <ClientTestContentGenerator
+                                key={client.id}
+                                client={client}
+                                settings={testGenerator}
+                            />
+                        )
+                    }
                     onDelete={setDraftToDelete}
                     onEdit={(item) => setDraft({ slot: null, item })}
                     onAdd={() => setDraft({ slot: null })}
@@ -223,6 +235,12 @@ export default function ShowClient({
                         canManage={canManage}
                         weeklySchedule={weeklySchedule}
                     />
+                    {canManage && (
+                        <ClearClientContent
+                            key={client.id}
+                            clientId={client.id}
+                        />
+                    )}
                 </div>
             )}
 

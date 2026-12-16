@@ -6,7 +6,7 @@ import {
     List,
     Plus,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ClientAgendaList } from '@/components/client-agenda-list';
 import { ClientMobileAgendaNavigation } from '@/components/client-mobile-agenda';
 import {
@@ -57,6 +57,38 @@ export function ClientAgendaView({
     onChoose: (slot: string) => void;
     onPreview: (draft: ClientDraft) => void;
 }) {
+    const schedule = useRef<HTMLElement>(null);
+    const weekScroll = useRef(0);
+    const pageScroll = useRef(0);
+    const navigation = {
+        preserveState: true,
+        preserveScroll: true,
+        onBefore: () => {
+            const section = schedule.current;
+            if (!section) return;
+
+            // Keep enough room for the current position even on an empty day.
+            const top = Math.max(0, section.getBoundingClientRect().top);
+            section.style.minHeight =
+                Math.max(0, window.innerHeight - top) + 'px';
+            pageScroll.current = window.scrollY;
+            const timeline = section.querySelector('[data-week-timeline]');
+            if (timeline) weekScroll.current = timeline.scrollTop;
+        },
+        onSuccess: () => {
+            requestAnimationFrame(() => {
+                if (!schedule.current) return;
+                const timeline = schedule.current.querySelector(
+                    '[data-week-timeline]',
+                );
+                if (timeline) timeline.scrollTop = weekScroll.current;
+                window.scrollTo({
+                    top: pageScroll.current,
+                    behavior: 'instant',
+                });
+            });
+        },
+    };
     const isMobile = useIsMobile();
     const layout = agenda.layout ?? (isMobile ? 'list' : 'schedule');
     const canSchedule = active && !readOnly;
@@ -116,7 +148,7 @@ export function ClientAgendaView({
                     : agenda.view,
             }),
             {},
-            { preserveState: true, preserveScroll: true },
+            navigation,
         );
     }
 
@@ -124,14 +156,7 @@ export function ClientAgendaView({
         const view = isMobile ? mobileView : agenda.view;
         if (date === agenda.date && view === agenda.view) return;
 
-        router.get(
-            href({ ...context, date, view }),
-            {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-            },
-        );
+        router.get(href({ ...context, date, view }), {}, navigation);
     }
 
     function activateSlot(slot: string) {
@@ -144,7 +169,11 @@ export function ClientAgendaView({
     }
 
     return (
-        <section aria-label="Jadwal klien" className="grid min-w-0 gap-4">
+        <section
+            ref={schedule}
+            aria-label="Jadwal klien"
+            className="grid min-w-0 content-start gap-4"
+        >
             <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 sm:gap-3 sm:p-4">
                 {!isMobile && (
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -169,6 +198,7 @@ export function ClientAgendaView({
                                 size="icon"
                             >
                                 <Link
+                                    {...navigation}
                                     href={href({ ...context, date })}
                                     aria-label={label}
                                 >
@@ -178,6 +208,7 @@ export function ClientAgendaView({
                         ))}
                         <Button asChild variant="outline">
                             <Link
+                                {...navigation}
                                 href={href({ ...context, date: agenda.today })}
                             >
                                 Hari Ini
@@ -225,6 +256,7 @@ export function ClientAgendaView({
                                     }
                                 >
                                     <Link
+                                        {...navigation}
                                         href={href({ ...context, view })}
                                         aria-current={
                                             agenda.view === view
@@ -266,7 +298,9 @@ export function ClientAgendaView({
                         <strong>{selectedDraft.title}</strong>.
                     </p>
                     <Button asChild size="sm" variant="ghost">
-                        <Link href={href(context, false)}>Batal memilih</Link>
+                        <Link {...navigation} href={href(context, false)}>
+                            Batal memilih
+                        </Link>
                     </Button>
                 </div>
             )}

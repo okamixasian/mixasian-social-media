@@ -179,7 +179,15 @@ export type ClientInsights = {
         | null;
 };
 
+export type TestGeneratorSettings = {
+    today: string;
+    end: string;
+    maxItems: number;
+    maxDays: number;
+};
+
 export type ClientWorkspace = {
+    testGenerator: TestGeneratorSettings | null;
     client: ClientSummary;
     canManage: boolean;
     tab: ClientTab;

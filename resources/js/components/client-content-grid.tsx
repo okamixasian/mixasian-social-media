@@ -1,5 +1,6 @@
 import { Link, usePoll } from '@inertiajs/react';
 import { CalendarPlus, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ActionMenu } from '@/components/action-menu';
 import { ClientContentCard } from '@/components/client-content-card';
 import {
@@ -19,6 +20,7 @@ export function ClientContentGrid({
     connection,
     active,
     canDelete,
+    generator,
     onEdit,
     onDelete,
     onAdd,
@@ -29,6 +31,7 @@ export function ClientContentGrid({
     connection: MetaSummary | null;
     active: boolean;
     canDelete: boolean;
+    generator?: ReactNode;
     onEdit: (draft: ClientDraft) => void;
     onDelete: (draft: ClientDraft) => void;
     onAdd: () => void;
@@ -47,9 +50,12 @@ export function ClientContentGrid({
                     Client content
                 </h2>
                 {active && (
-                    <Button size="sm" onClick={onAdd}>
-                        <Plus aria-hidden="true" /> Add content
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        {generator}
+                        <Button size="sm" onClick={onAdd}>
+                            <Plus aria-hidden="true" /> Add content
+                        </Button>
+                    </div>
                 )}
             </header>
             {contents.data.length === 0 ? (

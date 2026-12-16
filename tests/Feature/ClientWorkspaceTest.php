@@ -24,6 +24,39 @@ class ClientWorkspaceTest extends TestCase
         $this->travelTo(now('Asia/Makassar')->setDate(2026, 12, 7)->setTime(8, 0));
     }
 
+    public function test_weekly_times_are_saved_for_off_days_and_only_active_days_offer_slots(): void
+    {
+        $client = Client::factory()->create();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        $update = route('clients.weekly-schedule.update', $client);
+        $agenda = route('clients.show', ['client' => $client, 'tab' => 'publish', 'date' => '2026-12-07']);
+        $days = array_fill(0, 7, ['enabled' => true, 'times' => ['12:15']]);
+        $days[1]['enabled'] = false;
+        $days[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:15', $hour), range(0, 21));
+
+        $this->put($update, ['days' => $days])->assertSessionHasNoErrors();
+        $this->assertSame($days, $client->refresh()->scheduleDays());
+        $this->get($agenda)->assertInertia(fn (Assert $page) => $page
+            ->has('agenda.days', 6)
+            ->where('agenda.days.0.slots.0.slot', '2026-12-07 12:15')
+            ->where('agenda.days.0.slots.0.available', true)
+            ->where('agenda.days.1.date', '2026-12-09')
+            ->where('agenda.days.5.slots.0.slot', '2026-12-13 12:15'));
+
+        $overflow = $days;
+        $overflow[1]['enabled'] = true;
+        $overflow[2]['times'][] = '22:15';
+        $this->put($update, ['days' => $overflow])->assertSessionHasErrors('days.2.times');
+        $this->assertSame($days, $client->refresh()->scheduleDays());
+
+        $days[1]['enabled'] = true;
+        $this->put($update, ['days' => $days])->assertSessionHasNoErrors();
+        $this->get($agenda)->assertInertia(fn (Assert $page) => $page
+            ->has('agenda.days', 7)
+            ->where('agenda.days.1.slots.0.slot', '2026-12-08 12:15')
+            ->where('agenda.days.1.slots.0.available', true));
+    }
+
     public function test_admin_sets_weekly_slots_and_can_deactivate_the_client(): void
     {
         $client = Client::factory()->create();

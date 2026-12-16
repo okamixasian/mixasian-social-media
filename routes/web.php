@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\ClearClientContentController;
 use App\Http\Controllers\ClientContentController;
 use App\Http\Controllers\ClientContentPublicationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientMetaController;
+use App\Http\Controllers\ClientTestContentController;
 use App\Http\Controllers\ClientWorkspaceController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
@@ -32,6 +34,14 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('clients/{client}')->name('clients.')->middleware('can:view-client,client')->scopeBindings()->group(function () {
         Route::get('/', [ClientWorkspaceController::class, 'show'])->name('show');
+        Route::prefix('test-content')->name('test-content.')->middleware('can:generate-test-content')->group(function () {
+            Route::get('preview', [ClientTestContentController::class, 'preview'])->name('preview');
+            Route::post('/', [ClientTestContentController::class, 'store'])->name('store');
+        });
+        Route::middleware('can:manage-workspace')->group(function () {
+            Route::get('content/clear-preview', [ClearClientContentController::class, 'preview'])->name('content.clearPreview');
+            Route::delete('content', [ClearClientContentController::class, 'destroy'])->name('content.clear');
+        });
         Route::post('content', [ClientContentController::class, 'store'])->name('content.store');
         Route::patch('content/{contentItem}', [ClientContentController::class, 'update'])->name('content.update');
         Route::put('content/{contentItem}/schedule', [ClientContentController::class, 'schedule'])->name('content.schedule');

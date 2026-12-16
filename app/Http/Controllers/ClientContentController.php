@@ -7,6 +7,7 @@ use App\Http\Requests\StoreClientContentRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
 use App\Models\VideoUpload;
+use App\Services\ClientContentFiles;
 use App\Services\ScheduleClientContentPublication;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -19,12 +20,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class ClientContentController extends Controller
 {
+    public function __construct(private ClientContentFiles $files) {}
+
     public function store(StoreClientContentRequest $request, Client $client, ScheduleClientContentPublication $publication): RedirectResponse
     {
         $context = ClientScheduleContext::from($request);
@@ -34,9 +36,9 @@ class ClientContentController extends Controller
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
 
         try {
-            $media = array_map(fn (UploadedFile $file) => $this->storeFile($file, $directory), $data['media'] ?? []);
-            $cover = isset($data['cover']) ? $this->storeFile($data['cover'], $directory) : null;
-            $music = isset($data['music']) ? $this->storeFile($data['music'], $directory) : null;
+            $media = array_map(fn (UploadedFile $file) => $this->files->store($file, $directory), $data['media'] ?? []);
+            $cover = isset($data['cover']) ? $this->files->store($data['cover'], $directory) : null;
+            $music = isset($data['music']) ? $this->files->store($data['music'], $directory) : null;
 
             DB::transaction(function () use ($client, $request, $data, $media, $cover, $music, $slot, $publication): void {
                 $lockedClient = $this->lockClient($client);
@@ -76,9 +78,9 @@ class ClientContentController extends Controller
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
 
         try {
-            $media = isset($data['media']) ? array_map(fn (UploadedFile $file) => $this->storeFile($file, $directory), $data['media']) : null;
-            $cover = isset($data['cover']) ? $this->storeFile($data['cover'], $directory) : null;
-            $music = isset($data['music']) ? $this->storeFile($data['music'], $directory) : null;
+            $media = isset($data['media']) ? array_map(fn (UploadedFile $file) => $this->files->store($file, $directory), $data['media']) : null;
+            $cover = isset($data['cover']) ? $this->files->store($data['cover'], $directory) : null;
+            $music = isset($data['music']) ? $this->files->store($data['music'], $directory) : null;
 
             $replaced = DB::transaction(function () use ($client, $request, $contentItem, $data, $media, $cover, $music): array {
                 $draft = $this->lockDraft($this->lockClient($client), $contentItem);
@@ -240,8 +242,7 @@ class ClientContentController extends Controller
 
     private function availableSlot(Client $client, CarbonImmutable $slot, ?int $contentId = null): CarbonImmutable
     {
-        $day = $client->scheduleDays()[$slot->dayOfWeekIso - 1];
-        if (! $slot->isFuture() || ! $day['enabled'] || ! in_array($slot->format('H:i'), $day['times'], true)) {
+        if (! $slot->isFuture() || ! in_array($slot->format('H:i'), $client->weeklyTimes($slot), true)) {
             throw ValidationException::withMessages(['slot' => 'This slot is no longer available. Choose another slot.']);
         }
 
@@ -268,21 +269,5 @@ class ClientContentController extends Controller
         if (! $client->is_active) {
             throw ValidationException::withMessages([$field => 'Activate this client before adding content.']);
         }
-    }
-
-    /** @return array{path: string, name: string, mime: string} */
-    private function storeFile(UploadedFile $file, string $directory): array
-    {
-        $path = $file->store($directory, 'local');
-
-        if ($path === false) {
-            throw new RuntimeException('Unable to save the uploaded content.');
-        }
-
-        return [
-            'path' => $path,
-            'name' => Str::limit($file->getClientOriginalName(), 180, ''),
-            'mime' => $file->getMimeType() ?? 'application/octet-stream',
-        ];
     }
 }

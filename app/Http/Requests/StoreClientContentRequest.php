@@ -40,13 +40,24 @@ class StoreClientContentRequest extends FormRequest
             'remove_cover' => ['sometimes', 'boolean'],
             'remove_music' => ['sometimes', 'boolean'],
             'music' => ['exclude_if:format,feed', 'nullable', 'file', 'extensions:mp3,wav', 'mimetypes:audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/vnd.wave', 'max:8192'],
-            'media.*' => match ($this->input('format')) {
-                'reels' => ['required', 'file', 'mimetypes:video/mp4', 'extensions:mp4', 'max:49152'],
-                'story' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4', 'extensions:jpg,jpeg,png,webp,mp4', 'max:49152'],
-                default => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:8192'],
-            },
+            'media.*' => self::mediaRules($this->input('format')),
             'cover' => ['exclude_unless:format,reels', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:8192'],
         ];
+    }
+
+    /** @return list<string> */
+    public static function mediaRules(mixed $format): array
+    {
+        return match ($format) {
+            'reels' => ['required', 'file', 'mimetypes:video/mp4', 'extensions:mp4', 'max:49152'],
+            'story' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4', 'extensions:jpg,jpeg,png,webp,mp4', 'max:49152'],
+            default => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:8192'],
+        };
+    }
+
+    public static function oversizedStoryPhoto(UploadedFile $file): bool
+    {
+        return str_starts_with($file->getMimeType() ?? '', 'image/') && $file->getSize() > 8 * 1024 * 1024;
     }
 
     /** @return array<string, string> */
@@ -78,7 +89,7 @@ class StoreClientContentRequest extends FormRequest
                     }
 
                     $total += (int) $file->getSize();
-                    if ($this->input('format') === 'story' && in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true) && $file->getSize() > 8 * 1024 * 1024) {
+                    if ($this->input('format') === 'story' && self::oversizedStoryPhoto($file)) {
                         $validator->errors()->add('media', 'A Story photo must be 8 MB or smaller.');
                     }
                 }

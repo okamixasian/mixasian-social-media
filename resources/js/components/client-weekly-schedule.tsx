@@ -3,6 +3,8 @@ import { router, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { Checkbox } from '@/components/ui/checkbox';
+import { addWeeklyTime, dailyTimeLimit } from '@/lib/weekly-schedule';
 import { Badge } from '@/components/ui/badge';
 import {
     Dialog,
@@ -102,6 +104,13 @@ export function ClientWeeklySchedule({
                     WITA
                 </Badge>
             </div>
+            {canManage && (
+                <WeeklyTimeInput
+                    days={form.data.days}
+                    processing={form.processing}
+                    onApply={(days) => form.setData('days', days)}
+                />
+            )}
             <div className="grid grid-cols-2 gap-2 min-[561px]:grid-cols-4 min-[1161px]:grid-cols-7">
                 {form.data.days.map((settings, index) => (
                     <ScheduleDayCard
@@ -178,6 +187,95 @@ export function ClientWeeklySchedule({
     );
 }
 
+function WeeklyTimeInput({
+    days,
+    processing,
+    onApply,
+}: {
+    days: ScheduleDay[];
+    processing: boolean;
+    onApply: (days: ScheduleDay[]) => void;
+}) {
+    const [time, setTime] = useState('');
+    const [enableAll, setEnableAll] = useState(false);
+    const result = time ? addWeeklyTime(days, time, enableAll) : null;
+    const blocked = result?.fullDays.map((index) => weekdays[index]) ?? [];
+
+    function apply() {
+        if (!result || processing || blocked.length) return;
+        onApply(result.days);
+        setTime('');
+    }
+
+    return (
+        <div className="@container mb-4 grid gap-3 rounded-lg border bg-muted/30 p-3">
+            <div className="grid min-w-0 items-end gap-2 @min-[34rem]:grid-cols-[minmax(9rem,12rem)_auto_auto] @min-[34rem]:justify-start @min-[34rem]:gap-4">
+                <div className="grid min-w-0 gap-2">
+                    <Label htmlFor="weekly-time">Time (WITA)</Label>
+                    <Input
+                        id="weekly-time"
+                        className="h-11 bg-background @min-[34rem]:h-9"
+                        type="time"
+                        step={60}
+                        value={time}
+                        disabled={processing}
+                        aria-invalid={blocked.length > 0}
+                        aria-describedby="weekly-time-note"
+                        onChange={(event) => setTime(event.currentTarget.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                                event.preventDefault();
+                                apply();
+                            }
+                        }}
+                    />
+                </div>
+                <Label
+                    className="flex min-h-11 cursor-pointer items-center gap-2.5 whitespace-nowrap has-disabled:cursor-not-allowed has-disabled:opacity-50 @min-[34rem]:min-h-9"
+                    htmlFor="weekly-enable-all"
+                >
+                    <Checkbox
+                        id="weekly-enable-all"
+                        className="shrink-0"
+                        checked={enableAll}
+                        disabled={processing}
+                        onCheckedChange={(checked) =>
+                            setEnableAll(checked === true)
+                        }
+                    />
+                    <span>Enable all days</span>
+                </Label>
+                <Button
+                    type="button"
+                    size="sm"
+                    className="h-11 w-full @min-[34rem]:h-9 @min-[34rem]:w-auto"
+                    onClick={apply}
+                    disabled={processing || !result || blocked.length > 0}
+                >
+                    <Plus aria-hidden="true" /> Add to all days
+                </Button>
+            </div>
+            <div id="weekly-time-note" aria-live="polite">
+                {blocked.length > 0 ? (
+                    <InputError
+                        message={
+                            blocked.join(', ') +
+                            ' — limit of ' +
+                            dailyTimeLimit +
+                            ' times reached. Remove a time or choose another. No days changed.'
+                        }
+                    />
+                ) : (
+                    <p className="text-xs text-muted-foreground">
+                        Only active days appear in Schedule. Save weekly
+                        schedule to apply changes.
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
+
 function ScheduleDayCard({
     day,
     settings,
@@ -196,7 +294,7 @@ function ScheduleDayCard({
     const canAdd =
         time !== '' &&
         !settings.times.includes(time) &&
-        settings.times.length < 22;
+        settings.times.length < dailyTimeLimit;
 
     function addTime() {
         if (!canAdd) return;
@@ -304,7 +402,10 @@ function ScheduleDayCard({
                             variant="secondary"
                             aria-label={'Add time on ' + day}
                             className="h-11 justify-start gap-1.5 px-1.5 text-[11px] min-[821px]:h-9 dark:bg-[#222731]"
-                            disabled={processing || settings.times.length >= 22}
+                            disabled={
+                                processing ||
+                                settings.times.length >= dailyTimeLimit
+                            }
                         >
                             <Plus className="size-3.5" /> Add time
                         </Button>
