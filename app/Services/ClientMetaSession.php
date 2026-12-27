@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Client;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use JsonException;
 
 /**
  * @phpstan-import-type PagePair from MetaGraph
@@ -69,7 +71,52 @@ class ClientMetaSession
             return null;
         }
 
-        return ['pairs' => Crypt::decrypt($flow['choices']), 'attempt' => $flow['attempt']];
+        try {
+            $decoded = json_decode(Crypt::decryptString($flow['choices']), true, flags: JSON_THROW_ON_ERROR);
+        } catch (DecryptException|JsonException) {
+            return null;
+        }
+
+        if (! is_array($decoded) || ! array_is_list($decoded)) {
+            return null;
+        }
+
+        $pairs = [];
+        foreach ($decoded as $entry) {
+            if (! is_array($entry)
+                || ! is_string($entry['facebook_page_id'] ?? null)
+                || ! is_string($entry['facebook_page_name'] ?? null)
+                || ! is_string($entry['instagram_account_id'] ?? null)
+                || ! is_string($entry['instagram_username'] ?? null)
+                || ! is_string($entry['access_token'] ?? null)) {
+                return null;
+            }
+
+            $pair = [
+                'facebook_page_id' => $entry['facebook_page_id'],
+                'facebook_page_name' => $entry['facebook_page_name'],
+                'instagram_account_id' => $entry['instagram_account_id'],
+                'instagram_username' => $entry['instagram_username'],
+                'access_token' => $entry['access_token'],
+            ];
+
+            if (is_string($entry['instagram_user_access_token'] ?? null)) {
+                $pair['instagram_user_access_token'] = $entry['instagram_user_access_token'];
+            }
+
+            if (is_array($entry['pictures'] ?? null)) {
+                $fbPic = $entry['pictures']['facebook_profile_picture_url'] ?? null;
+                $igPic = $entry['pictures']['instagram_profile_picture_url'] ?? null;
+                $pair['pictures'] = [
+                    'facebook_profile_picture_url' => is_string($fbPic) ? $fbPic : null,
+                    'instagram_profile_picture_url' => is_string($igPic) ? $igPic : null,
+                ];
+            }
+
+            $pairs[] = $pair;
+        }
+
+        return ['pairs' => $pairs, 'attempt' => $flow['attempt']];
     }
 
     /** @return list<array{

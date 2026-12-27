@@ -58,6 +58,12 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        $appUrl = (string) config('app.url');
+        if (app()->isLocal() && str_starts_with($appUrl, 'https://')) {
+            URL::forceRootUrl($appUrl);
+            URL::forceHttps(true);
+        }
+
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()

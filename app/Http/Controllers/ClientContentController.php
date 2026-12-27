@@ -77,10 +77,13 @@ class ClientContentController extends Controller
                 }
             }
 
+            $target = $this->files->presignUpload($client, $directory, $file['name'], $mime, $size);
+            $this->files->registerPresignedUpload($client, (int) $request->user()->getAuthIdentifier(), $target['path']);
+
             $targets[] = [
                 'purpose' => $purpose,
                 'index' => $index,
-                ...$this->files->presignUpload($client, $directory, $file['name'], $mime, $size),
+                ...$target,
             ];
         }
 
@@ -102,12 +105,13 @@ class ClientContentController extends Controller
         $data = $request->validated();
         $slot = isset($data['slot']) ? $this->parseSlot($data['slot']) : null;
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
-        $remotePaths = $this->collectRemotePaths($data);
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $ownedRemotePaths = $this->ownedPresignedPaths($client, $userId, $this->collectRemotePaths($data));
 
         try {
-            $media = $this->resolveMedia($client, $data, $directory) ?? [];
-            $cover = $this->resolveCover($client, $data, $directory);
-            $music = $this->resolveMusic($client, $data, $directory);
+            $media = $this->resolveMedia($client, $userId, $data, $directory) ?? [];
+            $cover = $this->resolveCover($client, $userId, $data, $directory);
+            $music = $this->resolveMusic($client, $userId, $data, $directory);
 
             DB::transaction(function () use ($client, $request, $data, $media, $cover, $music, $slot, $publication): void {
                 $lockedClient = $this->lockClient($client);
@@ -130,14 +134,17 @@ class ClientContentController extends Controller
                 }
             });
         } catch (Throwable $exception) {
-            if ($remotePaths !== []) {
-                $this->files->delete($this->safeClientPaths($client, $remotePaths));
-            } else {
+            if ($ownedRemotePaths !== []) {
+                $this->files->delete($ownedRemotePaths);
+                $this->forgetPresignedPaths($client, $ownedRemotePaths);
+            } elseif ($this->collectRemotePaths($data) === []) {
                 $this->files->deleteDirectory($directory);
             }
 
             throw $exception;
         }
+
+        $this->forgetPresignedPaths($client, $ownedRemotePaths);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $slot ? 'Automatic publication scheduled.' : 'Draft saved.']);
 
@@ -149,12 +156,13 @@ class ClientContentController extends Controller
     {
         $data = $request->validated();
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
-        $remotePaths = $this->collectRemotePaths($data);
+        $userId = (int) $request->user()->getAuthIdentifier();
+        $ownedRemotePaths = $this->ownedPresignedPaths($client, $userId, $this->collectRemotePaths($data));
 
         try {
-            $media = $this->resolveMedia($client, $data, $directory);
-            $cover = $this->resolveCover($client, $data, $directory);
-            $music = $this->resolveMusic($client, $data, $directory);
+            $media = $this->resolveMedia($client, $userId, $data, $directory);
+            $cover = $this->resolveCover($client, $userId, $data, $directory);
+            $music = $this->resolveMusic($client, $userId, $data, $directory);
 
             $replaced = DB::transaction(function () use ($client, $request, $contentItem, $data, $media, $cover, $music): array {
                 $draft = $this->lockDraft($this->lockClient($client), $contentItem);
@@ -189,15 +197,17 @@ class ClientContentController extends Controller
                 return $replaced;
             });
         } catch (Throwable $exception) {
-            if ($remotePaths !== []) {
-                $this->files->delete($this->safeClientPaths($client, $remotePaths));
-            } else {
+            if ($ownedRemotePaths !== []) {
+                $this->files->delete($ownedRemotePaths);
+                $this->forgetPresignedPaths($client, $ownedRemotePaths);
+            } elseif ($this->collectRemotePaths($data) === []) {
                 $this->files->deleteDirectory($directory);
             }
 
             throw $exception;
         }
 
+        $this->forgetPresignedPaths($client, $ownedRemotePaths);
         $this->files->delete(array_column($replaced, 'path'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft updated.']);
@@ -304,7 +314,7 @@ class ClientContentController extends Controller
      * @param  array<string, mixed>  $data
      * @return list<array{path: string, name: string, mime: string}>|null
      */
-    private function resolveMedia(Client $client, array $data, string $directory): ?array
+    private function resolveMedia(Client $client, int $userId, array $data, string $directory): ?array
     {
         if (isset($data['remote_media']) && is_array($data['remote_media'])) {
             $allowed = StoreClientContentRequest::allowedMediaMimes($data['format']);
@@ -313,6 +323,7 @@ class ClientContentController extends Controller
 
             foreach ($data['remote_media'] as $entry) {
                 $meta = $this->normalizeRemoteMeta($entry);
+                $this->assertPresignedUpload($client, $userId, $meta['path'], "media.$index");
                 $max = $data['format'] === 'feed'
                     ? StoreClientContentRequest::MAX_IMAGE_BYTES
                     : (str_starts_with($meta['mime'], 'image/') ? StoreClientContentRequest::MAX_IMAGE_BYTES : StoreClientContentRequest::MAX_VIDEO_BYTES);
@@ -342,10 +353,13 @@ class ClientContentController extends Controller
      * @param  array<string, mixed>  $data
      * @return array{path: string, name: string, mime: string}|null
      */
-    private function resolveCover(Client $client, array $data, string $directory): ?array
+    private function resolveCover(Client $client, int $userId, array $data, string $directory): ?array
     {
         if (isset($data['remote_cover']) && is_array($data['remote_cover'])) {
-            return $this->files->verifyUploaded($client, $this->normalizeRemoteMeta($data['remote_cover']), StoreClientContentRequest::IMAGE_MIMES, StoreClientContentRequest::MAX_IMAGE_BYTES, 'cover');
+            $meta = $this->normalizeRemoteMeta($data['remote_cover']);
+            $this->assertPresignedUpload($client, $userId, $meta['path'], 'cover');
+
+            return $this->files->verifyUploaded($client, $meta, StoreClientContentRequest::IMAGE_MIMES, StoreClientContentRequest::MAX_IMAGE_BYTES, 'cover');
         }
 
         return isset($data['cover']) && $data['cover'] instanceof UploadedFile ? $this->files->store($data['cover'], $directory) : null;
@@ -355,10 +369,13 @@ class ClientContentController extends Controller
      * @param  array<string, mixed>  $data
      * @return array{path: string, name: string, mime: string}|null
      */
-    private function resolveMusic(Client $client, array $data, string $directory): ?array
+    private function resolveMusic(Client $client, int $userId, array $data, string $directory): ?array
     {
         if (isset($data['remote_music']) && is_array($data['remote_music'])) {
-            return $this->files->verifyUploaded($client, $this->normalizeRemoteMeta($data['remote_music']), StoreClientContentRequest::AUDIO_MIMES, StoreClientContentRequest::MAX_AUDIO_BYTES, 'music');
+            $meta = $this->normalizeRemoteMeta($data['remote_music']);
+            $this->assertPresignedUpload($client, $userId, $meta['path'], 'music');
+
+            return $this->files->verifyUploaded($client, $meta, StoreClientContentRequest::AUDIO_MIMES, StoreClientContentRequest::MAX_AUDIO_BYTES, 'music');
         }
 
         return isset($data['music']) && $data['music'] instanceof UploadedFile ? $this->files->store($data['music'], $directory) : null;
@@ -409,18 +426,35 @@ class ClientContentController extends Controller
         return $paths;
     }
 
+    private function assertPresignedUpload(Client $client, int $userId, string $path, string $errorField): void
+    {
+        if (! $this->files->isPresignedFor($client, $userId, $path)) {
+            throw ValidationException::withMessages([
+                $errorField => 'The uploaded file could not be verified for this upload. Please try uploading again.',
+            ]);
+        }
+    }
+
     /**
      * @param  list<string>  $paths
      * @return list<string>
      */
-    private function safeClientPaths(Client $client, array $paths): array
+    private function ownedPresignedPaths(Client $client, int $userId, array $paths): array
     {
-        $prefix = $client->contentStorageDirectory().'/';
-
-        return array_values(array_filter(
+        return array_values(array_unique(array_filter(
             $paths,
-            fn (string $path): bool => str_starts_with($path, $prefix) && ! str_contains($path, '..') && ! str_contains($path, '\\'),
-        ));
+            fn (string $path): bool => $this->files->isPresignedFor($client, $userId, $path),
+        )));
+    }
+
+    /**
+     * @param  list<string>  $paths
+     */
+    private function forgetPresignedPaths(Client $client, array $paths): void
+    {
+        foreach ($paths as $path) {
+            $this->files->forgetPresignedUpload($client, $path);
+        }
     }
 
     /** @param array<string, mixed> $data

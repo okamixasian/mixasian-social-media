@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\User;
+use App\Services\ClientContentFiles;
 use App\Services\MusicVideoRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -88,7 +89,8 @@ class RemoteMediaStorageTest extends TestCase
 
         $this->assertDatabaseCount('client_content_items', 0);
 
-        // Accept verified object inside the client's prefix.
+        // Accept verified object inside the client's prefix when reserved via presign.
+        app(ClientContentFiles::class)->registerPresignedUpload($client, $user->id, $validPath);
         $this->post(route('clients.content.store', $client), [
             'title' => 'Remote draft',
             'format' => 'feed',

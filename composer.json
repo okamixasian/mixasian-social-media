@@ -55,7 +55,12 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74,#86efac\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"npm run dev\" \"php artisan schedule:work\" --names='server,queue,vite,scheduler'"
+            "@putenv FORCE_COLOR=1",
+            "npx concurrently -c \"blue.bold,magenta.bold,yellow.bold,green.bold,cyan.bold\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"npm run dev\" \"php artisan schedule:work\" \"cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test\" --names=\"server,queue,vite,scheduler,tunnel\""
+        ],
+        "tunnel": [
+            "Composer\\Config::disableProcessTimeout",
+            "cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test 2>&1 | findstr trycloudflare.com"
         ],
         "lint": [
             "pint --parallel"

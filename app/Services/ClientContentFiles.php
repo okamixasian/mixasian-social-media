@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Http\Requests\StoreClientContentRequest;
 use App\Models\Client;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -134,6 +136,9 @@ class ClientContentFiles
             'ContentType' => $mime,
         ];
         if ($contentLength !== null) {
+            if ($contentLength <= 0 || $contentLength > StoreClientContentRequest::MAX_VIDEO_BYTES) {
+                throw ValidationException::withMessages(['media' => 'The upload size exceeds the allowed limit.']);
+            }
             $params['ContentLength'] = $contentLength;
         }
 
@@ -147,6 +152,45 @@ class ClientContentFiles
         ];
     }
 
+    public function registerPresignedUpload(Client $client, int $userId, string $path): void
+    {
+        Cache::put(
+            $this->presignedUploadCacheKey($client, $path),
+            ['user_id' => $userId],
+            now()->addMinutes(30),
+        );
+    }
+
+    public function isPresignedFor(Client $client, int $userId, string $path): bool
+    {
+        if (! $this->isValidClientPath($client, $path)) {
+            return false;
+        }
+
+        $record = Cache::get($this->presignedUploadCacheKey($client, $path));
+
+        return is_array($record) && ($record['user_id'] ?? null) === $userId;
+    }
+
+    public function forgetPresignedUpload(Client $client, string $path): void
+    {
+        Cache::forget($this->presignedUploadCacheKey($client, $path));
+    }
+
+    public function isValidClientPath(Client $client, string $path): bool
+    {
+        $prefix = $client->contentStorageDirectory().'/';
+
+        return str_starts_with($path, $prefix)
+            && ! str_contains($path, '..')
+            && ! str_contains($path, '\\');
+    }
+
+    private function presignedUploadCacheKey(Client $client, string $path): string
+    {
+        return 'media.presign.'.$client->id.'.'.hash('sha256', $path);
+    }
+
     /**
      * @param  array{path: string, name: string, mime: string, size: int}  $meta
      * @param  list<string>  $allowedMimes
@@ -155,9 +199,8 @@ class ClientContentFiles
     public function verifyUploaded(Client $client, array $meta, array $allowedMimes, int $maxBytes, string $errorField): array
     {
         $path = $meta['path'];
-        $prefix = $client->contentStorageDirectory().'/';
 
-        if (! str_starts_with($path, $prefix) || str_contains($path, '..') || str_contains($path, '\\')) {
+        if (! $this->isValidClientPath($client, $path)) {
             throw ValidationException::withMessages([$errorField => 'The uploaded file path is invalid.']);
         }
 

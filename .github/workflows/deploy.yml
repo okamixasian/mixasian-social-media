@@ -123,13 +123,13 @@ jobs:
               echo "Diubah sementara: $clean_path -> ${clean_path}.txt"
             done
 
-      - name: 8. Sync File via FTP
+      - name: 8. Sync File via FTPS
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftp
+          protocol: ftps
           port: 21
           server-dir: ./htdocs/
           exclude: |
@@ -154,6 +154,7 @@ jobs:
         run: |
           python3 - << 'EOF'
           import os
+          import ssl
           import ftplib
 
           manifest = "oversized_manifest.txt"
@@ -164,9 +165,10 @@ jobs:
           with open(manifest, "r") as f:
               files = [line.strip() for line in f if line.strip()]
 
-          ftp = ftplib.FTP()
+          ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
           ftp.connect(os.environ["FTP_SERVER"], 21, timeout=60)
           ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+          ftp.prot_p()
           ftp.sendcmd("TYPE I")  # Mode binary agar perintah SIZE didukung server FTP
           ftp.cwd(os.environ["SERVER_DIR"])
 

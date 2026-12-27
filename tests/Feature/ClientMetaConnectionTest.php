@@ -907,7 +907,7 @@ class ClientMetaConnectionTest extends TestCase
             'client_id' => $client->id,
             'user_id' => auth()->id(),
             'expires_at' => now()->addMinutes(10)->timestamp,
-            'eligible_choices' => Crypt::encrypt([$pair]),
+            'eligible_choices' => Crypt::encryptString(json_encode([$pair], JSON_THROW_ON_ERROR)),
         ]])->post(route('clients.meta.store', $client), ['page_id' => $pair['facebook_page_id']])
             ->assertRedirect($this->managementUrl($client));
     }

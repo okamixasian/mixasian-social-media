@@ -99,7 +99,7 @@ class ClientMetaController extends Controller
             'client_id' => $flow['client_id'],
             'attempt' => $state,
             'expires_at' => now()->addMinutes(10)->timestamp,
-            'eligible_choices' => Crypt::encrypt($pairs),
+            'eligible_choices' => Crypt::encryptString(json_encode($pairs, JSON_THROW_ON_ERROR)),
         ]);
 
         return $this->selectionPage($client);

@@ -237,34 +237,34 @@ Argumen email boleh dikosongkan hanya jika terdapat tepat satu akun di database.
 
 ## Konfigurasi Environment (`.env`)
 
-| Variabel                      | Default (`.env.example`)  | Keterangan                                                                                 |
-| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
-| `APP_NAME`                    | `"Mixasian Social Media"` | Nama aplikasi                                                                              |
-| `APP_ENV`                     | `local`                   | Environment (`local`, `production`, dll.)                                                  |
-| `APP_URL`                     | `http://localhost:8000`   | URL dasar aplikasi (juga dipakai untuk Passkeys `relying_party_id` & `allowed_origins`)    |
-| `DEV_UNRESTRICTED_WORKSPACE`  | `false`                   | Jika `true` dan `APP_ENV=local`, semua user login mendapat izin `manage-workspace`         |
-| `DB_CONNECTION`               | `mysql`                   | Driver database (`mysql`, `pgsql`, `sqlite`)                                               |
-| `QUEUE_CONNECTION`            | `database`                | Driver queue untuk job publikasi                                                           |
-| `FILESYSTEM_DISK`             | `local`                   | Disk filesystem default Laravel                                                            |
-| `MEDIA_DISK`                  | `local`                   | Disk khusus media konten (`local` untuk lokal/test, `r2` untuk Cloudflare R2 produksi)     |
-| `CACHE_STORE`                 | `database`                | Penyimpanan cache, mutex cron (`cron.run`), & lock unik job                                |
-| `SESSION_DRIVER`              | `database`                | Penyimpanan session                                                                        |
-| `META_APP_ID`                 | _(kosong)_                | App ID dari Meta for Developers                                                            |
-| `META_APP_SECRET`             | _(kosong)_                | App Secret dari Meta for Developers                                                        |
-| `META_CONFIG_ID`              | _(kosong)_                | Configuration ID Facebook Login for Business                                               |
-| `META_REDIRECT_URI`           | _(kosong)_                | Redirect URI HTTPS yang mengarah ke `/meta/callback`                                       |
-| `META_GRAPH_VERSION`          | `v27.0`                   | Versi Meta Graph API                                                                       |
-| `META_MEDIA_BASE_URL`         | _(kosong)_                | Base URL HTTPS publik untuk media Meta (lokal tunnel atau samakan dengan `R2_PUBLIC_URL`)  |
-| `R2_ACCESS_KEY_ID`            | _(kosong)_                | Access Key ID API Token Cloudflare R2                                                      |
-| `R2_SECRET_ACCESS_KEY`        | _(kosong)_                | Secret Access Key API Token Cloudflare R2                                                  |
-| `R2_REGION`                   | `auto`                    | Region S3 client untuk Cloudflare R2                                                       |
-| `R2_BUCKET`                   | _(kosong)_                | Nama bucket Cloudflare R2                                                                  |
-| `R2_ENDPOINT`                 | _(kosong)_                | Endpoint S3 R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)                           |
-| `R2_PUBLIC_URL`               | _(kosong)_                | URL HTTPS publik bucket R2 (Custom Domain atau `https://pub-*.r2.dev`)                     |
-| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY`                 | Secret opsional untuk WebAuthn user handle                                                 |
-| `DEPLOY_TOKEN`                | _(kosong)_                | Token rahasia untuk mengakses endpoint `/_deploy/{command}`                                |
-| `CRON_TOKEN`                  | _(kosong)_                | Token rahasia header `X-Cron-Token` untuk endpoint `/_cron/run` & `/_cron/pending-renders` |
-| `AWS_*`                       | _(kosong)_                | Konfigurasi opsional penyimpanan AWS S3                                                    |
+| Variabel                      | Default (`.env.example`)     | Keterangan                                                                                 |
+| ----------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `APP_NAME`                    | `"Mixasian Social Media"`    | Nama aplikasi                                                                              |
+| `APP_ENV`                     | `local`                      | Environment (`local`, `production`, dll.)                                                  |
+| `APP_URL`                     | `http://localhost:8000`      | URL dasar aplikasi (juga dipakai untuk Passkeys `relying_party_id` & `allowed_origins`)    |
+| `DEV_UNRESTRICTED_WORKSPACE`  | `false`                      | Jika `true` dan `APP_ENV=local`, semua user login mendapat izin `manage-workspace`         |
+| `DB_CONNECTION`               | `mysql`                      | Driver database (`mysql`, `pgsql`, `sqlite`)                                               |
+| `QUEUE_CONNECTION`            | `database`                   | Driver queue untuk job publikasi                                                           |
+| `FILESYSTEM_DISK`             | `local`                      | Disk filesystem default Laravel                                                            |
+| `MEDIA_DISK`                  | `local`                      | Disk khusus media konten (`local` untuk lokal/test, `r2` untuk Cloudflare R2 produksi)     |
+| `CACHE_STORE`                 | `database`                   | Penyimpanan cache, mutex cron (`cron.run`), & lock unik job                                |
+| `SESSION_DRIVER`              | `database`                   | Penyimpanan session                                                                        |
+| `META_APP_ID`                 | _(kosong)_                   | App ID dari Meta for Developers                                                            |
+| `META_APP_SECRET`             | _(kosong)_                   | App Secret dari Meta for Developers                                                        |
+| `META_CONFIG_ID`              | _(kosong)_                   | Configuration ID Facebook Login for Business                                               |
+| `META_REDIRECT_URI`           | `"${APP_URL}/meta/callback"` | Redirect URI HTTPS yang mengarah ke `/meta/callback` (mengikuti `APP_URL`)                 |
+| `META_GRAPH_VERSION`          | `v27.0`                      | Versi Meta Graph API                                                                       |
+| `META_MEDIA_BASE_URL`         | `"${APP_URL}"`               | Base URL HTTPS publik untuk media Meta (lokal tunnel atau samakan dengan `R2_PUBLIC_URL`)  |
+| `R2_ACCESS_KEY_ID`            | _(kosong)_                   | Access Key ID API Token Cloudflare R2                                                      |
+| `R2_SECRET_ACCESS_KEY`        | _(kosong)_                   | Secret Access Key API Token Cloudflare R2                                                  |
+| `R2_REGION`                   | `auto`                       | Region S3 client untuk Cloudflare R2                                                       |
+| `R2_BUCKET`                   | _(kosong)_                   | Nama bucket Cloudflare R2                                                                  |
+| `R2_ENDPOINT`                 | _(kosong)_                   | Endpoint S3 R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)                           |
+| `R2_PUBLIC_URL`               | _(kosong)_                   | URL HTTPS publik bucket R2 (Custom Domain atau `https://pub-*.r2.dev`)                     |
+| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY`                    | Secret opsional untuk WebAuthn user handle                                                 |
+| `DEPLOY_TOKEN`                | _(kosong)_                   | Token rahasia untuk mengakses endpoint `/_deploy/{command}`                                |
+| `CRON_TOKEN`                  | _(kosong)_                   | Token rahasia header `X-Cron-Token` untuk endpoint `/_cron/run` & `/_cron/pending-renders` |
+| `AWS_*`                       | _(kosong)_                   | Konfigurasi opsional penyimpanan AWS S3                                                    |
 
 ---
 
@@ -341,10 +341,23 @@ Untuk hosting seperti `dashboard.free-hosting.org` (tanpa cron/queue daemon, `pr
 - Route `content.publication-media` dinonaktifkan (`404`) saat disk remote aktif, dan `clients.content.media` melakukan redirect ke URL publik R2.
 - **CORS R2** wajib mengizinkan `GET`, `HEAD`, `PUT` dari domain aplikasi (dan `http://localhost:8000` bila diuji lokal) dengan header `Content-Type` dan `ExposeHeaders: ["ETag"]`.
 
-### Mode Lokal (`MEDIA_DISK=local`)
+### Mode Lokal (`MEDIA_DISK=local`) & Tunnel HTTPS (`cloudflared` + Laragon)
 
 - Endpoint publik sementara: `GET /publication-media/{contentItem}/{asset}` (dengan `asset` berupa `cover` atau indeks angka `0`–`9`), dilindungi middleware `signed:relative`.
-- Atur `META_MEDIA_BASE_URL` di `.env` ke URL tunnel HTTPS publik saat development.
+- Pastikan Apache Laragon aktif di port `80` untuk virtual host `mixasian-social-media.test`, lalu jalankan tunnel:
+    - **Sekaligus dengan dev server** (tanpa filter agar tidak ter-buffer `concurrently`):
+        ```bash
+        composer run dev
+        ```
+    - **Terpisah (hanya mencetak baris URL `trycloudflare.com` via `findstr` di Windows):**
+        ```bash
+        composer run tunnel
+        # atau
+        pnpm run tunnel
+        ```
+- Perbarui **`APP_URL`** di `.env` (tanpa trailing slash) ke URL `https://*.trycloudflare.com` yang muncul — `META_REDIRECT_URI` dan `META_MEDIA_BASE_URL` otomatis mengikuti `${APP_URL}`, dan [`AppServiceProvider`](app/Providers/AppServiceProvider.php) otomatis memaksa root URL serta HTTPS saat `APP_ENV=local` dan `APP_URL` memakai `https://`.
+- Daftarkan `https://<URL-TUNNEL>.trycloudflare.com/meta/callback` di **Meta for Developers → Facebook Login for Business → Settings → Valid OAuth Redirect URIs**, lalu jalankan `php artisan optimize:clear` bila config sempat di-cache.
+- Jika halaman dibuka lewat tunnel HTTPS dan aset Vite dev tidak termuat, jalankan `pnpm run build` (dan hapus `public/hot` bila ada).
 - Untuk development lokal dengan **ngrok**, gunakan kebijakan trafik [`docker/development/ngrok-media-policy.yml`](docker/development/ngrok-media-policy.yml) agar hanya request `GET`/`HEAD` ke path `/publication-media/...` dengan content-type gambar/video valid yang diteruskan.
 
 ---

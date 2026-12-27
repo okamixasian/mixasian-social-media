@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Http\Controllers\NewPasswordController;
+use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 
 Route::get('/', fn (Request $request): RedirectResponse => to_route(
     $request->user() ? 'dashboard' : 'login',
@@ -80,7 +82,9 @@ Route::middleware('auth')->group(function () {
             Route::get('content/clear-preview', [ClearClientContentController::class, 'preview'])->name('content.clearPreview');
             Route::delete('content', [ClearClientContentController::class, 'destroy'])->name('content.clear');
         });
-        Route::post('media/presign', [ClientContentController::class, 'presignMedia'])->name('media.presign');
+        Route::post('media/presign', [ClientContentController::class, 'presignMedia'])
+            ->middleware('throttle:30,1')
+            ->name('media.presign');
         Route::post('content', [ClientContentController::class, 'store'])->name('content.store');
         Route::patch('content/{contentItem}', [ClientContentController::class, 'update'])->name('content.update');
         Route::put('content/{contentItem}/schedule', [ClientContentController::class, 'schedule'])->name('content.schedule');
@@ -120,3 +124,8 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
+Route::middleware(['guest:'.config('fortify.guard'), 'throttle:password-reset'])->group(function () {
+    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::post('reset-password', [NewPasswordController::class, 'store'])->name('password.update');
+});
