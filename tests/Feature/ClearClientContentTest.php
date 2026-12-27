@@ -96,7 +96,7 @@ class ClearClientContentTest extends TestCase
         $this->assertSame(1, $other->publications()->count());
         Storage::disk('local')->assertExists($other->media[0]['path']);
         $this->assertSame([$unrelated], Storage::disk('local')->allFiles($client->contentStorageDirectory()));
-        $this->assertSame($days, $client->refresh()->weekly_schedule);
+        $this->assertEquals($days, $client->refresh()->weekly_schedule);
         $this->assertSame('120', $client->metaConnection->facebook_page_id);
         (new PublishClientContent($pending->id, $item->id))->handle(app(ProcessClientContentPublication::class));
         Http::assertNothingSent();

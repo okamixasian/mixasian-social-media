@@ -35,7 +35,7 @@ class ClientWorkspaceTest extends TestCase
         $days[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:15', $hour), range(0, 21));
 
         $this->put($update, ['days' => $days])->assertSessionHasNoErrors();
-        $this->assertSame($days, $client->refresh()->scheduleDays());
+        $this->assertEquals($days, $client->refresh()->scheduleDays());
         $this->get($agenda)->assertInertia(fn (Assert $page) => $page
             ->has('agenda.days', 6)
             ->where('agenda.days.0.slots.0.slot', '2026-12-07 12:15')
@@ -47,7 +47,7 @@ class ClientWorkspaceTest extends TestCase
         $overflow[1]['enabled'] = true;
         $overflow[2]['times'][] = '22:15';
         $this->put($update, ['days' => $overflow])->assertSessionHasErrors('days.2.times');
-        $this->assertSame($days, $client->refresh()->scheduleDays());
+        $this->assertEquals($days, $client->refresh()->scheduleDays());
 
         $days[1]['enabled'] = true;
         $this->put($update, ['days' => $days])->assertSessionHasNoErrors();

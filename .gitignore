@@ -12,10 +12,12 @@
 /resources/js/wayfinder
 /vendor
 .DS_Store
+.env*
 .env
 .env.backup
 .env.production
-.env*
+!.env.testing
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
