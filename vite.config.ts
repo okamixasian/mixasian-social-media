@@ -20,6 +20,28 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'vendor-react',
+                            test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                        },
+                        {
+                            name: 'vendor-inertia',
+                            test: /[\\/]node_modules[\\/]@inertiajs[\\/]/,
+                        },
+                        {
+                            name: 'vendor-ui',
+                            test: /[\\/]node_modules[\\/](@radix-ui|lucide-react|@headlessui)[\\/]/,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     server: {
         host: runningInDocker ? '0.0.0.0' : undefined,
         origin: runningInDocker ? 'http://localhost:5173' : undefined,

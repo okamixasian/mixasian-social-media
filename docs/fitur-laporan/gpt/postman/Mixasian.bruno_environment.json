@@ -1,0 +1,89 @@
+{
+    "name": "Mixasian v27.0 lokal",
+    "variables": [
+        {
+            "name": "PAGE_TOKEN",
+            "value": "",
+            "enabled": true,
+            "secret": true,
+            "type": "text"
+        },
+        {
+            "name": "USER_TOKEN",
+            "value": "",
+            "enabled": true,
+            "secret": true,
+            "type": "text"
+        },
+        {
+            "name": "PAGE_ID",
+            "value": "1474478355753705",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "IG_USER_ID",
+            "value": "",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "POST_ID",
+            "value": "",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "MEDIA_ID",
+            "value": "",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "STORY_ID",
+            "value": "",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "SINCE",
+            "value": "2026-12-01",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "UNTIL",
+            "value": "2026-12-21",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "AD_ACCOUNT_ID",
+            "value": "4372289656404760",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "PIXEL_ID",
+            "value": "1703279057940687",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "CAROUSEL_ID",
+            "value": "",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        }
+    ]
+}

@@ -1,0 +1,1350 @@
+{
+    "runner": "Newman 6.2.3",
+    "api": "v27.0",
+    "account": "Oka Mixasian",
+    "since": "2026-12-01",
+    "until": "2026-12-21",
+    "adsPeriod": "last_month",
+    "main": {
+        "start": "2026-12-21T21:07:02.486Z",
+        "end": "2026-12-21T21:08:27.493Z",
+        "rows": [
+            {
+                "id": "A01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 436,
+                "count": 11,
+                "granted": [
+                    "read_insights",
+                    "pages_show_list",
+                    "ads_management",
+                    "ads_read",
+                    "business_management",
+                    "instagram_basic",
+                    "instagram_manage_insights",
+                    "pages_read_engagement",
+                    "pages_read_user_content",
+                    "pages_manage_posts",
+                    "public_profile"
+                ]
+            },
+            {
+                "id": "M02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 352,
+                "count": 1
+            },
+            {
+                "id": "M03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 389,
+                "count": 1,
+                "page": true
+            },
+            {
+                "id": "M01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 303
+            },
+            {
+                "id": "M04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 342
+            },
+            {
+                "id": "M17",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 338
+            },
+            {
+                "id": "M18",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 472,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M19",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 385,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M20",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 406,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 433,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 389,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 500,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 423,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 411,
+                "count": 1,
+                "value": 1
+            },
+            {
+                "id": "F06",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 397,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "F08",
+                "http": 200,
+                "tests": 3,
+                "passed": 2,
+                "ms": 460,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M21",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 623,
+                "count": 2
+            },
+            {
+                "id": "M22",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 615,
+                "counts": [2, 2, null]
+            },
+            {
+                "id": "M23",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 447,
+                "count": 1,
+                "value": 14
+            },
+            {
+                "id": "P01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 435,
+                "count": 2
+            },
+            {
+                "id": "P02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 503,
+                "count": 3
+            },
+            {
+                "id": "P03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 545,
+                "count": 1,
+                "value": 3
+            },
+            {
+                "id": "P04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 459,
+                "count": 1,
+                "value": ["link clicks"]
+            },
+            {
+                "id": "P05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 422,
+                "count": 1,
+                "value": ["like"]
+            },
+            {
+                "id": "P06",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 316
+            },
+            {
+                "id": "P07",
+                "http": 200,
+                "tests": 3,
+                "passed": 2,
+                "ms": 349,
+                "count": 1,
+                "value": 14
+            },
+            {
+                "id": "M05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 583,
+                "followers": 0
+            },
+            {
+                "id": "M06",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 484,
+                "count": 1,
+                "value": 6
+            },
+            {
+                "id": "M07",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 534,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M08",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 553,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M09",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 510,
+                "count": 1,
+                "value": 5
+            },
+            {
+                "id": "I01",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 410,
+                "count": 0
+            },
+            {
+                "id": "I02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 595,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I03",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 401,
+                "count": 0
+            },
+            {
+                "id": "I04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 496,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 577,
+                "count": 1,
+                "value": 5
+            },
+            {
+                "id": "I06",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 589,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I07",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 554,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I08",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 581,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I09",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 555,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I10",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 479,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "I11",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 499,
+                "count": 0
+            },
+            {
+                "id": "M10",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 400,
+                "count": 1,
+                "types": ["IMAGE"]
+            },
+            {
+                "id": "M11",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 389,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M12",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 435,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M13",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 390,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M14",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 409,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M15",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 419,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "D01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 341
+            },
+            {
+                "id": "D03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 320,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "D04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 322,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "D05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 329,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "M16",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 508,
+                "count": 1
+            },
+            {
+                "id": "S01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1307,
+                "count": 1,
+                "value": 6
+            },
+            {
+                "id": "S02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 880,
+                "count": 1,
+                "value": 5
+            },
+            {
+                "id": "S03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1226,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "S04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1161,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "S05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1611,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "S06",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1199,
+                "count": 1,
+                "value": 6
+            },
+            {
+                "id": "S07",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 1595,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R01",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 549,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R02",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 597,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 703,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 530,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R05",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 658,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R06",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 445,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "R07",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 574,
+                "count": 1,
+                "value": 0
+            },
+            {
+                "id": "B01",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 520,
+                "count": 0
+            },
+            {
+                "id": "B02",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 408,
+                "count": 0
+            },
+            {
+                "id": "B03",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 404,
+                "count": 0
+            },
+            {
+                "id": "B04",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 391,
+                "count": 0
+            },
+            {
+                "id": "X01",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 680,
+                "count": 0
+            }
+        ],
+        "skipped": ["D02"],
+        "assertions": {
+            "total": 146,
+            "pending": 0,
+            "failed": 11
+        }
+    },
+    "control": {
+        "start": "2026-12-21T21:08:40.484Z",
+        "end": "2026-12-21T21:09:05.061Z",
+        "rows": [
+            {
+                "id": "M03",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 516,
+                "count": 1,
+                "page": true
+            },
+            {
+                "id": "M04",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 436
+            },
+            {
+                "id": "F08",
+                "http": 200,
+                "tests": 3,
+                "passed": 2,
+                "ms": 441,
+                "count": 1,
+                "value": 0,
+                "structure": {
+                    "fields": [
+                        "name",
+                        "period",
+                        "values",
+                        "title",
+                        "description",
+                        "id"
+                    ],
+                    "sample": [
+                        {
+                            "value": 0,
+                            "end_time": "2026-12-19T08:00:00+0000",
+                            "start_time": "2026-12-18T08:00:00+0000",
+                            "is_from_ads": "0"
+                        },
+                        {
+                            "value": 0,
+                            "end_time": "2026-12-19T08:00:00+0000",
+                            "start_time": "2026-12-18T08:00:00+0000",
+                            "is_from_ads": "1"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "M21",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 448,
+                "count": 2
+            },
+            {
+                "id": "P07",
+                "http": 200,
+                "tests": 3,
+                "passed": 2,
+                "ms": 337,
+                "count": 1,
+                "value": 14,
+                "structure": {
+                    "fields": [
+                        "name",
+                        "period",
+                        "values",
+                        "title",
+                        "description",
+                        "id"
+                    ],
+                    "sample": [
+                        {
+                            "value": 14,
+                            "is_from_ads": "0"
+                        },
+                        {
+                            "value": 0,
+                            "is_from_ads": "1"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "M10",
+                "http": 200,
+                "tests": 2,
+                "passed": 2,
+                "ms": 364,
+                "count": 1,
+                "types": ["IMAGE"]
+            },
+            {
+                "id": "D02",
+                "http": 200,
+                "tests": 2,
+                "passed": 1,
+                "ms": 969,
+                "count": 0
+            }
+        ],
+        "skipped": [
+            "A01",
+            "M02",
+            "M01",
+            "M17",
+            "M18",
+            "M19",
+            "M20",
+            "F01",
+            "F02",
+            "F03",
+            "F04",
+            "F05",
+            "F06",
+            "M22",
+            "M23",
+            "P01",
+            "P02",
+            "P03",
+            "P04",
+            "P05",
+            "P06",
+            "M05",
+            "M06",
+            "M07",
+            "M08",
+            "M09",
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07",
+            "I08",
+            "I09",
+            "I10",
+            "I11",
+            "M11",
+            "M12",
+            "M13",
+            "M14",
+            "M15",
+            "D01",
+            "D03",
+            "D04",
+            "D05",
+            "M16",
+            "S01",
+            "S02",
+            "S03",
+            "S04",
+            "S05",
+            "S06",
+            "S07",
+            "R01",
+            "R02",
+            "R03",
+            "R04",
+            "R05",
+            "R06",
+            "R07",
+            "B01",
+            "B02",
+            "B03",
+            "B04",
+            "X01"
+        ],
+        "assertions": {
+            "total": 16,
+            "pending": 0,
+            "failed": 3
+        }
+    },
+    "interpretation": [
+        {
+            "id": "A01",
+            "name": "A01 Izin pengguna",
+            "request": "/me/permissions",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M02",
+            "name": "M02 Akses Page",
+            "request": "/me/accounts?fields=id,name,tasks",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M03",
+            "name": "M03 Ambil token Page hanya jika kosong",
+            "request": "/me/accounts?fields=id,name,access_token",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M01",
+            "name": "M01 Identitas Page",
+            "request": "/me?fields=id,name",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M04",
+            "name": "M04 Akun Instagram terhubung",
+            "request": "/{PAGE_ID}?fields=instagram_business_account",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M17",
+            "name": "M17 Profil Facebook",
+            "request": "/{PAGE_ID}?fields=id,name,followers_count,fan_count",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M18",
+            "name": "M18 page_media_view",
+            "request": "/{PAGE_ID}/insights?metric=page_media_view&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M19",
+            "name": "M19 page_total_media_view_unique",
+            "request": "/{PAGE_ID}/insights?metric=page_total_media_view_unique&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M20",
+            "name": "M20 page_post_engagements",
+            "request": "/{PAGE_ID}/insights?metric=page_post_engagements&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F01",
+            "name": "F01 page_views_total",
+            "request": "/{PAGE_ID}/insights?metric=page_views_total&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F02",
+            "name": "F02 page_daily_follows",
+            "request": "/{PAGE_ID}/insights?metric=page_daily_follows&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F03",
+            "name": "F03 page_daily_follows_unique",
+            "request": "/{PAGE_ID}/insights?metric=page_daily_follows_unique&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F04",
+            "name": "F04 page_daily_unfollows_unique",
+            "request": "/{PAGE_ID}/insights?metric=page_daily_unfollows_unique&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F05",
+            "name": "F05 page_follows",
+            "request": "/{PAGE_ID}/insights?metric=page_follows&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F06",
+            "name": "F06 page_total_actions",
+            "request": "/{PAGE_ID}/insights?metric=page_total_actions&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "F08",
+            "name": "F08 Views menurut sumber iklan",
+            "request": "/{PAGE_ID}/insights?metric=page_media_view&period=day&breakdown=is_from_ads",
+            "status": "Data terkonfirmasi",
+            "note": "Rincian tersedia di values[].is_from_ads. Sampel 0 organik dan 0 iklan."
+        },
+        {
+            "id": "M21",
+            "name": "M21 Publikasi Page",
+            "request": "/{PAGE_ID}/published_posts?fields=id,message,created_time,permalink_url",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M22",
+            "name": "M22 Reaksi dan komentar",
+            "request": "/{POST_ID}?fields=reactions.summary(true),comments.summary(true),shares",
+            "status": "Lulus",
+            "note": "2 reaksi, 2 komentar. Shares tidak tersedia."
+        },
+        {
+            "id": "M23",
+            "name": "M23 Views post",
+            "request": "/{POST_ID}/insights?metric=post_media_view",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "P01",
+            "name": "P01 Format postingan",
+            "request": "/{PAGE_ID}/published_posts?fields=id,attachments{media_type,type}&limit=10",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "P02",
+            "name": "P02 Feed untuk pemeriksaan silang",
+            "request": "/{PAGE_ID}/feed?fields=id,created_time,permalink_url&limit=10",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "P03",
+            "name": "P03 post_total_media_view_unique",
+            "request": "/{POST_ID}/insights?metric=post_total_media_view_unique&period=lifetime",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "P04",
+            "name": "P04 post_clicks_by_type",
+            "request": "/{POST_ID}/insights?metric=post_clicks_by_type&period=lifetime",
+            "status": "Lulus",
+            "note": "Rincian link clicks ditemukan."
+        },
+        {
+            "id": "P05",
+            "name": "P05 post_reactions_by_type_total",
+            "request": "/{POST_ID}/insights?metric=post_reactions_by_type_total&period=lifetime",
+            "status": "Lulus",
+            "note": "Rincian like ditemukan."
+        },
+        {
+            "id": "P06",
+            "name": "P06 Jumlah share",
+            "request": "/{POST_ID}?fields=id,shares",
+            "status": "Belum lengkap",
+            "note": "shares.count tidak tersedia."
+        },
+        {
+            "id": "P07",
+            "name": "P07 Views menurut sumber iklan",
+            "request": "/{POST_ID}/insights?metric=post_media_view&breakdown=is_from_ads",
+            "status": "Data terkonfirmasi",
+            "note": "Rincian tersedia di values[].is_from_ads. 14 organik dan 0 iklan."
+        },
+        {
+            "id": "M05",
+            "name": "M05 Profil Instagram",
+            "request": "/{IG_USER_ID}?fields=id,username,name,followers_count,follows_count,media_count",
+            "status": "Lulus",
+            "note": "0 pengikut."
+        },
+        {
+            "id": "M06",
+            "name": "M06 views",
+            "request": "/{IG_USER_ID}/insights?metric=views&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M07",
+            "name": "M07 reach",
+            "request": "/{IG_USER_ID}/insights?metric=reach&period=day",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M08",
+            "name": "M08 total_interactions",
+            "request": "/{IG_USER_ID}/insights?metric=total_interactions&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M09",
+            "name": "M09 profile_views",
+            "request": "/{IG_USER_ID}/insights?metric=profile_views&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I01",
+            "name": "I01 follows_and_unfollows",
+            "request": "/{IG_USER_ID}/insights?metric=follows_and_unfollows&period=day&metric_type=total_value&breakdown=follow_type",
+            "status": "Belum lengkap",
+            "note": "Daftar kosong. Akun tanpa pengikut."
+        },
+        {
+            "id": "I02",
+            "name": "I02 Ketukan tombol kontak",
+            "request": "/{IG_USER_ID}/insights?metric=profile_links_taps&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I03",
+            "name": "I03 follower_count",
+            "request": "/{IG_USER_ID}/insights?metric=follower_count&period=day",
+            "status": "Belum lengkap",
+            "note": "Daftar kosong. Akun tanpa pengikut."
+        },
+        {
+            "id": "I04",
+            "name": "I04 accounts_engaged",
+            "request": "/{IG_USER_ID}/insights?metric=accounts_engaged&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I05",
+            "name": "I05 viewers",
+            "request": "/{IG_USER_ID}/insights?metric=viewers&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I06",
+            "name": "I06 likes",
+            "request": "/{IG_USER_ID}/insights?metric=likes&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I07",
+            "name": "I07 comments",
+            "request": "/{IG_USER_ID}/insights?metric=comments&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I08",
+            "name": "I08 shares",
+            "request": "/{IG_USER_ID}/insights?metric=shares&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I09",
+            "name": "I09 saves",
+            "request": "/{IG_USER_ID}/insights?metric=saves&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "I10",
+            "name": "I10 Ketukan situs profil",
+            "request": "/{IG_USER_ID}/insights?metric=website_clicks&period=day&metric_type=total_value",
+            "status": "Lulus",
+            "note": "Nilai 0"
+        },
+        {
+            "id": "I11",
+            "name": "I11 Total pengikut pada hari terakhir yang tersedia",
+            "request": "/{IG_USER_ID}/insights?metric=active_follower_count&period=day&metric_type=total_value",
+            "status": "Belum lengkap",
+            "note": "Daftar kosong. Akun tanpa pengikut."
+        },
+        {
+            "id": "M10",
+            "name": "M10 Daftar media",
+            "request": "/{IG_USER_ID}/media?fields=id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count",
+            "status": "Lulus",
+            "note": "Satu IMAGE. Tidak ada album."
+        },
+        {
+            "id": "M11",
+            "name": "M11 views",
+            "request": "/{MEDIA_ID}/insights?metric=views",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M12",
+            "name": "M12 reach",
+            "request": "/{MEDIA_ID}/insights?metric=reach",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M13",
+            "name": "M13 saved",
+            "request": "/{MEDIA_ID}/insights?metric=saved",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M14",
+            "name": "M14 shares",
+            "request": "/{MEDIA_ID}/insights?metric=shares",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M15",
+            "name": "M15 total_interactions",
+            "request": "/{MEDIA_ID}/insights?metric=total_interactions",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "D01",
+            "name": "D01 Detail media",
+            "request": "/{MEDIA_ID}?fields=id,media_type,media_product_type,thumbnail_url,permalink,timestamp,like_count,comments_count,media_url",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "D02",
+            "name": "D02 Anak carousel",
+            "request": "/{CAROUSEL_ID}/children?fields=id,media_type",
+            "status": "Dilewati",
+            "note": "Kontrol foto tunggal HTTP 200 dengan data kosong. Perlu album."
+        },
+        {
+            "id": "D03",
+            "name": "D03 likes",
+            "request": "/{MEDIA_ID}/insights?metric=likes",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "D04",
+            "name": "D04 comments",
+            "request": "/{MEDIA_ID}/insights?metric=comments",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "D05",
+            "name": "D05 reposts",
+            "request": "/{MEDIA_ID}/insights?metric=reposts",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "M16",
+            "name": "M16 Daftar Story",
+            "request": "/{IG_USER_ID}/stories",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "S01",
+            "name": "S01 views",
+            "request": "/{STORY_ID}/insights?metric=views",
+            "status": "Lulus",
+            "note": "Nilai 6"
+        },
+        {
+            "id": "S02",
+            "name": "S02 reach",
+            "request": "/{STORY_ID}/insights?metric=reach",
+            "status": "Lulus",
+            "note": "Nilai 5"
+        },
+        {
+            "id": "S03",
+            "name": "S03 replies",
+            "request": "/{STORY_ID}/insights?metric=replies",
+            "status": "Lulus",
+            "note": "Nilai 0"
+        },
+        {
+            "id": "S04",
+            "name": "S04 shares",
+            "request": "/{STORY_ID}/insights?metric=shares",
+            "status": "Lulus",
+            "note": "Nilai 0"
+        },
+        {
+            "id": "S05",
+            "name": "S05 total_interactions",
+            "request": "/{STORY_ID}/insights?metric=total_interactions",
+            "status": "Lulus",
+            "note": "Nilai 0"
+        },
+        {
+            "id": "S06",
+            "name": "S06 Navigasi Story",
+            "request": "/{STORY_ID}/insights?metric=navigation",
+            "status": "Lulus",
+            "note": "Nilai 6"
+        },
+        {
+            "id": "S07",
+            "name": "S07 Klik tautan Story",
+            "request": "/{STORY_ID}/insights?metric=link_clicks",
+            "status": "Lulus",
+            "note": "Nilai 0"
+        },
+        {
+            "id": "R01",
+            "name": "R01 page_media_view rentang",
+            "request": "/{PAGE_ID}/insights?metric=page_media_view&period=day&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R02",
+            "name": "R02 page_total_media_view_unique rentang",
+            "request": "/{PAGE_ID}/insights?metric=page_total_media_view_unique&period=day&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R03",
+            "name": "R03 page_post_engagements rentang",
+            "request": "/{PAGE_ID}/insights?metric=page_post_engagements&period=day&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R04",
+            "name": "R04 views rentang",
+            "request": "/{IG_USER_ID}/insights?metric=views&period=day&metric_type=total_value&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R05",
+            "name": "R05 reach rentang",
+            "request": "/{IG_USER_ID}/insights?metric=reach&period=day&metric_type=total_value&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R06",
+            "name": "R06 total_interactions rentang",
+            "request": "/{IG_USER_ID}/insights?metric=total_interactions&period=day&metric_type=total_value&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "R07",
+            "name": "R07 profile_views rentang",
+            "request": "/{IG_USER_ID}/insights?metric=profile_views&period=day&metric_type=total_value&since={SINCE}&until={UNTIL}",
+            "status": "Lulus",
+            "note": "Pemeriksaan lulus."
+        },
+        {
+            "id": "B01",
+            "name": "B01 Performa campaign",
+            "request": "/act_{AD_ACCOUNT_ID}/insights?level=campaign&date_preset=last_month&fields=campaign_name,objective,account_currency,reach,impressions,ctr,spend",
+            "status": "Belum lengkap",
+            "note": "Tidak ada baris untuk last_month."
+        },
+        {
+            "id": "B02",
+            "name": "B02 Performa ad",
+            "request": "/act_{AD_ACCOUNT_ID}/insights?level=ad&date_preset=last_month&fields=ad_name,campaign_name,objective,account_currency,reach,impressions,ctr,spend",
+            "status": "Belum lengkap",
+            "note": "Tidak ada baris untuk last_month."
+        },
+        {
+            "id": "B03",
+            "name": "B03 Hasil Instagram ad",
+            "request": "/act_{AD_ACCOUNT_ID}/insights?level=ad&date_preset=last_month&fields=campaign_name,ad_name,instagram_profile_visits,instagram_profile_follow,results,cost_per_result",
+            "status": "Belum lengkap",
+            "note": "Tidak ada baris untuk last_month."
+        },
+        {
+            "id": "B04",
+            "name": "B04 Hasil Instagram campaign",
+            "request": "/act_{AD_ACCOUNT_ID}/insights?level=campaign&date_preset=last_month&fields=campaign_name,instagram_profile_visits,instagram_profile_follow,results,cost_per_result",
+            "status": "Belum lengkap",
+            "note": "Tidak ada baris untuk last_month."
+        },
+        {
+            "id": "X01",
+            "name": "X01 Event Pixel per jam",
+            "request": "/{PIXEL_ID}/stats?aggregation=event",
+            "status": "Belum lengkap",
+            "note": "Tidak ada event pada interval bawaan."
+        }
+    ]
+}

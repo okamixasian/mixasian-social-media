@@ -12,6 +12,7 @@ use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +20,33 @@ use Inertia\Response;
 Route::get('/', fn (Request $request): RedirectResponse => to_route(
     $request->user() ? 'dashboard' : 'login',
 ))->name('home');
+
+Route::get('/_deploy/{command}', function (Request $request, string $command) {
+    $token = config('app.deploy_token');
+    $providedToken = $request->query('token');
+
+    // Tolak akses jika token kosong, bukan string, atau tidak cocok
+    if (! is_string($token) || $token === '' || ! is_string($providedToken) || ! hash_equals($token, $providedToken)) {
+        abort(403, 'Akses ditolak.');
+    }
+
+    // Daftar perintah yang diizinkan (whitelist)
+    $allowedCommands = [
+        'migrate' => ['migrate', []],
+        // 'storage-link' => ['storage:link', []],
+        'clear' => ['optimize:clear', []],
+        'optimize' => ['optimize', []],
+    ];
+
+    if (! array_key_exists($command, $allowedCommands)) {
+        abort(404, 'Perintah tidak dikenali.');
+    }
+
+    [$artisanCmd, $params] = $allowedCommands[$command];
+    Artisan::call($artisanCmd, $params);
+
+    return response('<pre>'.e(Artisan::output()).'</pre>', 200);
+})->withoutMiddleware('web');
 
 Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::class, 'publicationMedia'])
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');

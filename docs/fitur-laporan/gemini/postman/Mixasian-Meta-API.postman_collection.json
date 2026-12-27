@@ -1,0 +1,3024 @@
+{
+    "info": {
+        "_postman_id": "7d5433e9-meta-api-mixasian-v27",
+        "name": "Mixasian Social Media Reporting — Meta API (FB, IG, Ads & Pixel v27.0)",
+        "description": "Koleksi pengujian lengkap endpoint Facebook Graph API, Instagram Platform API, Marketing API (Ads Performance), dan Meta Pixel/Dataset (Insight Linktree) v27.0. Tidak ada token hardcoded — isi variable user_access_token atau page_access_token pada Environment Postman.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "https://graph.facebook.com"
+        },
+        {
+            "key": "api_version",
+            "value": "v27.0"
+        },
+        {
+            "key": "since",
+            "value": "2026-11-23"
+        },
+        {
+            "key": "until",
+            "value": "2026-12-21"
+        },
+        {
+            "key": "date_preset",
+            "value": "last_30d"
+        }
+    ],
+    "item": [
+        {
+            "name": "01 - Auth & Account Discovery",
+            "description": "Wajib memakai User Access Token untuk /me/permissions, /me/accounts, /me/adaccounts, dan /me/businesses.",
+            "item": [
+                {
+                    "name": "GET /me (Identitas User/Page)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Ada id dan name\", () => { pm.expect(body.id).to.be.a(\"string\"); pm.expect(body.name).to.be.a(\"string\"); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me?fields=id,name&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /me/permissions",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Mengembalikan array data permissions\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me/permissions?access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me", "permissions"],
+                            "query": [
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /me/accounts (Daftar Page & Tasks)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Minimal 1 Page dikelola\", () => pm.expect(body.data.length).to.be.above(0));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"page_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me/accounts?fields=id,name,tasks&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me", "accounts"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,tasks"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /me/accounts (Ambil Page Access Token & IG ID)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "if (body.data && body.data[0]) {",
+                                    "  pm.environment.set(\"page_id\", body.data[0].id);",
+                                    "  if (body.data[0].access_token) pm.environment.set(\"page_access_token\", body.data[0].access_token);",
+                                    "  if (body.data[0].instagram_business_account && body.data[0].instagram_business_account.id) pm.environment.set(\"ig_user_id\", body.data[0].instagram_business_account.id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me/accounts?fields=id,name,access_token,instagram_business_account&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me", "accounts"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,access_token,instagram_business_account"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /{page_id} instagram_business_account",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Terhubung ke IG Professional\", () => pm.expect(body.instagram_business_account).to.be.an(\"object\"));",
+                                    "if (body.instagram_business_account && body.instagram_business_account.id) pm.environment.set(\"ig_user_id\", body.instagram_business_account.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}?fields=id,name,instagram_business_account&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{page_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,instagram_business_account"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /me/adaccounts (Daftar Ad Account)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"ad_account_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me/adaccounts?fields=id,name,account_id,account_status,currency&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me", "adaccounts"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,account_id,account_status,currency"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Membutuhkan izin ads_read. Otomatis menyimpan ad_account_id ke environment."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /me/businesses (Daftar Business Manager)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"business_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/me/businesses?fields=id,name&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "me", "businesses"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Membutuhkan izin business_management. Otomatis menyimpan business_id ke environment."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "02 - Facebook Page",
+            "item": [
+                {
+                    "name": "FB Page Profile & Followers",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Ada followers_count\", () => pm.expect(body.followers_count).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}?fields=id,name,followers_count,fan_count,link,category&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{page_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,followers_count,fan_count,link,category"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insights (Batched: page_media_view,page_follows,page_views_total)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Mengembalikan 3 metrik batched\", () => pm.expect(body.data.length).to.eql(3));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_media_view,page_follows,page_views_total&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_media_view,page_follows,page_views_total"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Direkomendasikan di-batch agar terhindar dari HTTP 429 rate limit."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_media_view (total, incl. ads)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_media_view\", () => pm.expect(body.data[0].name).to.eql(\"page_media_view\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_media_view&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_media_view"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_total_media_view_unique (Reach/Viewers)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_total_media_view_unique\", () => pm.expect(body.data[0].name).to.eql(\"page_total_media_view_unique\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_total_media_view_unique&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_total_media_view_unique"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_post_engagements",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_post_engagements\", () => pm.expect(body.data[0].name).to.eql(\"page_post_engagements\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_post_engagements&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_post_engagements"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_follows (Lifetime Total Follows)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_follows\", () => pm.expect(body.data[0].name).to.eql(\"page_follows\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_follows&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_follows"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_daily_follows_unique (Daily New Follows)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_daily_follows_unique\", () => pm.expect(body.data[0].name).to.eql(\"page_daily_follows_unique\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_daily_follows_unique&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_daily_follows_unique"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_views_total (Facebook Visits)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_views_total\", () => pm.expect(body.data[0].name).to.eql(\"page_views_total\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_views_total&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_views_total"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_actions_post_reactions_total",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_actions_post_reactions_total\", () => pm.expect(body.data[0].name).to.eql(\"page_actions_post_reactions_total\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_actions_post_reactions_total&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_actions_post_reactions_total"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Insight: page_total_actions (CTA/Contact Clicks)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi page_total_actions\", () => pm.expect(body.data[0].name).to.eql(\"page_total_actions\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_total_actions&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_total_actions"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Published Posts (summary total_count)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"fb_post_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/published_posts?fields=id,message,created_time,permalink_url,shares&summary=total_count&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "published_posts"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,message,created_time,permalink_url,shares"
+                                },
+                                {
+                                    "key": "summary",
+                                    "value": "total_count"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Feed",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/feed?fields=id,message,created_time,permalink_url&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{page_id}}", "feed"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,message,created_time,permalink_url"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Videos",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/videos?fields=id,description,created_time,permalink_url,length&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "videos"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,description,created_time,permalink_url,length"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Video Reels",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/video_reels?fields=id,description,created_time,permalink_url&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "video_reels"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,description,created_time,permalink_url"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Page Stories (butuh pages_manage_posts)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0] && body.data[0].post_id) pm.environment.set(\"fb_story_post_id\", body.data[0].post_id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/stories?access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "stories"
+                            ],
+                            "query": [
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "03 - Facebook Post",
+            "item": [
+                {
+                    "name": "FB Post Summary (reactions, comments, shares)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Ada reactions & comments summary\", () => { pm.expect(body.reactions.summary.total_count).to.be.a(\"number\"); pm.expect(body.comments.summary.total_count).to.be.a(\"number\"); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}?fields=id,message,created_time,permalink_url,reactions.summary(true),comments.summary(true),shares&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{fb_post_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,message,created_time,permalink_url,reactions.summary(true),comments.summary(true),shares"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_media_view",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_media_view\", () => pm.expect(body.data[0].name).to.eql(\"post_media_view\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_media_view&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_media_view"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_total_media_view_unique",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_total_media_view_unique\", () => pm.expect(body.data[0].name).to.eql(\"post_total_media_view_unique\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_total_media_view_unique&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_total_media_view_unique"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_clicks",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_clicks\", () => pm.expect(body.data[0].name).to.eql(\"post_clicks\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_clicks&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_clicks"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_clicks_by_type",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_clicks_by_type\", () => pm.expect(body.data[0].name).to.eql(\"post_clicks_by_type\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_clicks_by_type&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_clicks_by_type"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_reactions_by_type_total",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_reactions_by_type_total\", () => pm.expect(body.data[0].name).to.eql(\"post_reactions_by_type_total\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_reactions_by_type_total&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_reactions_by_type_total"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FB Post Insight: post_activity_by_action_type",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi post_activity_by_action_type\", () => pm.expect(body.data[0].name).to.eql(\"post_activity_by_action_type\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_activity_by_action_type&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_activity_by_action_type"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "04 - Instagram Account",
+            "item": [
+                {
+                    "name": "IG Profile & Followers",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Ada username dan followers_count\", () => { pm.expect(body.username).to.be.a(\"string\"); pm.expect(body.followers_count).to.be.a(\"number\"); });"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}?fields=id,username,name,followers_count,follows_count,media_count,biography,website&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{ig_user_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,username,name,followers_count,follows_count,media_count,biography,website"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: views (total_value)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi views total_value\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=views&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "views"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: reach (day series)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi reach values[]\", () => pm.expect(body.data[0].values).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=reach&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "reach"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: total_interactions (total, incl. boost)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi total_interactions\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=total_interactions&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "total_interactions"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: profile_views (Profile visits)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi profile_views\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=profile_views&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "profile_views"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: accounts_engaged (total, incl. ads)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi accounts_engaged\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=accounts_engaged&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "accounts_engaged"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: website_clicks (Website link taps)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi website_clicks\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=website_clicks&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "website_clicks"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: profile_links_taps (CTA Contact buttons)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi profile_links_taps\", () => pm.expect(body.data[0].total_value.value).to.be.a(\"number\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=profile_links_taps&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "profile_links_taps"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: likes / comments / shares / saves",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Mengembalikan 4 metrik\", () => pm.expect(body.data.length).to.eql(4));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=likes,comments,shares,saves&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "likes,comments,shares,saves"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: follower_count (threshold >= 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=follower_count&period=day&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "follower_count"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: follows_and_unfollows (threshold >= 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=follows_and_unfollows&period=day&metric_type=total_value&since={{since}}&until={{until}}&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "follows_and_unfollows"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "since",
+                                    "value": "{{since}}"
+                                },
+                                {
+                                    "key": "until",
+                                    "value": "{{until}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Insight: follower_demographics (threshold >= 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=follower_demographics&period=lifetime&metric_type=total_value&breakdown=age,gender&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "follower_demographics"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "lifetime"
+                                },
+                                {
+                                    "key": "metric_type",
+                                    "value": "total_value"
+                                },
+                                {
+                                    "key": "breakdown",
+                                    "value": "age,gender"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Media List",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"ig_media_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/media?fields=id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "media"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Stories List (aktif < 24 jam)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"ig_story_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/stories?fields=id,caption,media_type,media_product_type,permalink,timestamp,media_url&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "stories"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,caption,media_type,media_product_type,permalink,timestamp,media_url"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "05 - Instagram Media & Story Insights",
+            "item": [
+                {
+                    "name": "IG Media Insight (combined: 7 metrik)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Mengembalikan 7 metrik media\", () => pm.expect(body.data.length).to.eql(7));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_media_id}}/insights?metric=views,reach,saved,shares,likes,comments,total_interactions&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_media_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "views,reach,saved,shares,likes,comments,total_interactions"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Story Insight (combined: 6 metrik)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (pm.response.code === 200) {",
+                                    "  pm.test(\"Mengembalikan 6 metrik story\", () => pm.expect(body.data.length).to.eql(6));",
+                                    "} else {",
+                                    "  pm.test(\"Expected code 10 jika viewers < 5\", () => pm.expect(body.error.code).to.eql(10));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_story_id}}/insights?metric=views,reach,replies,shares,total_interactions,navigation&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_story_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "views,reach,replies,shares,total_interactions,navigation"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Membutuhkan minimal 5 unique viewers agar tidak error code 10."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "IG Story Insight: link_clicks",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data berisi link_clicks\", () => pm.expect(body.data[0].name).to.eql(\"link_clicks\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_story_id}}/insights?metric=link_clicks&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_story_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "link_clicks"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Hanya tersedia lewat jalur Facebook Login."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "06 - Ads Performance (Marketing API)",
+            "description": "Untuk bagian ADS PERFORMANCE pada Hal 9 laporan contoh. Wajib memakai User Access Token dengan izin ads_read.",
+            "item": [
+                {
+                    "name": "Ads: Campaigns List",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ad_account_id}}/campaigns?fields=id,name,objective,status&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ad_account_id}}",
+                                "campaigns"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,objective,status"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Ads: Ads List",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ad_account_id}}/ads?fields=id,name,status,campaign_id&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ad_account_id}}",
+                                "ads"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,status,campaign_id"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Ads Insights: Campaign Level",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ad_account_id}}/insights?level=campaign&fields=campaign_name,objective,reach,impressions,spend,ctr,actions,cost_per_action_type&date_preset={{date_preset}}&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ad_account_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "level",
+                                    "value": "campaign"
+                                },
+                                {
+                                    "key": "fields",
+                                    "value": "campaign_name,objective,reach,impressions,spend,ctr,actions,cost_per_action_type"
+                                },
+                                {
+                                    "key": "date_preset",
+                                    "value": "{{date_preset}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Ads Insights: Ad Level",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ad_account_id}}/insights?level=ad&fields=ad_name,campaign_name,reach,impressions,spend,ctr,actions,cost_per_action_type&date_preset={{date_preset}}&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ad_account_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "level",
+                                    "value": "ad"
+                                },
+                                {
+                                    "key": "fields",
+                                    "value": "ad_name,campaign_name,reach,impressions,spend,ctr,actions,cost_per_action_type"
+                                },
+                                {
+                                    "key": "date_preset",
+                                    "value": "{{date_preset}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "07 - Pixel & Linktree Events (Events Manager)",
+            "description": "Untuk bagian Insight Linktree pada Hal 8 laporan contoh. Membutuhkan Meta Pixel/Dataset yang terpasang pada Ad Account atau Business Manager.",
+            "item": [
+                {
+                    "name": "Pixel: Ad Account Pixels List",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"pixel_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ad_account_id}}/adspixels?fields=id,name,is_unavailable,last_fired_time&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ad_account_id}}",
+                                "adspixels"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,is_unavailable,last_fired_time"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Pixel: Business Owned Pixels",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));",
+                                    "if (body.data && body.data[0]) pm.environment.set(\"pixel_id\", body.data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{business_id}}/owned_pixels?fields=id,name&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{business_id}}",
+                                "owned_pixels"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Pixel: Stats by Event (wajib ads_management)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{pixel_id}}/stats?aggregation=event&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{pixel_id}}",
+                                "stats"
+                            ],
+                            "query": [
+                                {
+                                    "key": "aggregation",
+                                    "value": "event"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Terbukti butuh ads_management: tanpa ads_management error #100 Permission Denied, dengan ads_management HTTP 200 OK."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Pixel: Details & Status (tanpa capi_emq)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Ada id pixel\", () => pm.expect(body.id).to.be.a(\"string\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{pixel_id}}?fields=id,name,is_unavailable,last_fired_time,creation_time&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{pixel_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name,is_unavailable,last_fired_time,creation_time"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Field capi_emq tidak ada di v27.0 (#100 nonexisting field)."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Pixel: Diagnostics (da_checks)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"data adalah array\", () => pm.expect(body.data).to.be.an(\"array\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{pixel_id}}/da_checks?access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{pixel_id}}",
+                                "da_checks"
+                            ],
+                            "query": [
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Mengembalikan hasil pengecekan kesehatan Pixel."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Pixel: Dataset Quality & EMQ (/dataset_quality)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 200\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons tidak mengandung error\", () => pm.expect(body.error).to.be.undefined);",
+                                    "pm.test(\"Respons adalah objek\", () => pm.expect(body).to.be.an(\"object\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/dataset_quality?dataset_id={{pixel_id}}&fields=web{event_name,event_match_quality{composite_score,diagnostics,match_key_feedback}}&access_token={{user_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "dataset_quality"],
+                            "query": [
+                                {
+                                    "key": "dataset_id",
+                                    "value": "{{pixel_id}}"
+                                },
+                                {
+                                    "key": "fields",
+                                    "value": "web{event_name,event_match_quality{composite_score,diagnostics,match_key_feedback}}"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{user_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": "Endpoint resmi v27.0 untuk Event Match Quality (EMQ). Mengembalikan {} jika Dataset/Pixel belum menerima event."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "08 - Error, Deprecated & Negative Tests",
+            "description": "Verifikasi penanganan kegagalan API dan konfirmasi metrik lama yang sudah deprecated di v27.0.",
+            "item": [
+                {
+                    "name": "Negative: Invalid Access Token (expect code 190)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 190\", () => pm.expect(body.error.code).to.eql(190));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}?fields=id,name&access_token=INVALID_TOKEN_TEST",
+                            "host": ["{{base_url}}"],
+                            "path": ["{{api_version}}", "{{page_id}}"],
+                            "query": [
+                                {
+                                    "key": "fields",
+                                    "value": "id,name"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "INVALID_TOKEN_TEST"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Negative: Invalid Metric (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=metric_tidak_ada&period=day&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "metric_tidak_ada"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: FB page_fans (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_fans&period=lifetime&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_fans"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "lifetime"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: FB page_impressions (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{page_id}}/insights?metric=page_impressions&period=day&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{page_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "page_impressions"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: FB post_impressions (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{fb_post_id}}/insights?metric=post_impressions&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{fb_post_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "post_impressions"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: IG user impressions (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_user_id}}/insights?metric=impressions&period=day&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_user_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "impressions"
+                                },
+                                {
+                                    "key": "period",
+                                    "value": "day"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: IG media impressions (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_media_id}}/insights?metric=impressions&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_media_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "impressions"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Deprecated Check: IG story exits (expect code 100)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP status 400\", () => pm.response.to.have.status(400));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Respons mengandung objek error\", () => pm.expect(body.error).to.be.an(\"object\"));",
+                                    "pm.test(\"Error code 100\", () => pm.expect(body.error.code).to.eql(100));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/{{api_version}}/{{ig_story_id}}/insights?metric=exits&access_token={{page_access_token}}",
+                            "host": ["{{base_url}}"],
+                            "path": [
+                                "{{api_version}}",
+                                "{{ig_story_id}}",
+                                "insights"
+                            ],
+                            "query": [
+                                {
+                                    "key": "metric",
+                                    "value": "exits"
+                                },
+                                {
+                                    "key": "access_token",
+                                    "value": "{{page_access_token}}"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ]
+}

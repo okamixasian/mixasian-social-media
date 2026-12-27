@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ClientContentItem;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -55,13 +56,28 @@ class MusicVideoRenderer
                 throw new MetaPublicationException('Could not add the music to the media. Check the files and the worker FFmpeg setup.');
             }
 
-            if (! $disk->exists($video['path']) && ! $disk->move($temp, $video['path']) && ! $disk->exists($video['path'])) {
-                throw new MetaPublicationException('Could not save the video with music.');
-            }
+            $this->persistRenderedVideo($disk, $temp, $video['path']);
         } catch (ProcessTimedOutException) {
             throw new MetaPublicationException('Adding the music took too long. Try a smaller media file.');
         } finally {
             $disk->delete($temp);
+        }
+    }
+
+    private function persistRenderedVideo(Filesystem $disk, string $temp, string $path): void
+    {
+        if ($disk->exists($path)) {
+            return;
+        }
+
+        if ($disk->move($temp, $path)) {
+            return;
+        }
+
+        clearstatcache(true, $disk->path($path));
+
+        if (! Storage::disk('local')->exists($path)) {
+            throw new MetaPublicationException('Could not save the video with music.');
         }
     }
 }

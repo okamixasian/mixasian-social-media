@@ -1,4 +1,4 @@
-# Panduan development Mixasian Publish
+# Panduan development Mixasian Social Media
 
 Aplikasi terpasang di `D:\Intership Mixasian Project\Mixasian Content Project`. File `artisan` ada langsung di folder ini. PRD, desain FigCraft, dan prototipe HTML tersedia di `docs`. Stack development memakai Laravel, React + TypeScript, Inertia, PostgreSQL, dan Laravel Boost.
 
@@ -59,10 +59,10 @@ Tes bawaan starter kit memakai SQLite dalam memori. Database PostgreSQL dipakai 
 
 Setelah kode fitur publikasi dibuat, jalankan dua perintah ini di terminal terpisah dari folder aplikasi.
 
-| Proses | Perintah |
-|---|---|
-| Worker publikasi | `php artisan queue:work` |
-| Scheduler lokal | `php artisan schedule:work` |
+| Proses                     | Perintah                    |
+| -------------------------- | --------------------------- |
+| Worker publikasi           | `php artisan queue:work`    |
+| Scheduler lokal            | `php artisan schedule:work` |
 | Cek daftar tugas terjadwal | `php artisan schedule:list` |
 
 Perintah ini menjalankan proses Laravel. Jadwal posting muncul setelah tugas publikasi didaftarkan di kode aplikasi. [Laravel Queue](https://laravel.com/docs/13.x/queues) · [Laravel Scheduler](https://laravel.com/docs/13.x/scheduling)
@@ -74,11 +74,11 @@ Perintah ini menjalankan proses Laravel. Jadwal posting muncul setelah tugas pub
 
 ## Kalau instalasi tersendat
 
-| Gejala | Yang dicek |
-|---|---|
-| `Could not resolve host: repo.packagist.org` | Composer perlu akses internet untuk mengunduh paket. Cek koneksi dari PowerShell yang dipakai. |
-| `could not find driver` saat migrasi PostgreSQL | Cek `pdo_pgsql` dari `php -m` dan lokasi `php.ini` dari `php --ini`. |
-| `Connection refused` ke PostgreSQL | Jalankan `docker compose ps` dan cek apakah port di `.env` sesuai dengan port host container. |
+| Gejala                                                                                  | Yang dicek                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Could not resolve host: repo.packagist.org`                                            | Composer perlu akses internet untuk mengunduh paket. Cek koneksi dari PowerShell yang dipakai.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `could not find driver` saat migrasi PostgreSQL                                         | Cek `pdo_pgsql` dari `php -m` dan lokasi `php.ini` dari `php --ini`.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `Connection refused` ke PostgreSQL                                                      | Jalankan `docker compose ps` dan cek apakah port di `.env` sesuai dengan port host container.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `An Application Control policy has blocked this file` saat installer atau Vite berjalan | Kebijakan Windows memblokir modul native Vite Plus. Jika perangkat dikelola, minta administrator memeriksa pemblokiran, atau gunakan lingkungan pengembangan yang diizinkan untuk menjalankan dependensi resmi. Setelah masalah teratasi, gunakan folder baru jika proses `laravel new` berhenti di tengah. [Panduan App Control Microsoft](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations) |
-| `Vite manifest not found` | Nyalakan `docker compose up -d frontend` atau buat aset dengan `docker compose run --rm --no-deps frontend npm run build`. |
-| Port web `8000` sudah digunakan | Jalankan `php artisan serve --port=8001` dan sesuaikan `APP_URL`. |
+| `Vite manifest not found`                                                               | Nyalakan `docker compose up -d frontend` atau buat aset dengan `docker compose run --rm --no-deps frontend npm run build`.                                                                                                                                                                                                                                                                                                                                                                         |
+| Port web `8000` sudah digunakan                                                         | Jalankan `php artisan serve --port=8001` dan sesuaikan `APP_URL`.                                                                                                                                                                                                                                                                                                                                                                                                                                  |

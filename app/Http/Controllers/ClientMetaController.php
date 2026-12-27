@@ -180,7 +180,7 @@ class ClientMetaController extends Controller
                     'name' => mb_substr($pair['facebook_page_name'], 0, SaveClientRequest::NAME_MAX_LENGTH),
                     'is_active' => true,
                 ])
-                : Client::query()->lockForUpdate()->findOrFail($client->getKey());
+                : Client::query()->whereKey($client->getKey())->lockForUpdate()->firstOrFail();
 
             $savedClient->metaConnection()->updateOrCreate([], [
                 ...Arr::except($pair, ['pictures']),

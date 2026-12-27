@@ -64,7 +64,8 @@ export function WorkspaceFilterBar({
             url,
             {
                 search: applied.current.search || undefined,
-                [select.name]: next.selection === 'all' ? undefined : next.selection,
+                [select.name]:
+                    next.selection === 'all' ? undefined : next.selection,
             },
             {
                 preserveState: true,
@@ -120,7 +121,10 @@ export function WorkspaceFilterBar({
                         apply(next);
                     }}
                 >
-                    <SelectTrigger aria-label={select.label} className="min-w-32">
+                    <SelectTrigger
+                        aria-label={select.label}
+                        className="min-w-32"
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

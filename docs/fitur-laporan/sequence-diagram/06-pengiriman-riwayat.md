@@ -1,0 +1,45 @@
+# SD-06 · Unduhan PDF dan WhatsApp
+
+[Sequence Diagram](../SEQUENCE_DIAGRAM.md) · [PRD](../PRD.md) · [Spesifikasi](../../specs/001-generate-reports/spec.md)
+
+Tahap awal berakhir di unduhan PDF. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan PDF secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+
+```mermaid
+sequenceDiagram
+actor U as Pengguna
+participant A as Aplikasi
+participant D as Penyimpanan
+U->>A: Unduh PDF
+A->>D: Periksa akses, versi dan pratinjau pengguna
+alt Belum ditinjau atau tidak berhak
+ A-->>U: Minta pratinjau atau tolak akses
+else Valid
+ A->>A: Siapkan berkas dari versi yang ditinjau
+ alt Pembuatan gagal
+ A-->>U: Coba lagi tanpa mengambil data
+ else Berkas siap
+ A->>D: Periksa kembali hak dan versi
+ alt Masih sesuai
+ A-->>U: Berikan PDF
+ A->>D: Catat hasil unduhan
+ Note over U: Pilih percakapan WhatsApp dan kirim sendiri
+ else Berubah
+ A-->>U: Tahan file
+ end
+ end
+end
+```
+
+## Aturan
+
+DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi terbaru, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
+
+## Contoh
+
+Setelah mengunduh PDF, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
+
+Kebutuhan FR-010, FR-012, FR-015, FR-017, FR-019
+Uji U03, U04, U17, U20, U21, U22, U23, U26
+Kasus penggunaan UC22, UC23, UC24, UC25, UC26
+
+[AD-06](../activity-diagram/06-pengiriman-riwayat.md) · [CD-06](../class-diagram/06-pengiriman.md) · [DFD-06](../dfd-level-1/06-riwayat.md) · [FC-06](../flowchart/06-pengiriman-riwayat-dan-pemulihan.md)

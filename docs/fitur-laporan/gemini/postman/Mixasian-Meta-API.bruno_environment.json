@@ -1,0 +1,110 @@
+{
+    "name": "Mixasian Meta API (v27.0) — Template",
+    "variables": [
+        {
+            "name": "base_url",
+            "value": "https://graph.facebook.com",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "api_version",
+            "value": "v27.0",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "user_access_token",
+            "value": "",
+            "enabled": true,
+            "secret": true,
+            "type": "text"
+        },
+        {
+            "name": "page_access_token",
+            "value": "",
+            "enabled": true,
+            "secret": true,
+            "type": "text"
+        },
+        {
+            "name": "page_id",
+            "value": "1474478355753705",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "ig_user_id",
+            "value": "17841414577147190",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "fb_post_id",
+            "value": "1474478355753705_122103559035587616",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "ig_media_id",
+            "value": "18064772636559629",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "ig_story_id",
+            "value": "17933868153429535",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "ad_account_id",
+            "value": "act_4372289656404760",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "business_id",
+            "value": "1181504014268175",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "pixel_id",
+            "value": "1703279057940687",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "since",
+            "value": "2026-11-23",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "until",
+            "value": "2026-12-21",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        },
+        {
+            "name": "date_preset",
+            "value": "last_30d",
+            "enabled": true,
+            "secret": false,
+            "type": "text"
+        }
+    ]
+}

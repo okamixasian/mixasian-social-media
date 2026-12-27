@@ -1,5 +1,3 @@
-import { Form, Head } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -11,6 +9,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
+import { Form, Head } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
 
 type Props = {
     status?: string;
@@ -147,7 +147,7 @@ export default function Login({
 }
 
 Login.layout = {
-    title: 'Sign in to Mixasian Publish',
+    title: 'Sign in to Mixasian Social Media',
     description:
         'Enter your email address and password to access your workspace.',
 };

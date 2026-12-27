@@ -30,9 +30,7 @@ import {
 import type { PageData } from '@/components/workspace-page';
 import { destroy, show } from '@/routes/clients';
 import { start as startAdd } from '@/routes/clients/meta/add';
-import type {
-    ClientAccountSummary,
-} from '@/types/client-content';
+import type { ClientAccountSummary } from '@/types/client-content';
 import { ClientFilterBar } from '@/components/client-filters';
 import type { ClientFilters } from '@/components/client-filters';
 
@@ -47,12 +45,7 @@ type Props = {
     today: string;
 };
 
-export default function Clients({
-    clients,
-    filters,
-    canManage,
-    today,
-}: Props) {
+export default function Clients({ clients, filters, canManage, today }: Props) {
     const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
     const hasFilters = filters.search !== '' || filters.status !== 'all';
     const needsFirstClient = canManage && !hasFilters && clients.total === 0;
@@ -171,15 +164,22 @@ export default function Clients({
                                     <TableCell className="px-2 py-2 text-right last:pr-2">
                                         <ActionMenu
                                             itemName={client.name}
-                                            onDelete={() => setClientToDelete(client)}
+                                            onDelete={() =>
+                                                setClientToDelete(client)
+                                            }
                                         >
                                             <DropdownMenuItem asChild>
                                                 <Link
-                                                    href={show.url(client.id, {
-                                                        query: { tab: 'detail' },
-                                                    }) + '#client-info'}
+                                                    href={
+                                                        show.url(client.id, {
+                                                            query: {
+                                                                tab: 'detail',
+                                                            },
+                                                        }) + '#client-info'
+                                                    }
                                                 >
-                                                    <Pencil aria-hidden="true" /> Edit Account
+                                                    <Pencil aria-hidden="true" />{' '}
+                                                    Edit Account
                                                 </Link>
                                             </DropdownMenuItem>
                                         </ActionMenu>

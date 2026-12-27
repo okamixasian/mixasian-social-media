@@ -58,7 +58,7 @@ class UserController extends Controller
     public function updateClients(UpdateClientAssignmentsRequest $request, User $user): RedirectResponse
     {
         DB::transaction(function () use ($request, $user): void {
-            $teamMember = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $teamMember = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             abort_unless($teamMember->role === UserRole::Team, 404);
 

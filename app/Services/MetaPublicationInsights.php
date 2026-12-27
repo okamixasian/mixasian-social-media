@@ -98,7 +98,7 @@ class MetaPublicationInsights
         }
 
         $version = hash('sha256', (string) $connection->getRawOriginal('instagram_user_access_token'));
-        $permissions = Cache::remember("meta.insight-permissions.{$connection->id}.$version", now()->addMinutes(5), function () use ($userToken): ?array {
+        $permissions = Cache::remember("meta.insight-permissions.{$connection->id}.$version", now()->addMinutes(30), function () use ($userToken): ?array {
             $response = $this->get($userToken, 'me/permissions', []);
             $data = $response?->json('data');
 

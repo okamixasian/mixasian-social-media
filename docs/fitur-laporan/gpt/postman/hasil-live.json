@@ -1,0 +1,1621 @@
+{
+    "start": "2026-12-21T08:40:08.989Z",
+    "end": "2026-12-21T08:41:07.507Z",
+    "exit": 1,
+    "stats": {
+        "total": 126,
+        "pending": 0,
+        "failed": 18
+    },
+    "runner": "Newman 6.2.3",
+    "requests": [
+        {
+            "id": "M01",
+            "name": "M01 Identitas token",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 456,
+            "note": "id, name",
+            "sample": {
+                "id": "1474478355753705"
+            }
+        },
+        {
+            "id": "A01",
+            "name": "A01 Izin pengguna",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 298,
+            "note": "10 objek",
+            "sample": {
+                "data": [
+                    {
+                        "permission": "read_insights",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "pages_show_list",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "ads_management",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "ads_read",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "business_management",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "instagram_basic",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "instagram_manage_insights",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "pages_read_engagement",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "pages_read_user_content",
+                        "status": "granted"
+                    },
+                    {
+                        "permission": "public_profile",
+                        "status": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M02",
+            "name": "M02 Akses Page",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 409,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "1474478355753705",
+                        "tasks": [
+                            "MANAGE",
+                            "CREATE_CONTENT",
+                            "MODERATE",
+                            "MESSAGING",
+                            "ADVERTISE",
+                            "ANALYZE",
+                            "MANAGE_LEADS"
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M03",
+            "name": "M03 Token Page",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 454,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "1474478355753705"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M04",
+            "name": "M04 Relasi Instagram",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 1081,
+            "note": "instagram_business_account, id",
+            "sample": {
+                "instagram_business_account": {
+                    "id": "17841414577147190"
+                },
+                "id": "1474478355753705"
+            }
+        },
+        {
+            "id": "M17",
+            "name": "M17 Profil Facebook",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 338,
+            "note": "id, name, followers_count, fan_count",
+            "sample": {
+                "id": "1474478355753705",
+                "followers_count": 0,
+                "fan_count": 0
+            }
+        },
+        {
+            "id": "M18",
+            "name": "M18 page_media_view",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 485,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_media_view",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Facebook views",
+                        "id": "1474478355753705/insights/page_media_view/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M19",
+            "name": "M19 page_total_media_view_unique",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 555,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_total_media_view_unique",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": null,
+                        "id": "1474478355753705/insights/page_total_media_view_unique/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M20",
+            "name": "M20 page_post_engagements",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 512,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_post_engagements",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily Post Engagements",
+                        "id": "1474478355753705/insights/page_post_engagements/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F01",
+            "name": "F01 page_views_total",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 503,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_views_total",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily Total views count per Page",
+                        "id": "1474478355753705/insights/page_views_total/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F02",
+            "name": "F02 page_daily_follows",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 376,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_daily_follows",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily New Follows",
+                        "id": "1474478355753705/insights/page_daily_follows/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F03",
+            "name": "F03 page_daily_follows_unique",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 415,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_daily_follows_unique",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily New Follows",
+                        "id": "1474478355753705/insights/page_daily_follows_unique/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F04",
+            "name": "F04 page_daily_unfollows_unique",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 393,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_daily_unfollows_unique",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily New Unfollows",
+                        "id": "1474478355753705/insights/page_daily_unfollows_unique/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F05",
+            "name": "F05 page_follows",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 446,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_follows",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Lifetime Total Follows",
+                        "id": "1474478355753705/insights/page_follows/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F06",
+            "name": "F06 page_total_actions",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 509,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_total_actions",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily Total: total action count per Page",
+                        "id": "1474478355753705/insights/page_total_actions/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "F07",
+            "name": "F07 page_consumptions_by_consumption_type",
+            "http": 400,
+            "code": 100,
+            "pass": 0,
+            "total": 2,
+            "ms": 429,
+            "note": "(#100) The value must be a valid insights metric",
+            "sample": {
+                "error": {
+                    "type": "OAuthException",
+                    "code": 100
+                }
+            }
+        },
+        {
+            "id": "M21",
+            "name": "M21 Publikasi Page",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 522,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "1474478355753705_122103559035587616",
+                        "created_time": "2026-12-21T08:04:51+0000"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M22",
+            "name": "M22 Reaksi dan komentar",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 442,
+            "note": "id, comments, reactions",
+            "sample": {
+                "reactions": 0,
+                "comments": 0
+            }
+        },
+        {
+            "id": "M23",
+            "name": "M23 Views post",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 362,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "post_media_view",
+                        "period": "lifetime",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ],
+                        "title": null,
+                        "id": "1474478355753705_122103559035587616/insights/post_media_view/lifetime"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P01",
+            "name": "P01 Format postingan",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 529,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "1474478355753705_122103559035587616",
+                        "attachments": {
+                            "data": [
+                                {
+                                    "media_type": "photo",
+                                    "type": "photo"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P02",
+            "name": "P02 Feed",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 433,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "1474478355753705_122103559035587616",
+                        "created_time": "2026-12-21T08:04:51+0000"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P03",
+            "name": "P03 post_total_media_view_unique",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 397,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "post_total_media_view_unique",
+                        "period": "lifetime",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ],
+                        "title": null,
+                        "id": "1474478355753705_122103559035587616/insights/post_total_media_view_unique/lifetime"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P04",
+            "name": "P04 post_clicks_by_type",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 507,
+            "note": "[{}]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "post_clicks_by_type",
+                        "period": "lifetime",
+                        "values": [
+                            {
+                                "value": {}
+                            }
+                        ],
+                        "title": "Lifetime Matched Audience Targeting Consumptions by Type",
+                        "id": "1474478355753705_122103559035587616/insights/post_clicks_by_type/lifetime"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P05",
+            "name": "P05 post_reactions_by_type_total",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 420,
+            "note": "[{}]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "post_reactions_by_type_total",
+                        "period": "lifetime",
+                        "values": [
+                            {
+                                "value": {}
+                            }
+                        ],
+                        "title": "Lifetime Total post Reactions by Type.",
+                        "id": "1474478355753705_122103559035587616/insights/post_reactions_by_type_total/lifetime"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "P06",
+            "name": "P06 Jumlah share",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 372,
+            "note": "id",
+            "sample": {
+                "id": "1474478355753705_122103559035587616"
+            }
+        },
+        {
+            "id": "M05",
+            "name": "M05 Profil Instagram",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 427,
+            "note": "id, followers_count, follows_count, media_count, name, username",
+            "sample": {
+                "id": "17841414577147190",
+                "followers_count": 0,
+                "follows_count": 0,
+                "media_count": 1
+            }
+        },
+        {
+            "id": "M06",
+            "name": "M06 views",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 545,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/views/day",
+                        "name": "views",
+                        "period": "day",
+                        "title": "Views",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M07",
+            "name": "M07 reach",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 644,
+            "note": "[0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/reach/day",
+                        "name": "reach",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-21T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Reach"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M08",
+            "name": "M08 total_interactions",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 783,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/total_interactions/day",
+                        "name": "total_interactions",
+                        "period": "day",
+                        "title": "Content interactions",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M09",
+            "name": "M09 profile_views",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 457,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/profile_views/day",
+                        "name": "profile_views",
+                        "period": "day",
+                        "title": "Profile visits",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I01",
+            "name": "I01 follows_and_unfollows",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 518,
+            "note": "data kosong",
+            "sample": {
+                "data": []
+            }
+        },
+        {
+            "id": "I02",
+            "name": "I02 profile_links_taps",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 416,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/profile_links_taps/day",
+                        "name": "profile_links_taps",
+                        "period": "day",
+                        "title": "Profile links taps",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I03",
+            "name": "I03 follower_count",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 558,
+            "note": "data kosong",
+            "sample": {
+                "data": []
+            }
+        },
+        {
+            "id": "I04",
+            "name": "I04 accounts_engaged",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 560,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/accounts_engaged/day",
+                        "name": "accounts_engaged",
+                        "period": "day",
+                        "title": "Accounts engaged",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I05",
+            "name": "I05 viewers",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 666,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/viewers/day",
+                        "name": "viewers",
+                        "period": "day",
+                        "title": "Viewers",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I06",
+            "name": "I06 likes",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 604,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/likes/day",
+                        "name": "likes",
+                        "period": "day",
+                        "title": "Likes",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I07",
+            "name": "I07 comments",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 734,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/comments/day",
+                        "name": "comments",
+                        "period": "day",
+                        "title": "Comments",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I08",
+            "name": "I08 shares",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 929,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/shares/day",
+                        "name": "shares",
+                        "period": "day",
+                        "title": "Shares",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "I09",
+            "name": "I09 saves",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 808,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/saves/day",
+                        "name": "saves",
+                        "period": "day",
+                        "title": "Saves",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M10",
+            "name": "M10 Daftar media",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 501,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629",
+                        "comments_count": 0,
+                        "like_count": 0,
+                        "media_product_type": "FEED",
+                        "media_type": "IMAGE",
+                        "timestamp": "2026-12-21T07:28:44+0000"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M11",
+            "name": "M11 views",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 556,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/views/lifetime",
+                        "name": "views",
+                        "period": "lifetime",
+                        "title": "Views",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M12",
+            "name": "M12 reach",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 396,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/reach/lifetime",
+                        "name": "reach",
+                        "period": "lifetime",
+                        "title": "Accounts reached",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M13",
+            "name": "M13 saved",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 815,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/saved/lifetime",
+                        "name": "saved",
+                        "period": "lifetime",
+                        "title": "Saved",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M14",
+            "name": "M14 shares",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 503,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/shares/lifetime",
+                        "name": "shares",
+                        "period": "lifetime",
+                        "title": "Shares",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M15",
+            "name": "M15 total_interactions",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 430,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/total_interactions/lifetime",
+                        "name": "total_interactions",
+                        "period": "lifetime",
+                        "title": "Post interactions",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "D01",
+            "name": "D01 Detail media",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 381,
+            "note": "id, comments_count, like_count, media_product_type, media_type, permalink, timestamp",
+            "sample": {
+                "id": "18064772636559629",
+                "comments_count": 0,
+                "like_count": 0,
+                "media_product_type": "FEED",
+                "media_type": "IMAGE",
+                "timestamp": "2026-12-21T07:28:44+0000"
+            }
+        },
+        {
+            "id": "D02",
+            "name": "D02 Item carousel",
+            "http": 200,
+            "pass": 1,
+            "total": 2,
+            "ms": 524,
+            "note": "0 objek",
+            "sample": {
+                "data": []
+            }
+        },
+        {
+            "id": "D03",
+            "name": "D03 likes",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 429,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/likes/lifetime",
+                        "name": "likes",
+                        "period": "lifetime",
+                        "title": "Likes",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "D04",
+            "name": "D04 comments",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 343,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/comments/lifetime",
+                        "name": "comments",
+                        "period": "lifetime",
+                        "title": "Comments",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "D05",
+            "name": "D05 reposts",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 498,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "18064772636559629/insights/reposts/lifetime",
+                        "name": "reposts",
+                        "period": "lifetime",
+                        "title": "Reposts",
+                        "values": [
+                            {
+                                "value": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M16",
+            "name": "M16 Daftar Story",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 937,
+            "note": "1 objek",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17933868153429535"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "S01",
+            "name": "S01 views",
+            "http": 400,
+            "code": 10,
+            "pass": 0,
+            "total": 2,
+            "ms": 1442,
+            "note": "(#10) Not enough viewers for the media to show insights",
+            "sample": {
+                "error": {
+                    "code": 10,
+                    "type": "OAuthException"
+                }
+            }
+        },
+        {
+            "id": "S02",
+            "name": "S02 reach",
+            "http": 400,
+            "code": 10,
+            "pass": 0,
+            "total": 2,
+            "ms": 1298,
+            "note": "(#10) Not enough viewers for the media to show insights",
+            "sample": {
+                "error": {
+                    "code": 10,
+                    "type": "OAuthException"
+                }
+            }
+        },
+        {
+            "id": "S03",
+            "name": "S03 replies",
+            "http": 400,
+            "code": 10,
+            "pass": 0,
+            "total": 2,
+            "ms": 1168,
+            "note": "(#10) Not enough viewers for the media to show insights",
+            "sample": {
+                "error": {
+                    "code": 10,
+                    "type": "OAuthException"
+                }
+            }
+        },
+        {
+            "id": "S04",
+            "name": "S04 shares",
+            "http": 400,
+            "code": 10,
+            "pass": 0,
+            "total": 2,
+            "ms": 1149,
+            "note": "(#10) Not enough viewers for the media to show insights",
+            "sample": {
+                "error": {
+                    "code": 10,
+                    "type": "OAuthException"
+                }
+            }
+        },
+        {
+            "id": "S05",
+            "name": "S05 total_interactions",
+            "http": 400,
+            "code": 10,
+            "pass": 0,
+            "total": 2,
+            "ms": 1170,
+            "note": "(#10) Not enough viewers for the media to show insights",
+            "sample": {
+                "error": {
+                    "code": 10,
+                    "type": "OAuthException"
+                }
+            }
+        },
+        {
+            "id": "R01",
+            "name": "R01 page_media_view rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 569,
+            "note": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_media_view",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-02T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-03T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-04T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-05T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-06T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-07T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-08T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-09T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-10T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-11T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-12T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-13T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-14T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-15T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-16T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-17T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-18T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-21T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Facebook views",
+                        "id": "1474478355753705/insights/page_media_view/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R02",
+            "name": "R02 page_total_media_view_unique rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 536,
+            "note": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_total_media_view_unique",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-02T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-03T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-04T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-05T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-06T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-07T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-08T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-09T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-10T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-11T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-12T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-13T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-14T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-15T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-16T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-17T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-18T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-21T08:00:00+0000"
+                            }
+                        ],
+                        "title": null,
+                        "id": "1474478355753705/insights/page_total_media_view_unique/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R03",
+            "name": "R03 page_post_engagements rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 428,
+            "note": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
+            "sample": {
+                "data": [
+                    {
+                        "name": "page_post_engagements",
+                        "period": "day",
+                        "values": [
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-02T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-03T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-04T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-05T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-06T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-07T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-08T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-09T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-10T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-11T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-12T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-13T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-14T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-15T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-16T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-17T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-18T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-19T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-20T08:00:00+0000"
+                            },
+                            {
+                                "value": 0,
+                                "end_time": "2026-12-21T08:00:00+0000"
+                            }
+                        ],
+                        "title": "Daily Post Engagements",
+                        "id": "1474478355753705/insights/page_post_engagements/day"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R04",
+            "name": "R04 views rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 1195,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/views/day",
+                        "name": "views",
+                        "period": "day",
+                        "title": "Views",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R05",
+            "name": "R05 reach rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 772,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/reach/day",
+                        "name": "reach",
+                        "period": "day",
+                        "title": "Accounts reached",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R06",
+            "name": "R06 total_interactions rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 1133,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/total_interactions/day",
+                        "name": "total_interactions",
+                        "period": "day",
+                        "title": "Content interactions",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "R07",
+            "name": "R07 profile_views rentang",
+            "http": 200,
+            "pass": 2,
+            "total": 2,
+            "ms": 527,
+            "note": "[0]",
+            "sample": {
+                "data": [
+                    {
+                        "id": "17841414577147190/insights/profile_views/day",
+                        "name": "profile_views",
+                        "period": "day",
+                        "title": "Profile visits",
+                        "total_value": {
+                            "value": 0
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

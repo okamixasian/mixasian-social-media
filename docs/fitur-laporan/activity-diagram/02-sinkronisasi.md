@@ -1,0 +1,32 @@
+# AD-02 · Periode dan Generate Report
+
+[Activity Diagram](../ACTIVITY_DIAGRAM.md) · [PRD](../PRD.md) · [Spesifikasi](../../specs/001-generate-reports/spec.md)
+
+Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang pratinjau, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
+
+```mermaid
+flowchart TD
+A(["Mulai"]) --> B["Pengguna · Pilih klien dan rentang lalu tekan Generate"]
+B --> C{"Sesi, akses dan tanggal valid?"}
+C -->|Ya| D["Periksa apakah proses yang sama masih aktif"]
+C -->|Tidak| E["Tolak tanpa memanggil Meta"]
+D --> H{"Proses sudah ada?"}
+H -->|Ya| I([Tampilkan progres tanpa menghubungi Meta])
+H -->|Tidak| F["Periksa pasangan akun dan ambil data"]
+E --> Z([Selesai atau perbaiki masalah])
+F --> G(["Status setiap sumber tercatat"])
+```
+
+## Aturan
+
+Tanggal mulai dan akhir dihitung penuh menurut zona waktu klien. Contoh 5–12 November mencakup delapan hari, mulai 5 November pukul 00.00 hingga sebelum 13 November pukul 00.00. Sesuaikan batas setiap permintaan dengan aturan endpoint dan saring hasil ke rentang ini.
+
+## Contoh
+
+Strategist memilih 5–12 November, lalu menggantinya menjadi 1–8 November sebelum menekan Generate. Hanya pilihan terakhir dan pembandingnya yang diproses.
+
+Kebutuhan FR-002, FR-004, FR-006, FR-011, FR-014, FR-017
+Uji U05, U06, U07, U08, U09, U24, U25
+Kasus penggunaan UC06, UC07, UC08, UC09
+
+[CD-02](../class-diagram/02-meta.md) · [DFD-02](../dfd-level-1/02-meta.md) · [FC-02](../flowchart/02-sinkronisasi-dan-kesehatan-data.md) · [SD-02](../sequence-diagram/02-sinkronisasi.md)

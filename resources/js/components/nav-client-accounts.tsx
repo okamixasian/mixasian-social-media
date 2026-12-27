@@ -26,7 +26,7 @@ import { show } from '@/routes/clients';
 
 export function NavClientAccounts() {
     const {
-        props: { sidebarClients = [] },
+        props: { sidebarClients },
         url,
     } = usePage();
     const { isMobile, setOpen, setOpenMobile, state } = useSidebar();

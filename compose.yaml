@@ -1,67 +1,79 @@
 name: mixasian-publish
 
 services:
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: ${DB_DATABASE:?Isi DB_DATABASE di .env}
-      POSTGRES_USER: ${DB_USERNAME:?Isi DB_USERNAME di .env}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
-    ports:
-      - "127.0.0.1:${DB_PORT:-5433}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 5s
-      timeout: 3s
-      retries: 12
+    db:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:?Isi DB_DATABASE di .env}
+            POSTGRES_USER: ${DB_USERNAME:?Isi DB_USERNAME di .env}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+        ports:
+            - '127.0.0.1:${DB_PORT:-5433}:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 12
 
-  frontend:
-    image: mixasian-publish-dev:local
-    build: ./docker/development
-    init: true
-    environment:
-      MIXASIAN_DOCKER_VITE: "1"
-      DB_HOST: db
-      DB_PORT: "5432"
-    ports:
-      - "127.0.0.1:5173:5173"
-    volumes:
-      - .:/app
-      - frontend_dependencies:/app/node_modules
-    command: ["npm", "run", "dev", "--", "--port", "5173", "--strictPort"]
+    frontend:
+        image: mixasian-publish-dev:local
+        build: ./docker/development
+        init: true
+        environment:
+            MIXASIAN_DOCKER_VITE: '1'
+            DB_HOST: db
+            DB_PORT: '5432'
+        ports:
+            - '127.0.0.1:5173:5173'
+        volumes:
+            - .:/app
+            - frontend_dependencies:/app/node_modules
+        command: ['npm', 'run', 'dev', '--', '--port', '5173', '--strictPort']
 
-  scheduler:
-    image: mixasian-publish-dev:local
-    pull_policy: never
-    init: true
-    restart: unless-stopped
-    environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - .:/app
-    command: ["php", "artisan", "schedule:work", "--no-interaction"]
+    scheduler:
+        image: mixasian-publish-dev:local
+        pull_policy: never
+        init: true
+        restart: unless-stopped
+        environment:
+            DB_HOST: db
+            DB_PORT: '5432'
+        depends_on:
+            db:
+                condition: service_healthy
+        volumes:
+            - .:/app
+        command: ['php', 'artisan', 'schedule:work', '--no-interaction']
 
-  publishing-worker:
-    image: mixasian-publish-dev:local
-    pull_policy: never
-    init: true
-    restart: unless-stopped
-    environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - .:/app
-    command: ["php", "artisan", "queue:work", "--queue=content-publishing", "--timeout=80", "--no-interaction"]
+    publishing-worker:
+        image: mixasian-publish-dev:local
+        pull_policy: never
+        init: true
+        restart: unless-stopped
+        environment:
+            DB_HOST: db
+            DB_PORT: '5432'
+        depends_on:
+            db:
+                condition: service_healthy
+        volumes:
+            - .:/app
+        command:
+            [
+                'php',
+                'artisan',
+                'queue:work',
+                '--queue=content-publishing',
+                '--timeout=80',
+                '--no-interaction',
+            ]
 
 volumes:
-  postgres_data:
-  frontend_dependencies:
+    postgres_data:
+    frontend_dependencies:

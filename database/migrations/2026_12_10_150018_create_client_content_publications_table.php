@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('post_id', 80)->nullable();
             $table->string('error')->nullable();
             $table->timestamps();
-            $table->unique(['client_content_item_id', 'platform']);
+            $table->unique(['client_content_item_id', 'platform'], 'content_publications_item_platform_unique');
             $table->index(['status', 'available_at']);
         });
     }

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Client;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 
@@ -82,7 +81,10 @@ class ClientMetaSession
     {
         return array_map(
             fn (array $pair): array => [
-                ...Arr::only($pair, ['facebook_page_id', 'facebook_page_name', 'instagram_account_id', 'instagram_username']),
+                'facebook_page_id' => $pair['facebook_page_id'],
+                'facebook_page_name' => $pair['facebook_page_name'],
+                'instagram_account_id' => $pair['instagram_account_id'],
+                'instagram_username' => $pair['instagram_username'],
                 'facebook_profile_picture_url' => $pair['pictures']['facebook_profile_picture_url'] ?? null,
                 'instagram_profile_picture_url' => $pair['pictures']['instagram_profile_picture_url'] ?? null,
             ],

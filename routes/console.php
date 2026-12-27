@@ -48,6 +48,7 @@ Artisan::command('content:sync-insights', function (MetaPublicationInsights $ins
                     ->where('published_at', '>', $now->copy()->subDay())
                     ->where('insight_checked_at', '<=', $now->copy()->subHour()))
                 ->orWhere(fn (Builder $other) => $other
+                    ->where('published_at', '>', $now->copy()->subDays(90))
                     ->where(fn (Builder $query) => $query
                         ->where('platform', 'facebook')
                         ->orWhereRelation('contentItem', 'format', '!=', 'story'))
@@ -61,11 +62,11 @@ Artisan::command('content:sync-insights', function (MetaPublicationInsights $ins
         ->orderBy('insight_checked_at')
         ->orderByDesc('published_at')
         ->orderBy('id')
-        ->limit(20)
+        ->limit(5)
         ->get()
         ->each(fn (ClientContentPublication $publication) => $insights->sync($publication));
 })->purpose('Refresh saved Instagram and Facebook publication insights');
 
-Schedule::command('content:sync-insights')->everyFiveMinutes()->withoutOverlapping(15)->runInBackground();
+Schedule::command('content:sync-insights')->everyFifteenMinutes()->withoutOverlapping(10);
 Schedule::command('content:publish-due')->everyMinute()->withoutOverlapping(5);
-Schedule::command('content:confirm-instagram')->everyMinute()->withoutOverlapping(5);
+Schedule::command('content:confirm-instagram')->everyTwoMinutes()->withoutOverlapping(5);

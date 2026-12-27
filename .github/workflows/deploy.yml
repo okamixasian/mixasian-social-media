@@ -1,0 +1,211 @@
+name: CI & Auto Deploy Laravel via FTP
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Tests & CI Checks
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: mixasian_sosmed
+          MYSQL_USER: mixasian
+          MYSQL_PASSWORD: change-this-local-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: mixasian_sosmed
+      DB_USERNAME: mixasian
+      DB_PASSWORD: change-this-local-password
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: "8.5"
+          extensions: mbstring, dom, fileinfo, mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 #v6.1.1
+        with:
+          version: 12.31.0
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: "pnpm"
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Run CI Checks
+        run: composer ci:check
+
+  build-and-deploy:
+    name: Build & Upload via FTP
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Kode dari GitHub
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 2. Setup PHP 8.5
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: "8.5"
+          extensions: mbstring, dom, fileinfo, mysql
+          coverage: none
+
+      - name: 3. Install Composer (Production)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      # - name: 3. Install Composer (Production InfinityFree/DashboardFree)
+      #   run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: 4. Setup pnpm 12.31.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.31.0
+
+      - name: 5. Setup Node.js 26
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: "pnpm"
+
+      - name: 6. Build Aset Frontend (Vite)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: 7. Ubah Ekstensi File > 980KB ke .txt
+        run: |
+          touch oversized_manifest.txt
+          find . -type f \( -name "*.php" -o -name "*.js" -o -name "*.html" \) \
+            -not -path "./node_modules/*" \
+            -not -path "./.git/*" \
+            -size +980k | while read -r file; do
+              clean_path="${file#./}"
+              echo "$clean_path" >> oversized_manifest.txt
+              mv "$file" "${file}.txt"
+              echo "Diubah sementara: $clean_path -> ${clean_path}.txt"
+            done
+
+      - name: 8. Sync File via FTP
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          server-dir: ./htdocs/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/tests/**
+            oversized_manifest.txt
+            .env
+            .htaccess
+            storage/**
+            public/storage/**
+
+      - name: 9. Kembalikan Ekstensi File di Server FTP
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SERVER_DIR: ./htdocs/
+        run: |
+          python3 - << 'EOF'
+          import os
+          import ftplib
+
+          manifest = "oversized_manifest.txt"
+          if not os.path.exists(manifest) or os.path.getsize(manifest) == 0:
+              print("Tidak ada file > 980KB yang perlu dikembalikan ekstensinya.")
+              exit(0)
+
+          with open(manifest, "r") as f:
+              files = [line.strip() for line in f if line.strip()]
+
+          ftp = ftplib.FTP()
+          ftp.connect(os.environ["FTP_SERVER"], 21, timeout=60)
+          ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+          ftp.sendcmd("TYPE I")  # Mode binary agar perintah SIZE didukung server FTP
+          ftp.cwd(os.environ["SERVER_DIR"])
+
+          for orig_path in files:
+              txt_path = f"{orig_path}.txt"
+
+              # Cek apakah file .txt memang terunggah pada deploy ini
+              try:
+                  ftp.size(txt_path)
+                  txt_exists = True
+              except ftplib.error_perm:
+                  txt_exists = False
+
+              if not txt_exists:
+                  print(f"Lewati (file tidak berubah dari deploy sebelumnya): {orig_path}")
+                  continue
+
+              # Hapus file asli lama jika sudah ada agar perintah rename tidak ditolak FTP
+              try:
+                  ftp.delete(orig_path)
+              except ftplib.error_perm:
+                  pass
+
+              # Rename kembali dari .txt ke ekstensi asli
+              ftp.rename(txt_path, orig_path)
+              print(f"Berhasil dikembalikan: {txt_path} -> {orig_path}")
+
+          # Bersihkan file cache PHP lama langsung via FTP
+          cache_dirs = ["bootstrap/cache", "storage/framework/views"]
+          for cdir in cache_dirs:
+              try:
+                  for fname in ftp.nlst(cdir):
+                      if fname.endswith(".php"):
+                          try:
+                              ftp.delete(fname)
+                              print(f"Cache dihapus: {fname}")
+                          except ftplib.error_perm:
+                              pass
+              except ftplib.error_perm:
+                  pass
+
+          ftp.quit()
+          EOF

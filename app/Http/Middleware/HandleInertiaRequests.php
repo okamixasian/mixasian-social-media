@@ -78,7 +78,7 @@ class HandleInertiaRequests extends Middleware
      */
     private function sidebarClients(Collection $clients): array
     {
-        return $clients->map(function (Client $client): array {
+        return array_values($clients->map(function (Client $client): array {
             $connection = $client->metaConnection;
 
             return [
@@ -88,7 +88,7 @@ class HandleInertiaRequests extends Middleware
                 'avatar_key' => $connection?->profilePictureIdentity(),
                 'avatar_revision' => $connection?->requiresReconnect() === false ? $connection->profilePictureRevision() : null,
             ];
-        })->all();
+        })->all());
     }
 
     /**

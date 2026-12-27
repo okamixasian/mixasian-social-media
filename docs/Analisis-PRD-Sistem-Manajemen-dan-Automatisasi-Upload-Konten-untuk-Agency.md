@@ -40,10 +40,10 @@ Batasan: tujuan kualitas hanya bisa dijamin sebagian. Sistem bisa memvalidasi fi
 
 Agency memulai dengan satu Admin dan dapat menambah akun Team sesuai kebutuhan. Setiap pengguna internal memiliki nama, email unik, kata sandi yang disimpan sebagai hash, peran, dan status akun aktif atau nonaktif. Admin membuat dan menonaktifkan akun Team.
 
-| Peran | Hak akses |
-| --- | --- |
-| Admin | Mengelola semua client dan konten, membuat akun Team, mengatur penugasan, mengelola koneksi Meta dan kuota, mencatat persetujuan client, mengaktifkan atau mengubah jadwal publikasi, serta membuat dan mencabut public link. |
-| Team | Melihat client yang ditugaskan kepadanya. Untuk client tersebut, Team dapat mengunggah aset, membuat dan mengedit draft, mengisi usulan waktu tayang, serta melihat jadwal dan hasil publikasi. Persetujuan dan jadwal publikasi yang sudah aktif dikelola Admin. |
+| Peran | Hak akses                                                                                                                                                                                                                                                         |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin | Mengelola semua client dan konten, membuat akun Team, mengatur penugasan, mengelola koneksi Meta dan kuota, mencatat persetujuan client, mengaktifkan atau mengubah jadwal publikasi, serta membuat dan mencabut public link.                                     |
+| Team  | Melihat client yang ditugaskan kepadanya. Untuk client tersebut, Team dapat mengunggah aset, membuat dan mengedit draft, mengisi usulan waktu tayang, serta melihat jadwal dan hasil publikasi. Persetujuan dan jadwal publikasi yang sudah aktif dikelola Admin. |
 
 Client membuka kalender lewat public link hanya-baca. Pemilik akun memberikan konfirmasi lewat saluran eksternal seperti WhatsApp. Admin mencatat hasilnya di sistem dan publikasi otomatis hanya berjalan untuk konten yang disetujui.
 
@@ -93,7 +93,7 @@ Kuota harian per client per platform, yang bisa diubah admin:
 - Reels dan Video: 4 per hari.
 - Total: 22 per hari per client per platform, dihitung otomatis oleh sistem. Instagram dan Facebook masing-masing punya kuota 22, sehingga konten yang dipublikasikan ke keduanya dihitung di kuota masing-masing.
 
-Sistem membatasi sesuai setting admin, dan tidak pernah melewati kuota Meta. Kuota dibaca dari endpoint content\_publishing\_limit.
+Sistem membatasi sesuai setting admin, dan tidak pernah melewati kuota Meta. Kuota dibaca dari endpoint content_publishing_limit.
 
 Jika admin menjadwalkan lebih dari kuota, sistem memberi peringatan dan menggeser konten otomatis ke hari berikutnya. Konten tidak dipaksa tayang sekaligus, karena batas Meta berupa jendela 24 jam bergerak, bukan reset pukul 00.00.
 
@@ -121,11 +121,11 @@ Batasan:
 
 Setiap jenis post memiliki input wajib yang berbeda.
 
-| Jenis post | Input | Batasan utama |
-| --- | --- | --- |
-| Feed | Jadwal, caption, hashtag, mention, dan satu foto atau carousel. Musik mengikuti bagian 5.4. | Carousel maksimal 10 item. Semua gambar dipotong mengikuti gambar pertama, dengan default rasio 1:1. Musik dari library Instagram tidak didukung API, lihat bagian 5.4. |
-| Story | Foto, jadwal, dan Link Label opsional berupa teks visual atau instruksi manual. Tujuan publikasi dapat berupa Instagram Bisnis, Facebook Page, atau keduanya. | Rasio yang disarankan 9:16 dan Story hilang setelah 24 jam. Stiker link di luar cakupan. Musik untuk Story video mengikuti bagian 5.4. |
-| Reels | Video, caption, hashtag, mention, jadwal, dan cover. | Reels tidak bisa masuk carousel. Musik mengikuti bagian 5.4. Parameter cover perlu dicek di dokumentasi Meta. |
+| Jenis post | Input                                                                                                                                                         | Batasan utama                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed       | Jadwal, caption, hashtag, mention, dan satu foto atau carousel. Musik mengikuti bagian 5.4.                                                                   | Carousel maksimal 10 item. Semua gambar dipotong mengikuti gambar pertama, dengan default rasio 1:1. Musik dari library Instagram tidak didukung API, lihat bagian 5.4. |
+| Story      | Foto, jadwal, dan Link Label opsional berupa teks visual atau instruksi manual. Tujuan publikasi dapat berupa Instagram Bisnis, Facebook Page, atau keduanya. | Rasio yang disarankan 9:16 dan Story hilang setelah 24 jam. Stiker link di luar cakupan. Musik untuk Story video mengikuti bagian 5.4.                                  |
+| Reels      | Video, caption, hashtag, mention, jadwal, dan cover.                                                                                                          | Reels tidak bisa masuk carousel. Musik mengikuti bagian 5.4. Parameter cover perlu dicek di dokumentasi Meta.                                                           |
 
 Catatan: musik diatur di bagian 5.4 dan bersifat opsional. Link Label berupa teks visual atau instruksi manual (lihat bagian 14).
 
@@ -141,33 +141,33 @@ Catatan: musik diatur di bagian 5.4 dan bersifat opsional. Link Label berupa tek
 
 #### Ringkasan lapis
 
-| Lapis | Format | Otomatis? | Syarat |
-| --- | --- | --- | --- |
-| Lapis 1: Audio API | Reels | Sebagian, admin pilih lagu | Facebook Login, bukan Instagram Login. Admin memilih lagu dari hasil GET /ig\_audio, lalu audio\_id dikirim di audio\_configuration. |
-| Lapis 2: Sound Collection + FFmpeg | Reels (fallback Lapis 1), Story video, Feed video | Ya | Sound Collection Meta yang sudah diunduh, atau MP3 yang diupload admin. |
-| Lapis 2B: Foto jadi video | Feed foto | Tidak, admin memilih | Admin memilih publish tanpa musik, atau mengubah foto jadi video 5 sampai 7 detik dengan musik. |
-| Lapis 3: Manual | Lagu di luar Lapis 1 dan 2 | Tidak, sistem hanya memberi notifikasi | Admin menambahkan musik di aplikasi Instagram, lalu publish dan update status. |
+| Lapis                              | Format                                            | Otomatis?                              | Syarat                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Lapis 1: Audio API                 | Reels                                             | Sebagian, admin pilih lagu             | Facebook Login, bukan Instagram Login. Admin memilih lagu dari hasil GET /ig_audio, lalu audio_id dikirim di audio_configuration. |
+| Lapis 2: Sound Collection + FFmpeg | Reels (fallback Lapis 1), Story video, Feed video | Ya                                     | Sound Collection Meta yang sudah diunduh, atau MP3 yang diupload admin.                                                           |
+| Lapis 2B: Foto jadi video          | Feed foto                                         | Tidak, admin memilih                   | Admin memilih publish tanpa musik, atau mengubah foto jadi video 5 sampai 7 detik dengan musik.                                   |
+| Lapis 3: Manual                    | Lagu di luar Lapis 1 dan 2                        | Tidak, sistem hanya memberi notifikasi | Admin menambahkan musik di aplikasi Instagram, lalu publish dan update status.                                                    |
 
-Lapis 1 dan Lapis 2 hanya berjalan jika pakai\_musik bernilai true (lihat bagian Kontrol).
+Lapis 1 dan Lapis 2 hanya berjalan jika pakai_musik bernilai true (lihat bagian Kontrol).
 
 #### Lapis 1: Audio API untuk Reels
 
 Alur:
 
-1. Admin mengisi kata kunci lagu di konten yang pakai\_musik bernilai true.
-2. music\_service mencari lagu lewat GET /ig\_audio dengan audio\_type=music.
+1. Admin mengisi kata kunci lagu di konten yang pakai_musik bernilai true.
+2. music_service mencari lagu lewat GET /ig_audio dengan audio_type=music.
 3. Sistem menampilkan 5 sampai 10 hasil pencarian ke admin.
 4. Admin memilih 1 lagu. Sistem dilarang memilih lagu sendiri.
-5. Sistem menyimpan audio\_id dari lagu yang dipilih admin, beserta audio\_volume dan video\_volume.
-6. music\_service mengembalikan video\_final\_url, audio\_id, audio\_volume, dan video\_volume ke modul publish. Modul publish meneruskan keempat parameter itu ke API Meta saat membuat container Reels, tanpa memprosesnya. Jika publish berhasil, music\_mode = lapis\_1 dan music\_status = sukses.
-7. Jika pencarian kosong atau audio\_id tidak valid, music\_service lanjut ke Lapis 2.
+5. Sistem menyimpan audio_id dari lagu yang dipilih admin, beserta audio_volume dan video_volume.
+6. music_service mengembalikan video_final_url, audio_id, audio_volume, dan video_volume ke modul publish. Modul publish meneruskan keempat parameter itu ke API Meta saat membuat container Reels, tanpa memprosesnya. Jika publish berhasil, music_mode = lapis_1 dan music_status = sukses.
+7. Jika pencarian kosong atau audio_id tidak valid, music_service lanjut ke Lapis 2.
 
 Batasan: Lapis 1 hanya untuk Reels, bukan Feed, Carousel, atau Story. Lagu yang tersedia hanya yang diizinkan untuk pihak ketiga, dan daftarnya bisa berbeda dari aplikasi Instagram.
 
 Yang tidak boleh dilakukan:
 
 - Memakai Instagram Login untuk Lapis 1.
-- Mengirim audio\_id yang tidak berasal dari hasil pencarian GET /ig\_audio yang dipilih admin.
+- Mengirim audio_id yang tidak berasal dari hasil pencarian GET /ig_audio yang dipilih admin.
 - Memilih lagu sendiri tanpa pilihan admin.
 - Memakai Lapis 1 untuk Feed, Carousel, atau Story.
 - Memproses audio di modul publish, atau membuat container Reels di luar modul publish.
@@ -176,11 +176,11 @@ Yang tidak boleh dilakukan:
 
 Alur:
 
-1. music\_service mengambil lagu dari Sound Collection Meta yang sudah diunduh, atau file MP3 yang diupload admin.
-2. music\_service menggabungkan video dan lagu dengan FFmpeg, lalu menghasilkan file baru.
+1. music_service mengambil lagu dari Sound Collection Meta yang sudah diunduh, atau file MP3 yang diupload admin.
+2. music_service menggabungkan video dan lagu dengan FFmpeg, lalu menghasilkan file baru.
 3. File hasil mix disimpan sebagai file turunan. File asli tetap tersimpan.
-4. music\_service mengirim video\_final\_url dari file hasil mix ke modul publish.
-5. Jika mix gagal, publish memakai video asli tanpa musik, dan log mencatat error. music\_status = fallback\_tanpa\_musik.
+4. music_service mengirim video_final_url dari file hasil mix ke modul publish.
+5. Jika mix gagal, publish memakai video asli tanpa musik, dan log mencatat error. music_status = fallback_tanpa_musik.
 
 Ketentuan lisensi: Sound Collection hanya boleh dipakai di platform Meta, tidak di YouTube atau TikTok. Admin bertanggung jawab atas hak lisensi file MP3 yang diupload.
 
@@ -194,10 +194,10 @@ Yang tidak boleh dilakukan:
 
 Alur:
 
-1. Untuk konten Feed foto dengan pakai\_musik bernilai true, sistem menampilkan dua pilihan ke admin: publish sebagai foto tanpa musik, atau ubah jadi video.
-2. Jika admin memilih foto tanpa musik, pakai\_musik menjadi false, music\_mode = tanpa\_musik, dan music\_status dikosongkan.
-3. Jika admin memilih ubah jadi video, admin memilih durasi 5 sampai 7 detik dan format publish, yaitu Feed video atau Reels. music\_service membuat video dari foto dengan FFmpeg, memberi lagu dari sumber Lapis 2, lalu menyimpan hasilnya sebagai file turunan.
-4. Video hasil dikirim ke modul publish sebagai video\_final\_url. music\_mode = lapis\_2, music\_status = sukses.
+1. Untuk konten Feed foto dengan pakai_musik bernilai true, sistem menampilkan dua pilihan ke admin: publish sebagai foto tanpa musik, atau ubah jadi video.
+2. Jika admin memilih foto tanpa musik, pakai_musik menjadi false, music_mode = tanpa_musik, dan music_status dikosongkan.
+3. Jika admin memilih ubah jadi video, admin memilih durasi 5 sampai 7 detik dan format publish, yaitu Feed video atau Reels. music_service membuat video dari foto dengan FFmpeg, memberi lagu dari sumber Lapis 2, lalu menyimpan hasilnya sebagai file turunan.
+4. Video hasil dikirim ke modul publish sebagai video_final_url. music_mode = lapis_2, music_status = sukses.
 5. Video hasil dihitung ke kuota format yang dipilih, sesuai aturan di bagian 5.1.
 
 Yang tidak boleh dilakukan:
@@ -210,7 +210,7 @@ Yang tidak boleh dilakukan:
 
 Alur:
 
-1. Jika Lapis 1 dan Lapis 2 tidak berhasil, music\_status = perlu\_manual, music\_mode = lapis\_3, dan status konten menjadi Perlu Tambah Musik Manual.
+1. Jika Lapis 1 dan Lapis 2 tidak berhasil, music_status = perlu_manual, music_mode = lapis_3, dan status konten menjadi Perlu Tambah Musik Manual.
 2. Sistem mengirim notifikasi ke admin.
 3. Admin menambahkan musik di aplikasi Instagram, lalu mempublikasikan konten secara manual.
 4. Admin mengubah status konten menjadi Terbit Manual.
@@ -222,29 +222,29 @@ Yang tidak boleh dilakukan:
 
 #### Kontrol
 
-- MUSIC\_ENABLED (global): true atau false. Jika false, UI musik disembunyikan dan music\_service tidak dipanggil. Semua konten publish tanpa musik.
-- music\_enabled (per client): true atau false. Jika false, opsi musik disembunyikan untuk client tersebut.
-- pakai\_musik (per konten): default false. Admin harus mencentang sendiri. Sistem tidak boleh mengubahnya menjadi true secara otomatis.
-- Musik hanya berjalan jika MUSIC\_ENABLED, music\_enabled, dan pakai\_musik semuanya bernilai true.
+- MUSIC_ENABLED (global): true atau false. Jika false, UI musik disembunyikan dan music_service tidak dipanggil. Semua konten publish tanpa musik.
+- music_enabled (per client): true atau false. Jika false, opsi musik disembunyikan untuk client tersebut.
+- pakai_musik (per konten): default false. Admin harus mencentang sendiri. Sistem tidak boleh mengubahnya menjadi true secara otomatis.
+- Musik hanya berjalan jika MUSIC_ENABLED, music_enabled, dan pakai_musik semuanya bernilai true.
 
 #### Field database wajib per konten
 
-- pakai\_musik: boolean, default false.
-- music\_mode: lapis\_1, lapis\_2, lapis\_3, atau tanpa\_musik. Nilainya menunjukkan jalur yang akhirnya dipakai. Lapis 2B disimpan sebagai lapis\_2. Untuk lapis\_1, audio\_id, audio\_volume, dan video\_volume ikut disimpan per konten.
-- music\_status: sukses (musik terpasang dan publish berhasil), fallback\_tanpa\_musik (musik gagal atau tidak tersedia, publish tanpa musik), perlu\_manual (menunggu admin di Lapis 3), atau gagal (musik dan publish tanpa musik sama-sama gagal, konten ditandai Gagal Terbit dan admin diberi notifikasi).
-- Jika pakai\_musik bernilai false, music\_mode = tanpa\_musik dan music\_status kosong (null).
+- pakai_musik: boolean, default false.
+- music_mode: lapis_1, lapis_2, lapis_3, atau tanpa_musik. Nilainya menunjukkan jalur yang akhirnya dipakai. Lapis 2B disimpan sebagai lapis_2. Untuk lapis_1, audio_id, audio_volume, dan video_volume ikut disimpan per konten.
+- music_status: sukses (musik terpasang dan publish berhasil), fallback_tanpa_musik (musik gagal atau tidak tersedia, publish tanpa musik), perlu_manual (menunggu admin di Lapis 3), atau gagal (musik dan publish tanpa musik sama-sama gagal, konten ditandai Gagal Terbit dan admin diberi notifikasi).
+- Jika pakai_musik bernilai false, music_mode = tanpa_musik dan music_status kosong (null).
 
 #### Modul dan pemisahan kode untuk AI Agent
 
-- Modul publish inti hanya menerima empat parameter dari music\_service: video\_final\_url, audio\_id, audio\_volume, dan video\_volume. Modul ini hanya meneruskan keempat parameter itu ke API Meta saat membuat container Reels, tanpa memprosesnya.
+- Modul publish inti hanya menerima empat parameter dari music_service: video_final_url, audio_id, audio_volume, dan video_volume. Modul ini hanya meneruskan keempat parameter itu ke API Meta saat membuat container Reels, tanpa memprosesnya.
 - Modul publish dilarang punya logika musik, dilarang mengimpor FFmpeg atau Audio API, dan dilarang membuat container kedua.
-- Semua logika musik ada di service terpisah bernama music\_service, dengan fungsi get\_final\_video(). music\_service dilarang membuat container Reels sendiri.
-- get\_final\_video() mengembalikan video\_final\_url, audio\_id, audio\_volume, dan video\_volume. Untuk Lapis 2, Lapis 2B, Lapis 3, dan tanpa musik, audio\_id bernilai null, karena musik sudah tergabung di video\_final\_url atau memang tidak ada.
+- Semua logika musik ada di service terpisah bernama music_service, dengan fungsi get_final_video(). music_service dilarang membuat container Reels sendiri.
+- get_final_video() mengembalikan video_final_url, audio_id, audio_volume, dan video_volume. Untuk Lapis 2, Lapis 2B, Lapis 3, dan tanpa musik, audio_id bernilai null, karena musik sudah tergabung di video_final_url atau memang tidak ada.
 - Urutan build: publish tanpa musik harus berjalan 100 persen dulu. Modul musik dibangun setelah itu.
 
 #### Aturan keras untuk AI Agent
 
-1. Musik default mati. Tidak ada lagu yang terpasang tanpa centang admin pada pakai\_musik.
+1. Musik default mati. Tidak ada lagu yang terpasang tanpa centang admin pada pakai_musik.
 2. Publish tidak menunggu dan tidak gagal karena musik. Jika musik gagal, publish lanjut tanpa musik.
 3. Modul publish inti tidak mengimpor FFmpeg atau Audio API.
 4. Publish tanpa musik harus berjalan 100 persen sebelum modul musik dibuat.
@@ -254,11 +254,11 @@ Yang tidak boleh dilakukan:
 8. Dilarang menulis atau mengimplementasikan musik library Instagram untuk Feed dan Story lewat API. Itu tidak didukung.
 9. Sound Collection hanya dipakai di platform Meta, tidak di YouTube atau TikTok.
 10. Lapis 2B dan Lapis 3 tidak pernah berjalan otomatis.
-11. Setiap kejadian musik dicatat di log, termasuk audio\_id yang gagal dan error FFmpeg.
+11. Setiap kejadian musik dicatat di log, termasuk audio_id yang gagal dan error FFmpeg.
 
 #### Kriteria berhasil
 
-- 80 persen konten dengan pakai\_musik bernilai true berhasil memasang musik lewat Lapis 1 atau Lapis 2, tanpa jatuh ke Lapis 3.
+- 80 persen konten dengan pakai_musik bernilai true berhasil memasang musik lewat Lapis 1 atau Lapis 2, tanpa jatuh ke Lapis 3.
 - 0 persen konten gagal publish hanya karena musik gagal.
 - 100 persen file asli tersimpan.
 
@@ -313,7 +313,7 @@ Fitur: saat jadwal tiba, backend mengirim request ke API Meta, menyimpan ID post
 Batasan:
 
 - Publikasi Instagram berjalan dalam tiga langkah: membuat container, memeriksa status container, lalu mempublikasikannya.
-- Batas posting per akun ikut berlaku. Sistem membaca kuota dari content\_publishing\_limit sebelum publikasi, sesuai bagian 5.1.
+- Batas posting per akun ikut berlaku. Sistem membaca kuota dari content_publishing_limit sebelum publikasi, sesuai bagian 5.1.
 - Usulan: retry hanya untuk error sementara, seperti rate limit atau gangguan jaringan. Error permanen, seperti token tidak valid atau format tidak sesuai, langsung dinotifikasi tanpa retry berulang.
 
 ## 8. Fitur public link, tutorial koneksi, dan repurpose
@@ -376,16 +376,16 @@ Batasan:
 
 ### 9.2 Metrik mingguan
 
-| Metrik | Definisi | Catatan batasan |
-| --- | --- | --- |
-| Reach (Jangkauan) | Jumlah akun unik yang melihat konten minggu ini. | Ketersediaan per jenis post perlu dicek di dokumentasi Meta. |
-| Impressions (Tayangan) | Jumlah kali konten muncul di layar, termasuk tayangan berulang dari orang yang sama. | Tidak tersedia untuk media yang dibuat setelah 2 Juli 2024. Gunakan Views sebagai gantinya. |
-| Views (Pemutaran) | Jumlah pemutaran Reels dan Video. | Pengganti Impressions untuk Reels dan Video. Ketersediaannya untuk Feed dan Story perlu dicek. |
-| Interaksi | Total Likes, Comments, Shares, dan Saves. | Dihitung sistem dari metrik API. |
-| Engagement Rate | Interaksi dibagi Reach, dikali 100 persen. | Kosong jika Reach tidak tersedia. |
-| Pertumbuhan Followers | Selisih jumlah followers awal dan akhir minggu. | Membutuhkan snapshot berkala. |
-| Kunjungan Profil | Jumlah orang yang membuka profil setelah melihat konten. | Ketersediaan perlu dicek. |
-| Klik Link | Jumlah klik link di bio atau di Story. | Klik link Story hanya tersedia lewat jalur Instagram API with Facebook Login. |
+| Metrik                 | Definisi                                                                             | Catatan batasan                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Reach (Jangkauan)      | Jumlah akun unik yang melihat konten minggu ini.                                     | Ketersediaan per jenis post perlu dicek di dokumentasi Meta.                                   |
+| Impressions (Tayangan) | Jumlah kali konten muncul di layar, termasuk tayangan berulang dari orang yang sama. | Tidak tersedia untuk media yang dibuat setelah 2 Juli 2024. Gunakan Views sebagai gantinya.    |
+| Views (Pemutaran)      | Jumlah pemutaran Reels dan Video.                                                    | Pengganti Impressions untuk Reels dan Video. Ketersediaannya untuk Feed dan Story perlu dicek. |
+| Interaksi              | Total Likes, Comments, Shares, dan Saves.                                            | Dihitung sistem dari metrik API.                                                               |
+| Engagement Rate        | Interaksi dibagi Reach, dikali 100 persen.                                           | Kosong jika Reach tidak tersedia.                                                              |
+| Pertumbuhan Followers  | Selisih jumlah followers awal dan akhir minggu.                                      | Membutuhkan snapshot berkala.                                                                  |
+| Kunjungan Profil       | Jumlah orang yang membuka profil setelah melihat konten.                             | Ketersediaan perlu dicek.                                                                      |
+| Klik Link              | Jumlah klik link di bio atau di Story.                                               | Klik link Story hanya tersedia lewat jalur Instagram API with Facebook Login.                  |
 
 Metrik tambahan per jenis post: Reels dan Video memakai Views, rata-rata waktu tonton, Shares, dan Saves. Story memakai Views per Story, Replies, dan Exits. Feed memakai Likes, Comments, Saves, dan Shares.
 
@@ -498,26 +498,26 @@ Risiko tambahan dari analisis, tidak ada di PRD asli:
 
 ## 14. Ringkasan batasan API
 
-| Batasan | Dampak pada PRD | Tindakan |
-| --- | --- | --- |
-| Stiker link Story tidak bisa dipublikasikan | Fitur Link Label tidak bisa dipenuhi | Tulis link sebagai CTA di gambar, atau client menambahkan stiker manual |
-| Musik dari library Instagram tidak didukung API untuk Feed dan Story | Musik Feed dan Story harus memakai jalur di bagian 5.4 | Pisahkan dari publish inti, lihat bagian 5.4 |
-| Audio API untuk Reels hanya lewat Facebook Login | Lapis 1 tidak jalan dengan Instagram Login | Metode login terkunci ke Facebook Login, lihat bagian 5.4 |
-| Instagram tidak punya penjadwalan native | Scheduler di backend wajib dibangun | Buat worker terjadwal |
-| Container kedaluwarsa setelah 24 jam | Container harus dibuat mendekati waktu tayang | Jadwalkan pembuatan container per post |
-| Instagram 100 posting per 24 jam bergerak per akun, carousel dihitung 1 (referensi endpoint menyebut 50) | Kuota harian per client per platform harus di bawah batas Meta | Rencanakan 50, baca endpoint content\_publishing\_limit |
-| Facebook: 4.800 panggilan API per 24 jam dikali engaged users | Kuota Facebook bergantung pada jumlah engaged users | Verifikasi ulang di dokumentasi Meta |
-| Facebook Reels maksimal 30 per 24 jam | Kuota Reels Facebook dibatasi | Masukkan ke kuota harian Reels dan Video |
-| Carousel maksimal 10 item | Batch carousel harus dipecah | Validasi jumlah item |
-| Semua gambar carousel dipotong mengikuti gambar pertama | Rasio campuran terpotong | Validasi rasio per carousel |
-| Reels tidak bisa menjadi item carousel | Repurpose ke carousel terbatas | Pisahkan jenis post |
-| Media harus bisa diakses dari URL publik | Google Drive saja tidak cukup | Gunakan object storage |
-| PPA wajib untuk sebagian Page | Publikasi bisa gagal | Tambahkan langkah PPA ke tutorial |
-| Impressions tidak tersedia untuk media baru | Metrik laporan berubah | Gunakan Views |
-| Klik link Story hanya lewat Facebook Login | Metode login terkunci ke Facebook Login, jadi metrik klik link Story bisa dipakai | Sudah dikunci, lihat bagian 15 |
-| Story hilang setelah 24 jam | Insight Story harus disimpan berkala | Jalankan job pengambilan metrik harian |
-| Penjadwalan Facebook 10 menit sampai 30 hari | Jadwal panjang harus dikelola di backend | Semua jadwal dikelola di backend |
-| Gambar hanya didukung dalam format JPEG | Format lain harus dikonversi | Validasi dan konversi saat upload |
+| Batasan                                                                                                  | Dampak pada PRD                                                                   | Tindakan                                                                |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Stiker link Story tidak bisa dipublikasikan                                                              | Fitur Link Label tidak bisa dipenuhi                                              | Tulis link sebagai CTA di gambar, atau client menambahkan stiker manual |
+| Musik dari library Instagram tidak didukung API untuk Feed dan Story                                     | Musik Feed dan Story harus memakai jalur di bagian 5.4                            | Pisahkan dari publish inti, lihat bagian 5.4                            |
+| Audio API untuk Reels hanya lewat Facebook Login                                                         | Lapis 1 tidak jalan dengan Instagram Login                                        | Metode login terkunci ke Facebook Login, lihat bagian 5.4               |
+| Instagram tidak punya penjadwalan native                                                                 | Scheduler di backend wajib dibangun                                               | Buat worker terjadwal                                                   |
+| Container kedaluwarsa setelah 24 jam                                                                     | Container harus dibuat mendekati waktu tayang                                     | Jadwalkan pembuatan container per post                                  |
+| Instagram 100 posting per 24 jam bergerak per akun, carousel dihitung 1 (referensi endpoint menyebut 50) | Kuota harian per client per platform harus di bawah batas Meta                    | Rencanakan 50, baca endpoint content_publishing_limit                   |
+| Facebook: 4.800 panggilan API per 24 jam dikali engaged users                                            | Kuota Facebook bergantung pada jumlah engaged users                               | Verifikasi ulang di dokumentasi Meta                                    |
+| Facebook Reels maksimal 30 per 24 jam                                                                    | Kuota Reels Facebook dibatasi                                                     | Masukkan ke kuota harian Reels dan Video                                |
+| Carousel maksimal 10 item                                                                                | Batch carousel harus dipecah                                                      | Validasi jumlah item                                                    |
+| Semua gambar carousel dipotong mengikuti gambar pertama                                                  | Rasio campuran terpotong                                                          | Validasi rasio per carousel                                             |
+| Reels tidak bisa menjadi item carousel                                                                   | Repurpose ke carousel terbatas                                                    | Pisahkan jenis post                                                     |
+| Media harus bisa diakses dari URL publik                                                                 | Google Drive saja tidak cukup                                                     | Gunakan object storage                                                  |
+| PPA wajib untuk sebagian Page                                                                            | Publikasi bisa gagal                                                              | Tambahkan langkah PPA ke tutorial                                       |
+| Impressions tidak tersedia untuk media baru                                                              | Metrik laporan berubah                                                            | Gunakan Views                                                           |
+| Klik link Story hanya lewat Facebook Login                                                               | Metode login terkunci ke Facebook Login, jadi metrik klik link Story bisa dipakai | Sudah dikunci, lihat bagian 15                                          |
+| Story hilang setelah 24 jam                                                                              | Insight Story harus disimpan berkala                                              | Jalankan job pengambilan metrik harian                                  |
+| Penjadwalan Facebook 10 menit sampai 30 hari                                                             | Jadwal panjang harus dikelola di backend                                          | Semua jadwal dikelola di backend                                        |
+| Gambar hanya didukung dalam format JPEG                                                                  | Format lain harus dikonversi                                                      | Validasi dan konversi saat upload                                       |
 
 ## 15. Keputusan terkunci dan usulan fase
 

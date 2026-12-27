@@ -9,7 +9,7 @@ function week() {
     }));
 }
 
-test('adds a sorted time once even on disabled days and preserves switches', () => {
+void test('adds a sorted time once even on disabled days and preserves switches', () => {
     const days = week();
     const result = addWeeklyTime(days, '12:00', false);
     assert.deepEqual(result.fullDays, []);
@@ -20,7 +20,7 @@ test('adds a sorted time once even on disabled days and preserves switches', () 
     assert.deepEqual(days[1].times, ['17:00', '08:00']);
 });
 
-test('blocks all edits when any day would exceed 22, but allows existing times and enabling all days', () => {
+void test('blocks all edits when any day would exceed 22, but allows existing times and enabling all days', () => {
     const days = week();
     const full = Array.from(
         { length: 22 },

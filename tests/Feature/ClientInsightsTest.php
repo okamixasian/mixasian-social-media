@@ -249,6 +249,32 @@ class ClientInsightsTest extends TestCase
             ->where('insights.detail.publications.1.status', 'missing_id'));
     }
 
+    public function test_sync_skips_old_already_checked_posts_and_limits_each_batch(): void
+    {
+        $client = $this->connectedClient();
+        $stale = $this->publication($this->contentItem($client, 'Stale post'), 'facebook', '120_601', now()->subDays(91)->toDateTimeString(), 5);
+        $stale->update(['insight_checked_at' => now()->subDay()]);
+        $unchecked = collect(range(1, 7))->map(fn (int $i) => $this->publication(
+            $this->contentItem($client, "Post $i"),
+            'facebook',
+            "120_70$i",
+            now()->subHours($i)->toDateTimeString(),
+        ));
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'graph.facebook.com/v27.0/*/insights?*' => Http::response(['data' => [
+                ['name' => 'post_media_view', 'values' => [['value' => 10]]],
+            ]]),
+            'graph.facebook.com/v27.0/120_70*' => Http::response(['permalink_url' => 'https://www.facebook.com/example/post']),
+        ]);
+
+        $this->artisan('content:sync-insights')->assertSuccessful();
+
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/120_601/'));
+        $this->assertSame(5, $unchecked->filter(fn (ClientContentPublication $p) => $p->refresh()->insight_checked_at !== null)->count());
+    }
+
     private function connectedClient(): Client
     {
         config([

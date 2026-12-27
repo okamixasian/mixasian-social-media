@@ -1,0 +1,258 @@
+{
+    "start": "2026-12-21T21:42:24.131Z",
+    "end": "2026-12-21T21:43:05.950Z",
+    "rows": [
+        {
+            "id": "A01",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 501,
+            "count": 11,
+            "granted": [
+                "read_insights",
+                "pages_show_list",
+                "ads_management",
+                "ads_read",
+                "business_management",
+                "instagram_basic",
+                "instagram_manage_insights",
+                "pages_read_engagement",
+                "pages_read_user_content",
+                "pages_manage_posts",
+                "public_profile"
+            ]
+        },
+        {
+            "id": "M03",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 402,
+            "count": 1,
+            "page": true
+        },
+        {
+            "id": "M01",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 352
+        },
+        {
+            "id": "M04",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 442
+        },
+        {
+            "id": "F08",
+            "http": 200,
+            "tests": 3,
+            "passed": 3,
+            "ms": 492,
+            "count": 1,
+            "value": 0,
+            "segments": [
+                ["2026-12-19T08:00:00+0000", "0", 0],
+                ["2026-12-19T08:00:00+0000", "1", 0],
+                ["2026-12-20T08:00:00+0000", "0", 0],
+                ["2026-12-20T08:00:00+0000", "1", 0]
+            ]
+        },
+        {
+            "id": "M21",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 442,
+            "count": 2
+        },
+        {
+            "id": "P06",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 415,
+            "shares": null
+        },
+        {
+            "id": "P07",
+            "http": 200,
+            "tests": 3,
+            "passed": 3,
+            "ms": 458,
+            "count": 1,
+            "value": 14,
+            "segments": [
+                [null, "0", 14],
+                [null, "1", 0]
+            ]
+        },
+        {
+            "id": "M05",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 522,
+            "followers": 1
+        },
+        {
+            "id": "I01",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 405,
+            "count": 0
+        },
+        {
+            "id": "I03",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 448,
+            "count": 0
+        },
+        {
+            "id": "I11",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 411,
+            "count": 0
+        },
+        {
+            "id": "M10",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 451,
+            "count": 2,
+            "types": ["CAROUSEL_ALBUM", "IMAGE"],
+            "more": false
+        },
+        {
+            "id": "D02",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 1040,
+            "count": 3,
+            "children": 3
+        },
+        {
+            "id": "B01",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 397,
+            "count": 0
+        },
+        {
+            "id": "B02",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 395,
+            "count": 0
+        },
+        {
+            "id": "B03",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 383,
+            "count": 0
+        },
+        {
+            "id": "B04",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 393,
+            "count": 0
+        },
+        {
+            "id": "X01",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 599,
+            "count": 0
+        },
+        {
+            "id": "T01",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 446,
+            "count": 0
+        },
+        {
+            "id": "T02",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 443,
+            "count": 0
+        },
+        {
+            "id": "T03",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 393,
+            "count": 0
+        },
+        {
+            "id": "T04",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 491,
+            "count": 0
+        },
+        {
+            "id": "T05",
+            "http": 200,
+            "tests": 2,
+            "passed": 2,
+            "ms": 421,
+            "count": 2,
+            "shareCounts": [null, null],
+            "more": false
+        },
+        {
+            "id": "T06",
+            "http": 200,
+            "tests": 2,
+            "passed": 1,
+            "ms": 580,
+            "count": 0
+        }
+    ],
+    "skipped": [],
+    "assertions": {
+        "total": 52,
+        "pending": 0,
+        "failed": 14
+    },
+    "targets": [
+        "F08",
+        "P06",
+        "P07",
+        "I01",
+        "I03",
+        "I11",
+        "D02",
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "X01"
+    ],
+    "runner": "Newman",
+    "mainChecks": "F08/P07 values[].is_from_ads",
+    "controls": "T01-T04 this_month, T05 published_posts + shares, T06 second Pixel"
+}

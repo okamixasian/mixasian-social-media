@@ -23,7 +23,7 @@ class ScheduleController extends Controller
 
         $today = CarbonImmutable::today(ClientContentItem::TIMEZONE);
         $date = isset($filters['week']) ? CarbonImmutable::parse($filters['week'], ClientContentItem::TIMEZONE) : $today;
-        $week = $date->startOfWeek(CarbonInterface::MONDAY)->locale('id');
+        $week = $date->startOfWeek(CarbonInterface::MONDAY)->settings(['locale' => 'id']);
         $sunday = $week->addDays(6);
         $clientId = isset($filters['client']) ? (int) $filters['client'] : null;
         $platform = $filters['platform'] ?? 'all';
