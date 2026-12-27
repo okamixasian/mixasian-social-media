@@ -7,6 +7,7 @@ use App\Http\Requests\SaveWeeklyScheduleRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
 use App\Models\ClientContentPublication;
+use App\Services\ClientContentFiles;
 use App\Services\ClientInsights;
 use App\Services\ClientMetaSession;
 use App\Services\MetaGraph;
@@ -20,6 +21,8 @@ use Inertia\Response;
 
 class ClientWorkspaceController extends Controller
 {
+    public function __construct(private ClientContentFiles $files) {}
+
     public function show(Request $request, Client $client, MetaGraph $meta, ClientMetaSession $metaSession, ClientInsights $insights): Response
     {
         $filters = $request->validate([
@@ -70,6 +73,7 @@ class ClientWorkspaceController extends Controller
                 'choices' => $metaSession->publicChoices($request, $client),
             ] : null,
             'canManage' => $canManage,
+            'directMediaUpload' => $this->files->usesDirectUploads(),
             'testGenerator' => $tab === 'content' && $client->is_active && $request->user()->can('generate-test-content')
                 ? [
                     'today' => $today->toDateString(),
@@ -237,15 +241,27 @@ class ClientWorkspaceController extends Controller
                 'error' => $publication->error,
             ])->values()->all(),
             'media' => array_map(fn (array $file, int $index) => [
-                'url' => route('clients.content.media', [$client, $item, $index], absolute: false),
+                'url' => $this->assetUrl($client, $item, (string) $index, $file['path']),
                 'name' => $file['name'],
                 'video' => $file['mime'] === 'video/mp4',
             ], $item->media, array_keys($item->media)),
-            'coverUrl' => $item->cover ? route('clients.content.media', [$client, $item, 'cover'], absolute: false) : null,
+            'coverUrl' => $item->cover ? $this->assetUrl($client, $item, 'cover', $item->cover['path']) : null,
             'music' => $item->music === null ? null : [
                 'name' => $item->music['name'],
-                'url' => route('clients.content.media', [$client, $item, 'music'], absolute: false),
+                'url' => $this->assetUrl($client, $item, 'music', $item->music['path']),
             ],
         ];
+    }
+
+    private function assetUrl(Client $client, ClientContentItem $item, string $asset, string $path): string
+    {
+        if ($this->files->isRemote()) {
+            $url = $this->files->publicUrl($path);
+            if ($url !== null) {
+                return $url;
+            }
+        }
+
+        return route('clients.content.media', [$client, $item, $asset], absolute: false);
     }
 }

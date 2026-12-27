@@ -3,8 +3,7 @@
 use App\Jobs\ConfirmInstagramPublication;
 use App\Jobs\PublishClientContent;
 use App\Models\ClientContentPublication;
-use App\Services\MetaPublicationInsights;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\SyncDuePublicationInsights;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -34,37 +33,8 @@ Artisan::command('content:confirm-instagram', function (): void {
         });
 })->purpose('Confirm Instagram publications whose send result was uncertain');
 
-Artisan::command('content:sync-insights', function (MetaPublicationInsights $insights): void {
-    $now = now();
-
-    ClientContentPublication::query()->published()
-        ->whereNotNull('post_id')
-        ->whereNotNull('published_at')
-        ->where(function (Builder $due) use ($now): void {
-            $due->whereNull('insight_checked_at')
-                ->orWhere(fn (Builder $story) => $story
-                    ->where('platform', 'instagram')
-                    ->whereRelation('contentItem', 'format', 'story')
-                    ->where('published_at', '>', $now->copy()->subDay())
-                    ->where('insight_checked_at', '<=', $now->copy()->subHour()))
-                ->orWhere(fn (Builder $other) => $other
-                    ->where('published_at', '>', $now->copy()->subDays(90))
-                    ->where(fn (Builder $query) => $query
-                        ->where('platform', 'facebook')
-                        ->orWhereRelation('contentItem', 'format', '!=', 'story'))
-                    ->where(fn (Builder $query) => $query
-                        ->where('insight_checked_at', '<=', $now->copy()->subHours(6))
-                        ->orWhere(fn (Builder $retry) => $retry->whereIn('insight_status', ['reconnect', 'error', 'unavailable'])
-                            ->where('insight_checked_at', '<=', $now->copy()->subMinutes(30)))));
-        })
-        ->with('contentItem.client.metaConnection')
-        ->orderByRaw('CASE WHEN insight_checked_at IS NULL THEN 0 ELSE 1 END')
-        ->orderBy('insight_checked_at')
-        ->orderByDesc('published_at')
-        ->orderBy('id')
-        ->limit(5)
-        ->get()
-        ->each(fn (ClientContentPublication $publication) => $insights->sync($publication));
+Artisan::command('content:sync-insights', function (SyncDuePublicationInsights $sync): void {
+    $sync->handle(limit: 5);
 })->purpose('Refresh saved Instagram and Facebook publication insights');
 
 Schedule::command('content:sync-insights')->everyFifteenMinutes()->withoutOverlapping(10);

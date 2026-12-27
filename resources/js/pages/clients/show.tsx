@@ -51,6 +51,7 @@ export default function ShowClient({
     publishAccountPictures,
     metaManagement,
     canManage,
+    directMediaUpload,
     testGenerator,
     tab,
     insights,
@@ -253,6 +254,7 @@ export default function ShowClient({
                     client={client}
                     connection={connection}
                     accountPictures={publishAccountPictures}
+                    directMediaUpload={directMediaUpload}
                     slot={draft.slot}
                     draft={draft.item}
                     scheduleContext={scheduleContext}

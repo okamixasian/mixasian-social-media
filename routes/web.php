@@ -7,6 +7,7 @@ use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientMetaController;
 use App\Http\Controllers\ClientTestContentController;
 use App\Http\Controllers\ClientWorkspaceController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
@@ -48,6 +49,15 @@ Route::get('/_deploy/{command}', function (Request $request, string $command) {
     return response('<pre>'.e(Artisan::output()).'</pre>', 200);
 })->withoutMiddleware('web');
 
+Route::get('/_cron/health', [CronController::class, 'health'])
+    ->withoutMiddleware('web')->name('cron.health');
+
+Route::post('/_cron/pending-renders', [CronController::class, 'pendingRenders'])
+    ->withoutMiddleware('web')->name('cron.pending-renders');
+
+Route::post('/_cron/run', [CronController::class, 'run'])
+    ->withoutMiddleware('web')->name('cron.run');
+
 Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::class, 'publicationMedia'])
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');
 
@@ -70,6 +80,7 @@ Route::middleware('auth')->group(function () {
             Route::get('content/clear-preview', [ClearClientContentController::class, 'preview'])->name('content.clearPreview');
             Route::delete('content', [ClearClientContentController::class, 'destroy'])->name('content.clear');
         });
+        Route::post('media/presign', [ClientContentController::class, 'presignMedia'])->name('media.presign');
         Route::post('content', [ClientContentController::class, 'store'])->name('content.store');
         Route::patch('content/{contentItem}', [ClientContentController::class, 'update'])->name('content.update');
         Route::put('content/{contentItem}/schedule', [ClientContentController::class, 'schedule'])->name('content.schedule');

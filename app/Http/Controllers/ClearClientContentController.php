@@ -3,16 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Services\ClientContentFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ClearClientContentController extends Controller
 {
+    public function __construct(private ClientContentFiles $files) {}
+
     public function preview(Client $client): JsonResponse
     {
         return response()->json($this->snapshot($client)['summary'])->header('Cache-Control', 'private, no-store');
@@ -123,7 +125,7 @@ class ClearClientContentController extends Controller
             try {
                 if (str_starts_with($path, $client->contentStorageDirectory().'/')
                     && ! str_contains($path, '..') && ! str_contains($path, '\\')
-                    && Storage::disk('local')->delete($path)) {
+                    && $this->files->disk()->delete($path)) {
                     continue;
                 }
             } catch (Throwable $exception) {

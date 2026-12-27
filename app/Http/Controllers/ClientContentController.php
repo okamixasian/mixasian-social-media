@@ -11,12 +11,12 @@ use App\Services\ClientContentFiles;
 use App\Services\ScheduleClientContentPublication;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -27,6 +27,74 @@ class ClientContentController extends Controller
 {
     public function __construct(private ClientContentFiles $files) {}
 
+    public function presignMedia(Request $request, Client $client): JsonResponse
+    {
+        abort_unless($this->files->usesDirectUploads(), 404);
+        $this->validateAvailableClient($client);
+
+        $data = $request->validate([
+            'format' => ['required', 'in:feed,reels,story'],
+            'files' => ['required', 'array', 'list', 'min:1', 'max:12'],
+            'files.*.purpose' => ['required', 'in:media,cover,music'],
+            'files.*.name' => ['required', 'string', 'max:255'],
+            'files.*.mime' => ['required', 'string', 'max:100'],
+            'files.*.size' => ['required', 'integer', 'min:1', 'max:'.StoreClientContentRequest::MAX_VIDEO_BYTES],
+        ]);
+
+        $format = $data['format'];
+        $directory = $client->contentStorageDirectory().'/'.Str::uuid();
+        $total = 0;
+        $mediaCount = 0;
+        $coverCount = 0;
+        $musicCount = 0;
+        $targets = [];
+
+        foreach ($data['files'] as $index => $file) {
+            $purpose = $file['purpose'];
+            $mime = $file['mime'];
+            $size = (int) $file['size'];
+            $total += $size;
+
+            if ($purpose === 'media') {
+                $mediaCount++;
+                $allowed = StoreClientContentRequest::allowedMediaMimes($format);
+                $max = StoreClientContentRequest::maxBytesForMime($mime);
+                if (! in_array($mime, $allowed, true)) {
+                    throw ValidationException::withMessages(["files.$index.mime" => 'Choose a file in a supported format.']);
+                }
+                if ($size > $max) {
+                    throw ValidationException::withMessages(["files.$index.size" => 'A selected media file exceeds the allowed size limit.']);
+                }
+            } elseif ($purpose === 'cover') {
+                $coverCount++;
+                if ($format !== 'reels' || ! in_array($mime, StoreClientContentRequest::IMAGE_MIMES, true) || $size > StoreClientContentRequest::MAX_IMAGE_BYTES) {
+                    throw ValidationException::withMessages(["files.$index.mime" => 'Reels cover must be a JPEG, PNG, or WebP image up to 8 MB.']);
+                }
+            } else {
+                $musicCount++;
+                if ($format === 'feed' || ! in_array($mime, StoreClientContentRequest::AUDIO_MIMES, true) || $size > StoreClientContentRequest::MAX_AUDIO_BYTES) {
+                    throw ValidationException::withMessages(["files.$index.mime" => 'Music must be an MP3 or WAV file up to 8 MB.']);
+                }
+            }
+
+            $targets[] = [
+                'purpose' => $purpose,
+                'index' => $index,
+                ...$this->files->presignUpload($client, $directory, $file['name'], $mime, $size),
+            ];
+        }
+
+        $maxMedia = $format === 'feed' ? 10 : 1;
+        if ($mediaCount > $maxMedia || $coverCount > 1 || $musicCount > 1) {
+            throw ValidationException::withMessages(['files' => 'Too many files selected for this content type.']);
+        }
+        if ($total > StoreClientContentRequest::MAX_TOTAL_BYTES) {
+            throw ValidationException::withMessages(['files' => 'The total upload must be 48 MB or smaller.']);
+        }
+
+        return response()->json(['uploads' => $targets])->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(StoreClientContentRequest $request, Client $client, ScheduleClientContentPublication $publication): RedirectResponse
     {
         $context = ClientScheduleContext::from($request);
@@ -34,11 +102,12 @@ class ClientContentController extends Controller
         $data = $request->validated();
         $slot = isset($data['slot']) ? $this->parseSlot($data['slot']) : null;
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
+        $remotePaths = $this->collectRemotePaths($data);
 
         try {
-            $media = array_map(fn (UploadedFile $file) => $this->files->store($file, $directory), $data['media'] ?? []);
-            $cover = isset($data['cover']) ? $this->files->store($data['cover'], $directory) : null;
-            $music = isset($data['music']) ? $this->files->store($data['music'], $directory) : null;
+            $media = $this->resolveMedia($client, $data, $directory) ?? [];
+            $cover = $this->resolveCover($client, $data, $directory);
+            $music = $this->resolveMusic($client, $data, $directory);
 
             DB::transaction(function () use ($client, $request, $data, $media, $cover, $music, $slot, $publication): void {
                 $lockedClient = $this->lockClient($client);
@@ -61,7 +130,11 @@ class ClientContentController extends Controller
                 }
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->deleteDirectory($directory);
+            if ($remotePaths !== []) {
+                $this->files->delete($this->safeClientPaths($client, $remotePaths));
+            } else {
+                $this->files->deleteDirectory($directory);
+            }
 
             throw $exception;
         }
@@ -76,11 +149,12 @@ class ClientContentController extends Controller
     {
         $data = $request->validated();
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
+        $remotePaths = $this->collectRemotePaths($data);
 
         try {
-            $media = isset($data['media']) ? array_map(fn (UploadedFile $file) => $this->files->store($file, $directory), $data['media']) : null;
-            $cover = isset($data['cover']) ? $this->files->store($data['cover'], $directory) : null;
-            $music = isset($data['music']) ? $this->files->store($data['music'], $directory) : null;
+            $media = $this->resolveMedia($client, $data, $directory);
+            $cover = $this->resolveCover($client, $data, $directory);
+            $music = $this->resolveMusic($client, $data, $directory);
 
             $replaced = DB::transaction(function () use ($client, $request, $contentItem, $data, $media, $cover, $music): array {
                 $draft = $this->lockDraft($this->lockClient($client), $contentItem);
@@ -115,12 +189,16 @@ class ClientContentController extends Controller
                 return $replaced;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->deleteDirectory($directory);
+            if ($remotePaths !== []) {
+                $this->files->delete($this->safeClientPaths($client, $remotePaths));
+            } else {
+                $this->files->deleteDirectory($directory);
+            }
 
             throw $exception;
         }
 
-        Storage::disk('local')->delete(array_column($replaced, 'path'));
+        $this->files->delete(array_column($replaced, 'path'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft updated.']);
 
@@ -137,7 +215,7 @@ class ClientContentController extends Controller
             return $files;
         });
 
-        Storage::disk('local')->delete(array_column($files, 'path'));
+        $this->files->delete(array_column($files, 'path'));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft deleted.']);
 
         return $this->contentRedirect($client);
@@ -181,7 +259,7 @@ class ClientContentController extends Controller
         return $context?->redirect($client, $slot) ?? $this->agendaRedirect($client, $slot);
     }
 
-    public function media(Client $client, ClientContentItem $contentItem, string $asset): BinaryFileResponse
+    public function media(Client $client, ClientContentItem $contentItem, string $asset): BinaryFileResponse|RedirectResponse
     {
         return $this->mediaResponse(match ($asset) {
             'cover' => $contentItem->cover,
@@ -190,19 +268,28 @@ class ClientContentController extends Controller
         });
     }
 
-    public function publicationMedia(string $contentItem, string $asset): BinaryFileResponse
+    public function publicationMedia(string $contentItem, string $asset): BinaryFileResponse|RedirectResponse
     {
+        abort_if($this->files->isRemote(), 404);
+
         $item = ClientContentItem::query()->findOrFail($contentItem);
 
         return $this->mediaResponse($asset === 'cover' ? $item->cover : $item->mediaForPublication()[(int) $asset] ?? null);
     }
 
     /** @param array{path: string, name: string, mime: string}|null $file */
-    private function mediaResponse(?array $file): BinaryFileResponse
+    private function mediaResponse(?array $file): BinaryFileResponse|RedirectResponse
     {
         abort_if($file === null, 404);
 
-        $disk = Storage::disk('local');
+        if ($this->files->isRemote()) {
+            $url = $this->files->publicUrl($file['path']);
+            abort_if($url === null, 404);
+
+            return redirect()->away($url);
+        }
+
+        $disk = $this->files->disk();
         abort_unless($disk->exists($file['path']), 404);
 
         return response()->file($disk->path($file['path']), [
@@ -211,6 +298,129 @@ class ClientContentController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cross-Origin-Resource-Policy' => 'same-origin',
         ])->setPrivate();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{path: string, name: string, mime: string}>|null
+     */
+    private function resolveMedia(Client $client, array $data, string $directory): ?array
+    {
+        if (isset($data['remote_media']) && is_array($data['remote_media'])) {
+            $allowed = StoreClientContentRequest::allowedMediaMimes($data['format']);
+            $resolved = [];
+            $index = 0;
+
+            foreach ($data['remote_media'] as $entry) {
+                $meta = $this->normalizeRemoteMeta($entry);
+                $max = $data['format'] === 'feed'
+                    ? StoreClientContentRequest::MAX_IMAGE_BYTES
+                    : (str_starts_with($meta['mime'], 'image/') ? StoreClientContentRequest::MAX_IMAGE_BYTES : StoreClientContentRequest::MAX_VIDEO_BYTES);
+
+                $resolved[] = $this->files->verifyUploaded($client, $meta, $allowed, $max, "media.$index");
+                $index++;
+            }
+
+            return $resolved;
+        }
+
+        if (isset($data['media']) && is_array($data['media'])) {
+            $resolved = [];
+            foreach ($data['media'] as $file) {
+                if ($file instanceof UploadedFile) {
+                    $resolved[] = $this->files->store($file, $directory);
+                }
+            }
+
+            return $resolved;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{path: string, name: string, mime: string}|null
+     */
+    private function resolveCover(Client $client, array $data, string $directory): ?array
+    {
+        if (isset($data['remote_cover']) && is_array($data['remote_cover'])) {
+            return $this->files->verifyUploaded($client, $this->normalizeRemoteMeta($data['remote_cover']), StoreClientContentRequest::IMAGE_MIMES, StoreClientContentRequest::MAX_IMAGE_BYTES, 'cover');
+        }
+
+        return isset($data['cover']) && $data['cover'] instanceof UploadedFile ? $this->files->store($data['cover'], $directory) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{path: string, name: string, mime: string}|null
+     */
+    private function resolveMusic(Client $client, array $data, string $directory): ?array
+    {
+        if (isset($data['remote_music']) && is_array($data['remote_music'])) {
+            return $this->files->verifyUploaded($client, $this->normalizeRemoteMeta($data['remote_music']), StoreClientContentRequest::AUDIO_MIMES, StoreClientContentRequest::MAX_AUDIO_BYTES, 'music');
+        }
+
+        return isset($data['music']) && $data['music'] instanceof UploadedFile ? $this->files->store($data['music'], $directory) : null;
+    }
+
+    /** @return array{path: string, name: string, mime: string, size: int} */
+    private function normalizeRemoteMeta(mixed $entry): array
+    {
+        if (! is_array($entry)) {
+            throw ValidationException::withMessages(['media' => 'Invalid uploaded media metadata.']);
+        }
+
+        $path = $entry['path'] ?? null;
+        $name = $entry['name'] ?? null;
+        $mime = $entry['mime'] ?? null;
+        $size = $entry['size'] ?? null;
+
+        if (! is_string($path) || ! is_string($name) || ! is_string($mime) || (! is_int($size) && ! ctype_digit((string) $size))) {
+            throw ValidationException::withMessages(['media' => 'Invalid uploaded media metadata.']);
+        }
+
+        return [
+            'path' => $path,
+            'name' => $name,
+            'mime' => $mime,
+            'size' => (int) $size,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private function collectRemotePaths(array $data): array
+    {
+        $paths = [];
+        foreach (is_array($data['remote_media'] ?? null) ? $data['remote_media'] : [] as $entry) {
+            if (is_array($entry) && is_string($entry['path'] ?? null)) {
+                $paths[] = $entry['path'];
+            }
+        }
+        foreach (['remote_cover', 'remote_music'] as $key) {
+            if (is_array($data[$key] ?? null) && is_string($data[$key]['path'] ?? null)) {
+                $paths[] = $data[$key]['path'];
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @param  list<string>  $paths
+     * @return list<string>
+     */
+    private function safeClientPaths(Client $client, array $paths): array
+    {
+        $prefix = $client->contentStorageDirectory().'/';
+
+        return array_values(array_filter(
+            $paths,
+            fn (string $path): bool => str_starts_with($path, $prefix) && ! str_contains($path, '..') && ! str_contains($path, '\\'),
+        ));
     }
 
     /** @param array<string, mixed> $data

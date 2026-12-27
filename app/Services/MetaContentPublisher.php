@@ -7,7 +7,6 @@ use App\Models\ClientContentPublication;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 class MetaContentPublisher
@@ -15,11 +14,15 @@ class MetaContentPublisher
     public function __construct(
         private MetaGraph $graph,
         private MusicVideoRenderer $music,
+        private ClientContentFiles $files,
     ) {}
 
     public function mediaBaseUrl(): ?string
     {
-        $url = rtrim((string) (config('services.meta.media_base_url') ?: config('app.url')), '/');
+        $configured = $this->files->isRemote()
+            ? ($this->files->baseUrl() ?: config('services.meta.media_base_url'))
+            : (config('services.meta.media_base_url') ?: config('app.url'));
+        $url = rtrim((string) $configured, '/');
         $parts = parse_url($url);
         $host = strtolower($parts['host'] ?? '');
 
@@ -60,6 +63,14 @@ class MetaContentPublisher
         }
 
         return array_map(function (array $file) use ($target, $token): string {
+            if ($this->files->isRemote()) {
+                $url = $this->remoteFileUrl($file['path']);
+
+                return $this->id($this->send(
+                    'POST', $target->account_id.'/photos', $token, ['published' => 'false', 'url' => $url],
+                ));
+            }
+
             $stream = $this->openMedia($file['path']);
             try {
                 return $this->id($this->send(
@@ -187,11 +198,32 @@ class MetaContentPublisher
             throw new MetaPublicationException('Configure a public HTTPS media URL for Instagram publishing.');
         }
 
+        if ($this->files->isRemote()) {
+            $file = $asset === 'cover' ? $item->cover : ($item->mediaForPublication()[(int) $asset] ?? null);
+            if ($file === null) {
+                throw new MetaPublicationException('A scheduled media file is missing.');
+            }
+
+            return $this->remoteFileUrl($file['path'], $base);
+        }
+
         $path = URL::temporarySignedRoute('content.publication-media', now()->addMinutes(30), [
             'contentItem' => $item->id, 'asset' => $asset,
         ], absolute: false);
 
         return $base.$path;
+    }
+
+    private function remoteFileUrl(string $path, ?string $base = null): string
+    {
+        $base ??= $this->mediaBaseUrl();
+        if ($base === null) {
+            throw new MetaPublicationException('Configure a public HTTPS media URL for remote media publishing.');
+        }
+
+        $encodedPath = implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
+
+        return $base.'/'.$encodedPath;
     }
 
     private function facebookVideoEndpoint(ClientContentPublication $target, ClientContentItem $item): string
@@ -201,13 +233,32 @@ class MetaContentPublisher
 
     private function uploadFacebookVideo(string $videoId, string $path, string $token): void
     {
+        if ($this->files->isRemote()) {
+            try {
+                $response = Http::acceptJson()->connectTimeout(3)->timeout(45)->withoutRedirecting()
+                    ->withHeaders([
+                        'Authorization' => 'OAuth '.$token,
+                        'file_url' => $this->remoteFileUrl($path),
+                    ])
+                    ->post('https://rupload.facebook.com/video-upload/'.$videoId);
+            } catch (ConnectionException) {
+                throw new MetaPublicationException('Meta video upload is temporarily unavailable.', retryable: true);
+            }
+
+            if (! $response->successful() || $response->json('success') !== true) {
+                throw new MetaPublicationException('Facebook rejected the video upload. Check its format and public media URL.', retryable: $response->serverError());
+            }
+
+            return;
+        }
+
         $stream = $this->openMedia($path);
         try {
             $response = Http::acceptJson()->connectTimeout(3)->timeout(45)->withoutRedirecting()
                 ->withHeaders([
                     'Authorization' => 'OAuth '.$token,
                     'offset' => '0',
-                    'file_size' => (string) Storage::disk('local')->size($path),
+                    'file_size' => (string) $this->files->disk()->size($path),
                 ])
                 ->withBody(Utils::streamFor($stream), 'application/octet-stream')
                 ->post('https://rupload.facebook.com/video-upload/'.$videoId);
@@ -227,7 +278,7 @@ class MetaContentPublisher
     /** @return resource */
     private function openMedia(string $path)
     {
-        $stream = Storage::disk('local')->readStream($path);
+        $stream = $this->files->disk()->readStream($path);
         if (! is_resource($stream)) {
             throw new MetaPublicationException('A scheduled media file is missing.');
         }

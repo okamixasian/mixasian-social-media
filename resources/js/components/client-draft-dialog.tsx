@@ -22,8 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useInitials } from '@/hooks/use-initials';
+import { uploadDraftFilesDirectly } from '@/lib/direct-upload';
 import { cn } from '@/lib/utils';
 import { store, update } from '@/routes/clients/content';
+import { presign } from '@/routes/clients/media';
 import type {
     ClientDraft,
     ClientPlatform,
@@ -58,6 +60,7 @@ export function ClientDraftDialog({
     client,
     connection,
     accountPictures,
+    directMediaUpload = false,
     slot,
     draft,
     scheduleContext,
@@ -66,6 +69,7 @@ export function ClientDraftDialog({
     client: ClientSummary;
     connection: MetaSummary | null;
     accountPictures?: MetaProfilePictures | null;
+    directMediaUpload?: boolean;
     slot: string | null;
     draft?: ClientDraft;
     scheduleContext?: ClientScheduleContext;
@@ -111,7 +115,10 @@ export function ClientDraftDialog({
         url: string;
     } | null>(null);
     const [sizeError, setSizeError] = useState('');
+    const [directUploading, setDirectUploading] = useState(false);
+    const [directProgress, setDirectProgress] = useState<number | null>(null);
     const [confirmClose, setConfirmClose] = useState(false);
+    const isBusy = processing || directUploading;
     const [inactiveUploads, setInactiveUploads] = useState<
         Partial<Record<ContentFormat, DraftUploads>>
     >({});
@@ -231,7 +238,7 @@ export function ClientDraftDialog({
         setSizeError('');
     }
 
-    function saveDraft(withoutSlot = false) {
+    async function saveDraft(withoutSlot = false) {
         const total = data.media.reduce(
             (size, file) => size + file.size,
             (data.cover?.size ?? 0) + (data.music?.size ?? 0),
@@ -246,6 +253,77 @@ export function ClientDraftDialog({
             : store.form(client.id, {
                   query: scheduleReturnQuery(scheduleContext),
               });
+
+        const hasFiles =
+            data.media.length > 0 || data.cover !== null || data.music !== null;
+
+        if (directMediaUpload) {
+            let uploaded = {
+                remote_media: null as Awaited<
+                    ReturnType<typeof uploadDraftFilesDirectly>
+                >['remote_media'],
+                remote_cover: null as Awaited<
+                    ReturnType<typeof uploadDraftFilesDirectly>
+                >['remote_cover'],
+                remote_music: null as Awaited<
+                    ReturnType<typeof uploadDraftFilesDirectly>
+                >['remote_music'],
+            };
+
+            if (hasFiles) {
+                setDirectUploading(true);
+                setDirectProgress(0);
+                try {
+                    uploaded = await uploadDraftFilesDirectly({
+                        presignUrl: presign.url(client.id),
+                        format: data.format,
+                        media: data.media,
+                        cover: data.cover,
+                        music: data.music,
+                        onProgress: (percent) => setDirectProgress(percent),
+                    });
+                } catch (error) {
+                    setDirectUploading(false);
+                    setDirectProgress(null);
+                    setSizeError(
+                        error instanceof Error
+                            ? error.message
+                            : 'Media upload failed. Please try again.',
+                    );
+                    return;
+                }
+                setDirectUploading(false);
+                setDirectProgress(null);
+            }
+
+            form.transform((values) => ({
+                title: values.title,
+                format: values.format,
+                platforms: values.platforms,
+                caption: values.caption,
+                link_label: values.link_label,
+                slot: withoutSlot ? null : values.slot,
+                ...(withoutSlot
+                    ? { save_incomplete: savingUnfinishedCaption }
+                    : {}),
+                remove_cover: values.remove_cover,
+                remove_music: values.remove_music,
+                ...(uploaded.remote_media
+                    ? { remote_media: uploaded.remote_media }
+                    : {}),
+                ...(uploaded.remote_cover
+                    ? { remote_cover: uploaded.remote_cover }
+                    : {}),
+                ...(uploaded.remote_music
+                    ? { remote_music: uploaded.remote_music }
+                    : {}),
+            }));
+            form.post(route.action, {
+                preserveScroll: Boolean(scheduleContext),
+                onSuccess: onClose,
+            });
+            return;
+        }
 
         form.transform((values) =>
             withoutSlot
@@ -267,7 +345,7 @@ export function ClientDraftDialog({
         <Dialog
             open
             onOpenChange={(open) => {
-                if (open || processing) return;
+                if (open || isBusy) return;
 
                 if (form.isDirty || hasInactiveChanges) {
                     setConfirmClose(true);
@@ -293,7 +371,7 @@ export function ClientDraftDialog({
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        saveDraft();
+                        void saveDraft();
                     }}
                     className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-4"
                 >
@@ -322,7 +400,7 @@ export function ClientDraftDialog({
                                             <Label
                                                 key={key}
                                                 data-selected={checked}
-                                                data-disabled={processing}
+                                                data-disabled={isBusy}
                                                 className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 leading-tight hover:bg-hover-surface data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60 data-[selected=true]:border-primary/50 data-[selected=true]:bg-primary/10"
                                             >
                                                 <span
@@ -385,7 +463,7 @@ export function ClientDraftDialog({
                                                                   ),
                                                         )
                                                     }
-                                                    disabled={processing}
+                                                    disabled={isBusy}
                                                 />
                                             </Label>
                                         );
@@ -423,7 +501,7 @@ export function ClientDraftDialog({
                                             event.currentTarget.value,
                                         )
                                     }
-                                    disabled={processing}
+                                    disabled={isBusy}
                                 />
                                 <InputError message={errors.title} />
                             </div>
@@ -447,7 +525,7 @@ export function ClientDraftDialog({
                                             aria-pressed={
                                                 data.format === format
                                             }
-                                            disabled={processing}
+                                            disabled={isBusy}
                                             onClick={() => changeFormat(format)}
                                         >
                                             {formats[format].label}
@@ -472,7 +550,7 @@ export function ClientDraftDialog({
                                                 event.currentTarget.value,
                                             )
                                         }
-                                        disabled={processing}
+                                        disabled={isBusy}
                                     />
                                     <InputError message={errors.link_label} />
                                 </div>
@@ -492,7 +570,7 @@ export function ClientDraftDialog({
                                                 event.currentTarget.value,
                                             )
                                         }
-                                        disabled={processing}
+                                        disabled={isBusy}
                                     />
                                     <InputError message={errors.caption} />
                                 </div>
@@ -510,7 +588,7 @@ export function ClientDraftDialog({
                                 replaceInTile={data.format === 'reels'}
                                 maxFiles={settings.multiple ? 10 : 1}
                                 required={!keepMedia}
-                                disabled={processing}
+                                disabled={isBusy}
                                 files={data.media}
                                 previews={activeAssets}
                                 savedFiles={savedMedia}
@@ -531,7 +609,7 @@ export function ClientDraftDialog({
                                         label="Cover image (optional)"
                                         accept={formats.feed.accept}
                                         replaceInTile
-                                        disabled={processing}
+                                        disabled={isBusy}
                                         files={data.cover ? [data.cover] : []}
                                         previews={
                                             activeCover ? [activeCover] : []
@@ -557,7 +635,7 @@ export function ClientDraftDialog({
                                                 variant="link"
                                                 size="sm"
                                                 className="w-fit px-0"
-                                                disabled={processing}
+                                                disabled={isBusy}
                                                 onClick={() =>
                                                     setData(
                                                         'remove_cover',
@@ -580,7 +658,7 @@ export function ClientDraftDialog({
                                         type="file"
                                         accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav"
                                         aria-describedby="content-music-help"
-                                        disabled={processing}
+                                        disabled={isBusy}
                                         onChange={(event) => {
                                             const file =
                                                 event.currentTarget.files?.[0];
@@ -611,7 +689,7 @@ export function ClientDraftDialog({
                                                     type="button"
                                                     variant="outline"
                                                     size="sm"
-                                                    disabled={processing}
+                                                    disabled={isBusy}
                                                     onClick={() => {
                                                         setData((current) => ({
                                                             ...current,
@@ -643,7 +721,7 @@ export function ClientDraftDialog({
                                                 variant="link"
                                                 size="sm"
                                                 className="w-fit px-0"
-                                                disabled={processing}
+                                                disabled={isBusy}
                                                 onClick={() =>
                                                     setData(
                                                         'remove_music',
@@ -684,22 +762,24 @@ export function ClientDraftDialog({
                         </div>
                     </div>
                     <DialogFooter className="flex-row flex-wrap justify-end border-t pt-3">
-                        {processing && (
+                        {isBusy && (
                             <p
                                 role="status"
                                 className="mr-auto self-center text-xs text-muted-foreground"
                             >
                                 Uploading
-                                {progress
-                                    ? ' ' + progress.percentage + '%'
-                                    : '…'}
+                                {directUploading && directProgress !== null
+                                    ? ' ' + directProgress + '%'
+                                    : progress
+                                      ? ' ' + progress.percentage + '%'
+                                      : '…'}
                             </p>
                         )}
                         <DialogClose asChild>
                             <Button
                                 type="button"
                                 variant="outline"
-                                disabled={processing}
+                                disabled={isBusy}
                             >
                                 Cancel
                             </Button>
@@ -707,7 +787,7 @@ export function ClientDraftDialog({
                         <Button
                             type="submit"
                             disabled={
-                                processing ||
+                                isBusy ||
                                 (!keepMedia && data.media.length === 0) ||
                                 data.platforms.length === 0
                             }
@@ -748,7 +828,7 @@ export function ClientDraftDialog({
                                 type="button"
                                 onClick={() => {
                                     setConfirmClose(false);
-                                    saveDraft(true);
+                                    void saveDraft(true);
                                 }}
                             >
                                 Save as draft

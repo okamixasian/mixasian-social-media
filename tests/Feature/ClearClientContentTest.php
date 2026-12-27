@@ -7,8 +7,9 @@ use App\Models\Client;
 use App\Models\ClientContentItem;
 use App\Models\User;
 use App\Models\VideoUpload;
-use App\Services\MetaContentPublisher;
+use App\Services\ProcessClientContentPublication;
 use App\UserRole;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -97,7 +98,7 @@ class ClearClientContentTest extends TestCase
         $this->assertSame([$unrelated], Storage::disk('local')->allFiles($client->contentStorageDirectory()));
         $this->assertSame($days, $client->refresh()->weekly_schedule);
         $this->assertSame('120', $client->metaConnection->facebook_page_id);
-        (new PublishClientContent($pending->id, $item->id))->handle(app(MetaContentPublisher::class));
+        (new PublishClientContent($pending->id, $item->id))->handle(app(ProcessClientContentPublication::class));
         Http::assertNothingSent();
         $this->get(route('upload-activity'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('uploads.total', 1)->where('uploads.data.0.title', 'Video Laut')
@@ -154,13 +155,14 @@ class ClearClientContentTest extends TestCase
         $item->publications()->create(['platform' => 'instagram', 'status' => 'waiting', 'account_id' => '230', 'available_at' => now()]);
         $data = $this->confirmation();
 
-        Storage::shouldReceive('disk')->with('local')->andReturnSelf();
-        Storage::shouldReceive('delete')->once()->with($item->media[0]['path'])->andReturnUsing(function () use ($item) {
+        $disk = \Mockery::mock(Filesystem::class);
+        $disk->shouldReceive('delete')->once()->with($item->media[0]['path'])->andReturnUsing(function () use ($item) {
             $this->assertModelMissing($item);
 
             return false;
         });
-        Storage::shouldReceive('delete')->times(3)->andReturnTrue();
+        $disk->shouldReceive('delete')->times(3)->andReturnTrue();
+        Storage::shouldReceive('disk')->with('local')->andReturn($disk);
         $this->deleteJson(route('clients.content.clear', $this->client), $data)->assertOk()->assertJson(['deleted' => 1, 'cancelled' => 1, 'failedFiles' => 1]);
         $this->assertDatabaseCount('client_content_publications', 0);
     }

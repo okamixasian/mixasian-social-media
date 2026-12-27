@@ -91,7 +91,7 @@ jobs:
       - name: 3. Install Composer (Production)
         run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
-      # - name: 3. Install Composer (Production InfinityFree/DashboardFree)
+      # - name: 3. Install Composer (Production DashboardFree)
       #   run: composer install --no-dev --no-interaction --prefer-dist
 
       - name: 4. Setup pnpm 12.31.0
@@ -137,6 +137,7 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
+            **/scripts/**
             **/tests/**
             oversized_manifest.txt
             .env

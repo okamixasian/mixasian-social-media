@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveClientRequest;
 use App\Models\Client;
+use App\Services\ClientContentFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ClientController extends Controller
 {
+    public function __construct(private ClientContentFiles $files) {}
+
     public function index(Request $request): Response
     {
         $filters = $request->validate([
@@ -57,7 +59,7 @@ class ClientController extends Controller
     public function destroy(Client $client): RedirectResponse
     {
         $client->delete();
-        Storage::disk('local')->deleteDirectory($client->contentStorageDirectory());
+        $this->files->deleteDirectory($client->contentStorageDirectory());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Client removed.')]);
 

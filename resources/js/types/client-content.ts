@@ -190,6 +190,7 @@ export type ClientWorkspace = {
     testGenerator: TestGeneratorSettings | null;
     client: ClientSummary;
     canManage: boolean;
+    directMediaUpload?: boolean;
     tab: ClientTab;
     insights?: ClientInsights | null;
     connection: MetaSummary | null;

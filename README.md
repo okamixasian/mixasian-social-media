@@ -18,8 +18,8 @@ Dibangun menggunakan **Laravel 13**, **Inertia.js v3**, **React 19**, **TypeScri
 - [Membuat Akun Admin](#membuat-akun-admin)
 - [Konfigurasi Environment (`.env`)](#konfigurasi-environment-env)
 - [Format & Batas Upload Media](#format--batas-upload-media)
-- [Queue Worker & Scheduler](#queue-worker--scheduler)
-- [Integrasi Meta & Akses Media Publik](#integrasi-meta--akses-media-publik)
+- [Queue Worker, Scheduler & External Cron](#queue-worker-scheduler--external-cron)
+- [Integrasi Meta, Cloudflare R2 & Akses Media Publik](#integrasi-meta-cloudflare-r2--akses-media-publik)
 - [Perintah Artisan & Route Utama](#perintah-artisan--route-utama)
 - [Pengujian & Quality Check](#pengujian--quality-check)
 - [Deployment & Catatan Keamanan](#deployment--catatan-keamanan)
@@ -49,18 +49,20 @@ Dibangun menggunakan **Laravel 13**, **Inertia.js v3**, **React 19**, **TypeScri
 ### Draft, Media & Penjadwalan
 
 - Mendukung tiga format konten: **Feed** (1–10 gambar/carousel), **Reels** (video MP4 + cover & musik opsional), dan **Story** (gambar/video + `link_label` & musik opsional).
-- Penggabungan otomatis media (foto atau video) dengan file audio (`mp3`/`wav`) menjadi video MP4 siap publikasi menggunakan **FFmpeg** (`App\Services\MusicVideoRenderer`).
+- Penggabungan otomatis media (foto atau video) dengan file audio (`mp3`/`wav`) menjadi video MP4 siap publikasi menggunakan **FFmpeg** — dijalankan via [`App\Services\MusicVideoRenderer`](app/Services/MusicVideoRenderer.php) pada environment lokal/Docker yang memiliki FFmpeg + `proc_open`, atau secara otomatis di **GitHub Actions** (`scripts/cron-runner.mjs`) saat `MEDIA_DISK=r2` dan `proc_open` dinonaktifkan di hosting.
+- Mendukung penyimpanan media lokal (`MEDIA_DISK=local`) maupun **Cloudflare R2** (`MEDIA_DISK=r2`) dengan direct upload **Presigned PUT** dari browser (melewati batas `upload_max_filesize`/`post_max_size` PHP) dan akses URL HTTPS publik langsung untuk Meta Graph API serta preview UI.
 - Kalender jadwal global lintas klien (`/schedule`) dengan filter klien dan platform.
 - Riwayat aktivitas upload video per tanggal WITA (`/upload-activity`) dengan filter klien dan uploader.
 - Seluruh penjadwalan konten dan pencatatan harian menggunakan zona waktu **`Asia/Makassar` (WITA)** (`ClientContentItem::TIMEZONE`).
 
 ### Otomatisasi Publikasi & Sinkronisasi Insights
 
-- Publikasi terjadwal dijalankan secara asinkron melalui queue khusus **`content-publishing`** (`App\Jobs\PublishClientContent`).
+- Publikasi terjadwal dijalankan secara asinkron melalui queue khusus **`content-publishing`** (`App\Jobs\PublishClientContent`) pada environment dengan worker aktif, **atau** secara sinkron melalui endpoint HTTP `POST /_cron/run` untuk shared hosting tanpa daemon.
+- Kedua mode berbagi service yang sama: `App\Services\ProcessClientContentPublication`, `App\Services\ConfirmInstagramPublicationAction`, dan `App\Services\SyncDuePublicationInsights`.
 - Status publikasi per platform: `pending`, `processing`, `waiting`, `sending`, `published`, `review`, `failed`.
 - Status agregat item konten: `draft`, `scheduled`, `publishing`, `published`, `partially_published`, `needs_review`, `failed`.
-- Konfirmasi otomatis untuk publikasi Instagram yang hasilnya tidak pasti (`App\Jobs\ConfirmInstagramPublication`).
-- Penyegaran berkala data insight Instagram & Facebook (`content:sync-insights`).
+- Konfirmasi otomatis untuk publikasi Instagram yang hasilnya tidak pasti (`App\Jobs\ConfirmInstagramPublication` / `ConfirmInstagramPublicationAction`).
+- Penyegaran berkala data insight Instagram & Facebook (`content:sync-insights` / `SyncDuePublicationInsights`).
 
 ### Autentikasi & Keamanan Akun
 
@@ -75,14 +77,14 @@ Dibangun menggunakan **Laravel 13**, **Inertia.js v3**, **React 19**, **TypeScri
 
 ## Tech Stack
 
-| Lapisan              | Teknologi                                                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Backend**          | PHP `^8.3` (Docker memakai PHP 8.4), Laravel `^13.17`, Laravel Fortify `^1.37`, Laravel Wayfinder `^0.1.14`, Inertia Laravel `^3.0`                            |
-| **Frontend**         | React `^19.3`, Inertia React `^3.12`, TypeScript `^5.9`, Tailwind CSS `^4.3`, Radix UI, Lucide React, Sonner                                                   |
-| **Media Processing** | FFmpeg (render video + musik dan konversi foto + musik ke MP4 `720x1280`)                                                                                      |
-| **Database**         | MySQL (default `.env.example`), PostgreSQL 17 (Docker Compose), atau SQLite (`phpunit.xml` & test)                                                             |
-| **Integrasi**        | Meta Graph API (default `v27.0`), Facebook Login for Business, opsional AWS S3 / Cloudflare R2 (`aws/aws-sdk-php`)                                             |
-| **Build & Tooling**  | Vite Plus (`vp`), `@laravel/vite-plugin-wayfinder`, Laravel Pint `^1.27`, Larastan / PHPStan `^3.9` (level 7), PHPUnit `^12.5`, Node test runner (`node:test`) |
+| Lapisan              | Teknologi                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**          | PHP `^8.3` (Docker memakai PHP 8.4), Laravel `^13.17`, Laravel Fortify `^1.37`, Laravel Wayfinder `^0.1.14`, Inertia Laravel `^3.0`                                                          |
+| **Frontend**         | React `^19.3`, Inertia React `^3.12`, TypeScript `^5.9`, Tailwind CSS `^4.3`, Radix UI, Lucide React, Sonner                                                                                 |
+| **Media Processing** | FFmpeg (render video + musik dan konversi foto + musik ke MP4 `720x1280`)                                                                                                                    |
+| **Database**         | MySQL (default `.env.example`), PostgreSQL 17 (Docker Compose), atau SQLite (`phpunit.xml` & test)                                                                                           |
+| **Integrasi**        | Meta Graph API (default `v27.0`), Facebook Login for Business, Cloudflare R2 / AWS S3 (`aws/aws-sdk-php`, `league/flysystem-aws-s3-v3`), GitHub Actions + Puppeteer + FFmpeg (external cron) |
+| **Build & Tooling**  | Vite Plus (`vp`), `@laravel/vite-plugin-wayfinder`, Laravel Pint `^1.27`, Larastan / PHPStan `^3.9` (level 7), PHPUnit `^12.5`, Node test runner (`node:test`)                               |
 
 ---
 
@@ -93,28 +95,34 @@ app/
 ├── Actions/Fortify/            # CreateNewUser, ResetUserPassword
 ├── Console/Commands/           # users:make-admin
 ├── Http/
-│   ├── Controllers/            # Client, Content, Publication, Meta, Schedule, UploadActivity, User, Settings
+│   ├── Controllers/            # Client, Content, Publication, Cron, Meta, Schedule, UploadActivity, User, Settings
 │   ├── Middleware/             # HandleAppearance, HandleInertiaRequests
-│   └── Requests/               # Validasi form (termasuk batas media & jadwal mingguan)
-├── Jobs/                       # PublishClientContent, ConfirmInstagramPublication
+│   └── Requests/               # Validasi form (termasuk batas media, remote metadata & jadwal mingguan)
+├── Jobs/                       # PublishClientContent, ConfirmInstagramPublication (wrapper queue)
 ├── Models/                     # User, Client, ClientMetaConnection, ClientContentItem, ClientContentPublication, VideoUpload
 ├── Providers/                  # AppServiceProvider (Gates & defaults), FortifyServiceProvider
 ├── Services/                   # MetaGraph, MetaContentPublisher, MetaPublicationInsights, ClientInsights,
+│                               # ProcessClientContentPublication, ConfirmInstagramPublicationAction, SyncDuePublicationInsights,
 │                               # ClientMetaSession, ClientContentFiles, MusicVideoRenderer,
 │                               # ScheduleClientContentPublication, TestContentBatch
 └── UserRole.php                # Enum role: admin | team
 
-config/                         # Konfigurasi Laravel, Fortify, dan services.meta
+.github/workflows/
+├── deploy.yml                  # CI & auto deploy Laravel via FTP (workaround file > 980KB)
+└── cron-publish.yml            # External cron GitHub Actions (Puppeteer + FFmpeg on-demand)
+scripts/
+└── cron-runner.mjs             # Runner Puppeteer: challenge aes.js, render FFmpeg R2, panggil /_cron/run
+config/                         # Konfigurasi Laravel, filesystems (local/public/s3/r2), Fortify, dan services.meta
 database/migrations/            # Skema users, passkeys, clients, meta connections, content, publications, video_uploads
 docker/development/             # Dockerfile (PHP 8.4 + Node 24 + FFmpeg) & ngrok-media-policy.yml
 docs/                           # PRD, panduan instalasi awal, prototipe HTML, desain FigCraft
 resources/js/
 ├── components/                 # Komponen UI (Radix/shadcn), kalender, agenda, draft dialog, Meta & passkey UI
 ├── hooks/                      # Appearance, clipboard, flash toast, mobile, 2FA hooks
-├── lib/                        # Utilitas kalender, waktu WITA, weekly-schedule
+├── lib/                        # Utilitas kalender, direct-upload (R2 presigned PUT), waktu WITA, weekly-schedule
 └── pages/                      # dashboard, schedule, upload-activity, clients/*, users/*, auth/*, settings/*
 routes/
-├── web.php                     # Route utama, signed publication-media, dan /_deploy/{command}
+├── web.php                     # Route utama, signed publication-media (local), /_cron/*, dan /_deploy/{command}
 ├── settings.php                # Route profil, keamanan, appearance, dan .well-known/passkey-endpoints
 └── console.php                 # Command & schedule publikasi/konfirmasi/insights
 tests/
@@ -229,26 +237,34 @@ Argumen email boleh dikosongkan hanya jika terdapat tepat satu akun di database.
 
 ## Konfigurasi Environment (`.env`)
 
-| Variabel                      | Default (`.env.example`)  | Keterangan                                                                              |
-| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------- |
-| `APP_NAME`                    | `"Mixasian Social Media"` | Nama aplikasi                                                                           |
-| `APP_ENV`                     | `local`                   | Environment (`local`, `production`, dll.)                                               |
-| `APP_URL`                     | `http://localhost:8000`   | URL dasar aplikasi (juga dipakai untuk Passkeys `relying_party_id` & `allowed_origins`) |
-| `DEV_UNRESTRICTED_WORKSPACE`  | `false`                   | Jika `true` dan `APP_ENV=local`, semua user login mendapat izin `manage-workspace`      |
-| `DB_CONNECTION`               | `mysql`                   | Driver database (`mysql`, `pgsql`, `sqlite`)                                            |
-| `QUEUE_CONNECTION`            | `database`                | Driver queue untuk job publikasi                                                        |
-| `FILESYSTEM_DISK`             | `local`                   | Penyimpanan file media & hasil render musik                                             |
-| `CACHE_STORE`                 | `database`                | Penyimpanan cache & lock unik job                                                       |
-| `SESSION_DRIVER`              | `database`                | Penyimpanan session                                                                     |
-| `META_APP_ID`                 | _(kosong)_                | App ID dari Meta for Developers                                                         |
-| `META_APP_SECRET`             | _(kosong)_                | App Secret dari Meta for Developers                                                     |
-| `META_CONFIG_ID`              | _(kosong)_                | Configuration ID Facebook Login for Business                                            |
-| `META_REDIRECT_URI`           | _(kosong)_                | Redirect URI HTTPS yang mengarah ke `/meta/callback`                                    |
-| `META_GRAPH_VERSION`          | `v27.0`                   | Versi Meta Graph API                                                                    |
-| `META_MEDIA_BASE_URL`         | _(kosong)_                | Base URL HTTPS publik untuk menyajikan signed URL media ke server Meta                  |
-| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY`                 | Secret opsional untuk WebAuthn user handle                                              |
-| `DEPLOY_TOKEN`                | _(kosong)_                | Token rahasia untuk mengakses endpoint `/_deploy/{command}`                             |
-| `AWS_*`                       | _(kosong)_                | Konfigurasi opsional penyimpanan S3 / Cloudflare R2                                     |
+| Variabel                      | Default (`.env.example`)  | Keterangan                                                                                 |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `APP_NAME`                    | `"Mixasian Social Media"` | Nama aplikasi                                                                              |
+| `APP_ENV`                     | `local`                   | Environment (`local`, `production`, dll.)                                                  |
+| `APP_URL`                     | `http://localhost:8000`   | URL dasar aplikasi (juga dipakai untuk Passkeys `relying_party_id` & `allowed_origins`)    |
+| `DEV_UNRESTRICTED_WORKSPACE`  | `false`                   | Jika `true` dan `APP_ENV=local`, semua user login mendapat izin `manage-workspace`         |
+| `DB_CONNECTION`               | `mysql`                   | Driver database (`mysql`, `pgsql`, `sqlite`)                                               |
+| `QUEUE_CONNECTION`            | `database`                | Driver queue untuk job publikasi                                                           |
+| `FILESYSTEM_DISK`             | `local`                   | Disk filesystem default Laravel                                                            |
+| `MEDIA_DISK`                  | `local`                   | Disk khusus media konten (`local` untuk lokal/test, `r2` untuk Cloudflare R2 produksi)     |
+| `CACHE_STORE`                 | `database`                | Penyimpanan cache, mutex cron (`cron.run`), & lock unik job                                |
+| `SESSION_DRIVER`              | `database`                | Penyimpanan session                                                                        |
+| `META_APP_ID`                 | _(kosong)_                | App ID dari Meta for Developers                                                            |
+| `META_APP_SECRET`             | _(kosong)_                | App Secret dari Meta for Developers                                                        |
+| `META_CONFIG_ID`              | _(kosong)_                | Configuration ID Facebook Login for Business                                               |
+| `META_REDIRECT_URI`           | _(kosong)_                | Redirect URI HTTPS yang mengarah ke `/meta/callback`                                       |
+| `META_GRAPH_VERSION`          | `v27.0`                   | Versi Meta Graph API                                                                       |
+| `META_MEDIA_BASE_URL`         | _(kosong)_                | Base URL HTTPS publik untuk media Meta (lokal tunnel atau samakan dengan `R2_PUBLIC_URL`)  |
+| `R2_ACCESS_KEY_ID`            | _(kosong)_                | Access Key ID API Token Cloudflare R2                                                      |
+| `R2_SECRET_ACCESS_KEY`        | _(kosong)_                | Secret Access Key API Token Cloudflare R2                                                  |
+| `R2_REGION`                   | `auto`                    | Region S3 client untuk Cloudflare R2                                                       |
+| `R2_BUCKET`                   | _(kosong)_                | Nama bucket Cloudflare R2                                                                  |
+| `R2_ENDPOINT`                 | _(kosong)_                | Endpoint S3 R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)                           |
+| `R2_PUBLIC_URL`               | _(kosong)_                | URL HTTPS publik bucket R2 (Custom Domain atau `https://pub-*.r2.dev`)                     |
+| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY`                 | Secret opsional untuk WebAuthn user handle                                                 |
+| `DEPLOY_TOKEN`                | _(kosong)_                | Token rahasia untuk mengakses endpoint `/_deploy/{command}`                                |
+| `CRON_TOKEN`                  | _(kosong)_                | Token rahasia header `X-Cron-Token` untuk endpoint `/_cron/run` & `/_cron/pending-renders` |
+| `AWS_*`                       | _(kosong)_                | Konfigurasi opsional penyimpanan AWS S3                                                    |
 
 ---
 
@@ -268,9 +284,11 @@ Berdasarkan `App\Http\Requests\StoreClientContentRequest`:
 
 ---
 
-## Queue Worker & Scheduler
+## Queue Worker, Scheduler & External Cron
 
-Publikasi otomatis dan sinkronisasi insights membutuhkan **queue worker** dan **scheduler** aktif:
+### Mode Lokal / VPS (Dengan Worker & Scheduler)
+
+Publikasi otomatis dan sinkronisasi insights dapat dijalankan dengan **queue worker** dan **scheduler**:
 
 ```bash
 # Worker publikasi (wajib menggunakan queue content-publishing)
@@ -291,14 +309,42 @@ Daftar jadwal yang teregistrasi di `routes/console.php`:
 | `content:confirm-instagram` | Setiap 2 menit  | Memverifikasi publikasi Instagram berstatus `review` yang hasilnya belum pasti                                                                                                                           |
 | `content:sync-insights`     | Setiap 15 menit | Memperbarui snapshot insight maks. 5 publikasi/run (Story IG 24 jam diperbarui per jam; postingan lain hingga 90 hari diperbarui tiap 6 jam; retry tiap 30 menit jika `reconnect`/`error`/`unavailable`) |
 
+### Mode Shared Hosting Tanpa Cron/Daemon (`cron-job.org` → GitHub Actions + Puppeteer)
+
+Untuk hosting seperti `dashboard.free-hosting.org` (tanpa cron/queue daemon, `proc_open` nonaktif, dan tantangan JS anti-bot `aes.js`), aplikasi menyediakan alur external cron otomatis:
+
+1. **Endpoint HTTP cron** (`App\Http\Controllers\CronController`, `withoutMiddleware('web')`):
+    - `GET /_cron/health` — ringan, dipakai Puppeteer melewati tantangan browser (`__test` cookie).
+    - `POST /_cron/pending-renders` — mengembalikan maks. 3 item `scheduled`/`publishing` bermusik yang hasil rendernya belum ada di R2 beserta URL R2 & **presigned `PUT` URL** (10 menit). Tidak memerlukan kredensial R2 di GitHub Secrets.
+    - `POST /_cron/run` — dilindungi header **`X-Cron-Token`** (`hash_equals`) + mutex `Cache::lock('cron.run', 55)` + time budget 25 detik (maks. 2 publish, 2 confirm IG, 1 sync insight per run). Item bermusik yang belum dirender saat `MEDIA_DISK=r2` dan `proc_open` nonaktif otomatis ditunda (`needs_render`) agar tidak gagal prematur.
+2. **GitHub Actions** ([`.github/workflows/cron-publish.yml`](.github/workflows/cron-publish.yml) + [`scripts/cron-runner.mjs`](scripts/cron-runner.mjs)):
+    - Trigger `workflow_dispatch` menggunakan **Puppeteer (`26.3.0`)** dengan cache Chrome `~/.cache/puppeteer`.
+    - Otomatis memasang `ffmpeg` dan merender video bermusik ke R2 **hanya bila** `/_cron/pending-renders` mengembalikan antrean render.
+    - Melakukan loop otomatis saat `has_more: true` (maks. 4 iterasi) dan menunggu sekali bila `retry_after_seconds > 0` agar container Instagram dapat selesai dalam satu run.
+    - **GitHub Secrets yang dibutuhkan:** `CRON_APP_URL` dan `CRON_TOKEN`.
+3. **Trigger terjadwal (`cron-job.org`):**
+    - `POST https://api.github.com/repos/<OWNER>/<REPO>/actions/workflows/cron-publish.yml/dispatches`
+    - Header: `Accept: application/vnd.github+json`, `Authorization: Bearer <FINE_GRAINED_PAT_ACTIONS_WRITE>`, `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`
+    - Body: `{"ref":"main"}`
+    - _(Perhatikan kuota 2.000 menit/bulan pada repo private GitHub Actions; hindari interval 1 menit — gunakan mis. tiap 15–20 menit atau jam aktif agency.)_
+
 ---
 
-## Integrasi Meta & Akses Media Publik
+## Integrasi Meta, Cloudflare R2 & Akses Media Publik
 
-Saat memublikasikan media ke Instagram/Facebook, server Meta perlu mengunduh file media melalui URL HTTPS publik:
+### Mode Produksi (`MEDIA_DISK=r2`)
 
-- Endpoint publik media: `GET /publication-media/{contentItem}/{asset}` (dengan `asset` berupa `cover` atau indeks angka `0`–`9`), dilindungi middleware `signed:relative`.
-- Atur `META_MEDIA_BASE_URL` di `.env` ke domain HTTPS publik aplikasi (atau URL tunnel saat development).
+- Browser mengunggah media, cover, dan musik **langsung ke Cloudflare R2** melalui presigned `PUT` URL (`POST /clients/{client}/media/presign`, helper [`resources/js/lib/direct-upload.ts`](resources/js/lib/direct-upload.ts)), lalu mengirim metadata JSON yang diverifikasi server (`exists`, prefix `client-content/{client_id}/`, ukuran, MIME, dan ekstensi).
+- Preview UI (`media`, `coverUrl`, `music`) mengarah langsung ke `R2_PUBLIC_URL`.
+- **Instagram** menerima URL HTTPS publik R2 langsung (tanpa melewati `/publication-media/...`).
+- **Facebook** menggunakan parameter `url` untuk `/photos` dan header `file_url` untuk video/Reels/Story (`rupload.facebook.com`) sehingga PHP tidak perlu streaming file besar.
+- Route `content.publication-media` dinonaktifkan (`404`) saat disk remote aktif, dan `clients.content.media` melakukan redirect ke URL publik R2.
+- **CORS R2** wajib mengizinkan `GET`, `HEAD`, `PUT` dari domain aplikasi (dan `http://localhost:8000` bila diuji lokal) dengan header `Content-Type` dan `ExposeHeaders: ["ETag"]`.
+
+### Mode Lokal (`MEDIA_DISK=local`)
+
+- Endpoint publik sementara: `GET /publication-media/{contentItem}/{asset}` (dengan `asset` berupa `cover` atau indeks angka `0`–`9`), dilindungi middleware `signed:relative`.
+- Atur `META_MEDIA_BASE_URL` di `.env` ke URL tunnel HTTPS publik saat development.
 - Untuk development lokal dengan **ngrok**, gunakan kebijakan trafik [`docker/development/ngrok-media-policy.yml`](docker/development/ngrok-media-policy.yml) agar hanya request `GET`/`HEAD` ke path `/publication-media/...` dengan content-type gambar/video valid yang diteruskan.
 
 ---
@@ -307,19 +353,23 @@ Saat memublikasikan media ke Instagram/Facebook, server Meta perlu mengunduh fil
 
 ### Route Aplikasi
 
-| Method & Path                                                                    | Akses              | Deskripsi                                                        |
-| -------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------- |
-| `GET /dashboard`                                                                 | Auth               | Dashboard utama                                                  |
-| `GET /schedule`                                                                  | Auth               | Kalender jadwal global lintas klien                              |
-| `GET /upload-activity`                                                           | Auth               | Log aktivitas upload video harian (WITA)                         |
-| `GET /clients`                                                                   | Auth               | Daftar klien                                                     |
-| `GET /clients/{client}`                                                          | `view-client`      | Workspace klien (`?tab=publish\|content\|detail\|meta\|insight`) |
-| `GET /clients/{client}/meta`, `POST .../connect`, `POST .../check`, `DELETE ...` | `manage-workspace` | Pengelolaan koneksi Meta per klien                               |
-| `GET /clients/meta/add`                                                          | `manage-workspace` | Alur tambah klien baru langsung dari Meta OAuth                  |
-| `GET /users`, `POST /users`, `PUT /users/{user}/clients`                         | `manage-workspace` | Manajemen akun tim & penugasan klien                             |
-| `GET /publication-media/{contentItem}/{asset}`                                   | Signed URL         | Akses publik sementara file media untuk Meta Graph API           |
-| `GET /settings/profile`, `/settings/security`, `/settings/appearance`            | Auth               | Pengaturan profil, password, 2FA, passkey, dan tema              |
-| `GET /_deploy/{command}?token=...`                                               | `DEPLOY_TOKEN`     | Endpoint deployment whitelist (`migrate`, `clear`, `optimize`)   |
+| Method & Path                                                                    | Akses              | Deskripsi                                                                     |
+| -------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------- |
+| `GET /dashboard`                                                                 | Auth               | Dashboard utama                                                               |
+| `GET /schedule`                                                                  | Auth               | Kalender jadwal global lintas klien                                           |
+| `GET /upload-activity`                                                           | Auth               | Log aktivitas upload video harian (WITA)                                      |
+| `GET /clients`                                                                   | Auth               | Daftar klien                                                                  |
+| `GET /clients/{client}`                                                          | `view-client`      | Workspace klien (`?tab=publish\|content\|detail\|meta\|insight`)              |
+| `GET /clients/{client}/meta`, `POST .../connect`, `POST .../check`, `DELETE ...` | `manage-workspace` | Pengelolaan koneksi Meta per klien                                            |
+| `GET /clients/meta/add`                                                          | `manage-workspace` | Alur tambah klien baru langsung dari Meta OAuth                               |
+| `GET /users`, `POST /users`, `PUT /users/{user}/clients`                         | `manage-workspace` | Manajemen akun tim & penugasan klien                                          |
+| `POST /clients/{client}/media/presign`                                           | `view-client`      | Generate presigned `PUT` URL direct upload ke Cloudflare R2 (`MEDIA_DISK=r2`) |
+| `GET /publication-media/{contentItem}/{asset}`                                   | Signed URL         | Akses publik sementara file media untuk Meta (`MEDIA_DISK=local` saja)        |
+| `GET /settings/profile`, `/settings/security`, `/settings/appearance`            | Auth               | Pengaturan profil, password, 2FA, passkey, dan tema                           |
+| `GET /_cron/health`                                                              | Publik (ringan)    | Health check untuk melewati tantangan JS hosting pada Puppeteer               |
+| `POST /_cron/pending-renders`                                                    | `X-Cron-Token`     | Daftar item bermusik belum terender di R2 beserta presigned `PUT` URL         |
+| `POST /_cron/run`                                                                | `X-Cron-Token`     | Eksekusi sinkron publish, confirm IG, dan sync insights (time budget 25 dtk)  |
+| `GET /_deploy/{command}?token=...`                                               | `DEPLOY_TOKEN`     | Endpoint deployment whitelist (`migrate`, `clear`, `optimize`)                |
 
 ### Perintah Artisan Custom
 
@@ -369,7 +419,10 @@ php artisan test --compact
 - **Endpoint `/_deploy/{command}`** mendukung perintah whitelist `migrate`, `clear` (`optimize:clear`), dan `optimize`. Endpoint selalu menolak request dengan `403` jika `DEPLOY_TOKEN` kosong atau tidak cocok menggunakan `hash_equals`.
 - **HTTPS wajib** di produksi karena dibutuhkan oleh Meta OAuth redirect URI dan WebAuthn Passkeys.
 - **Registrasi publik** saat ini aktif di `config/fortify.php`. Nonaktifkan `Features::registration()` bila deployment produksi tidak mengizinkan pendaftaran bebas.
-- **Queue worker & cron** harus selalu berjalan di server produksi (misalnya via Supervisor untuk `queue:work --queue=content-publishing --timeout=80` dan cron `* * * * * php artisan schedule:run`).
+- **Endpoint `/_cron/run` & `/_cron/pending-renders`** selalu menolak request dengan `403` jika `CRON_TOKEN` kosong atau header `X-Cron-Token` tidak cocok menggunakan `hash_equals` (token tidak diterima melalui query string).
+- **Isolasi test (`phpunit.xml`)** mengunci `FILESYSTEM_DISK=local` dan `MEDIA_DISK=local` sehingga test suite tetap aman dan tidak pernah menyentuh bucket R2 produksi walaupun `.env` menggunakan `MEDIA_DISK=r2`.
+- **Auto deploy FTP (`.github/workflows/deploy.yml`)** mengecualikan `scripts/**`, `.github/**`, `tests/**`, dan `storage/**`, serta menangani batas ukuran file `> 980KB` di hosting gratis secara otomatis.
+- **Queue worker & cron** harus selalu berjalan di produksi — baik via Supervisor/cron sistem di VPS, maupun via alur `cron-job.org` → GitHub Actions (`cron-publish.yml`) di shared hosting.
 - **Kompatibilitas MySQL**: nama indeks unik pada migrasi `client_content_publications` sudah disesuaikan agar tetap di bawah batas 64 karakter identifier MySQL.
 - **Generator test content** (`/clients/{client}/test-content`) hanya diizinkan saat `APP_ENV=local` dan user memiliki izin `manage-workspace`.
 
