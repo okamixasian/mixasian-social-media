@@ -21,8 +21,14 @@ class MusicVideoRenderer
             return;
         }
 
+        if ($item->music_rendered_at !== null) {
+            return;
+        }
+
         $disk = $this->files->disk();
         if ($disk->exists($video['path'])) {
+            $item->forceFill(['music_rendered_at' => now()])->save();
+
             return;
         }
 
@@ -39,6 +45,7 @@ class MusicVideoRenderer
 
         if ($this->files->isRemote()) {
             $this->renderRemote($disk, $media, $music, $video['path'], $photo);
+            $item->forceFill(['music_rendered_at' => now()])->save();
 
             return;
         }
@@ -53,6 +60,7 @@ class MusicVideoRenderer
             }
 
             $this->persistRenderedVideo($disk, $temp, $video['path']);
+            $item->forceFill(['music_rendered_at' => now()])->save();
         } catch (ProcessTimedOutException) {
             throw new MetaPublicationException('Adding the music took too long. Try a smaller media file.');
         } finally {

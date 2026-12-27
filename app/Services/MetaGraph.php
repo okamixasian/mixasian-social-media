@@ -192,7 +192,8 @@ class MetaGraph
         }
 
         $pictures = [];
-        $missing = [];
+        $candidates = [];
+        $cacheKeys = [];
 
         foreach ($connections as $connection) {
             if ($connection->requiresReconnect() || ! ctype_digit($connection->facebook_page_id)) {
@@ -201,9 +202,20 @@ class MetaGraph
 
             $clientId = $connection->client_id;
             $key = $this->profilePicturesCacheKey($connection);
+            $candidates[$clientId] = [$connection, $key];
+            $cacheKeys[$clientId] = $key;
+        }
 
-            /** @var ProfilePictures|null $cached */
-            $cached = Cache::get($key);
+        if ($candidates === []) {
+            return [];
+        }
+
+        /** @var array<string, ProfilePictures|null> $cachedMap */
+        $cachedMap = Cache::many(array_values($cacheKeys));
+        $missing = [];
+
+        foreach ($candidates as $clientId => [$connection, $key]) {
+            $cached = $cachedMap[$key] ?? null;
             if ($cached === null) {
                 $missing[$clientId] = [$connection, $key];
             } else {
@@ -227,10 +239,24 @@ class MetaGraph
             }
         }, concurrency: 4);
 
+        $emptyToCache = [];
+        $foundToCache = [];
+
         foreach ($missing as $clientId => [$connection, $key]) {
             $pair = $this->parseProfilePictures($responses[$clientId] ?? null, $connection->instagram_account_id);
-            Cache::put($key, $pair, $pair === self::EMPTY_PROFILE_PICTURES ? 60 : 600);
+            if ($pair === self::EMPTY_PROFILE_PICTURES) {
+                $emptyToCache[$key] = $pair;
+            } else {
+                $foundToCache[$key] = $pair;
+            }
             $pictures[$clientId] = $pair;
+        }
+
+        if ($emptyToCache !== []) {
+            Cache::putMany($emptyToCache, 60);
+        }
+        if ($foundToCache !== []) {
+            Cache::putMany($foundToCache, 600);
         }
 
         return $pictures;

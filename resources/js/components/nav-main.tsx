@@ -47,6 +47,7 @@ export function NavMain({ items }: { items: Item[] }) {
                                         className={className}
                                     >
                                         <Link
+                                            prefetch
                                             href={href}
                                             aria-current={
                                                 isCurrentUrl(href)

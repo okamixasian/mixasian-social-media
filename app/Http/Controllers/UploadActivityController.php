@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Client;
 use App\Models\ClientContentItem;
 use App\Models\User;
 use App\Models\VideoUpload;
+use App\Services\VisibleClients;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ use Inertia\Response;
 
 class UploadActivityController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, VisibleClients $visibleClients): Response
     {
         $filters = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d'],
@@ -30,8 +30,7 @@ class UploadActivityController extends Controller
         $clientId = isset($filters['client']) ? (int) $filters['client'] : null;
         $uploaderId = isset($filters['uploader']) ? (int) $filters['uploader'] : null;
 
-        $clients = Client::query()->visibleTo($request->user())
-            ->orderBy('name')->orderBy('id')->get(['id', 'name'])->keyBy('id');
+        $clients = $visibleClients->for($request, $request->user())->keyBy('id');
         abort_if($clientId !== null && ! $clients->has($clientId), 404);
 
         $uploads = VideoUpload::query()->whereIntegerInRaw('client_id', $clients->modelKeys());

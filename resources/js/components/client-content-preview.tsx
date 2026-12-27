@@ -112,6 +112,7 @@ export function ClientContentMedia({
                         src={imageUrl}
                         alt={thumbnail ? '' : (file?.name ?? 'Reels cover')}
                         loading={thumbnail ? 'lazy' : undefined}
+                        decoding="async"
                         className={mediaClassName}
                     />
                 ) : (

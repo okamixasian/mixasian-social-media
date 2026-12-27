@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property list<array{path: string, name: string, mime: string}> $media
  * @property array{path: string, name: string, mime: string}|null $cover
  * @property array{path: string, name: string, mime: string}|null $music
+ * @property CarbonImmutable|null $music_rendered_at
  * @property CarbonImmutable|null $proposed_at
  */
 #[Fillable(['user_id', 'title', 'format', 'platforms', 'caption', 'link_label', 'media', 'cover', 'music', 'proposed_at'])]
@@ -93,6 +94,7 @@ class ClientContentItem extends Model
             'media' => 'array',
             'cover' => 'array',
             'music' => 'array',
+            'music_rendered_at' => 'datetime',
             'proposed_at' => 'datetime',
         ];
     }

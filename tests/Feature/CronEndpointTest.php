@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\User;
 use App\Services\ClientContentFiles;
 use App\Services\MusicVideoRenderer;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -307,6 +310,91 @@ class CronEndpointTest extends TestCase
             ->assertJsonPath('renders.0.photo', true)
             ->assertJsonPath('renders.0.music_mime', 'audio/wav')
             ->assertJsonPath('renders.0.upload_url', 'https://signed.r2.test/put-target');
+
+        $this->assertNotNull($doneItem->refresh()->music_rendered_at);
+        $this->assertNull($pendingItem->refresh()->music_rendered_at);
+    }
+
+    public function test_rendered_items_skip_remote_exists_checks_and_reset_when_media_or_music_changes(): void
+    {
+        config([
+            'filesystems.media_disk' => 'r2',
+            'filesystems.disks.r2' => [
+                'driver' => 's3',
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+                'region' => 'auto',
+                'bucket' => 'mixasian-test',
+                'url' => 'https://media.mixasian.test',
+                'endpoint' => 'https://account.r2.cloudflarestorage.com',
+                'use_path_style_endpoint' => true,
+            ],
+        ]);
+
+        $client = Client::factory()->create(['is_active' => true]);
+        $item = $client->contentItems()->create([
+            'title' => 'Rendered music',
+            'format' => 'story',
+            'platforms' => ['instagram'],
+            'media' => [['path' => "client-content/{$client->id}/a/photo.jpg", 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
+            'music' => ['path' => "client-content/{$client->id}/a/theme.wav", 'name' => 'theme.wav', 'mime' => 'audio/wav'],
+            'proposed_at' => now()->subMinute(),
+        ]);
+        $item->forceFill(['status' => 'scheduled', 'music_rendered_at' => now()])->save();
+        $publication = $item->publications()->create([
+            'platform' => 'instagram',
+            'account_id' => '230',
+            'status' => 'pending',
+            'available_at' => now()->subMinute(),
+        ]);
+
+        $disk = Mockery::mock(Filesystem::class);
+        $disk->shouldNotReceive('exists');
+
+        $files = Mockery::mock(ClientContentFiles::class)->makePartial();
+        $files->shouldReceive('disk')->andReturn($disk);
+        $this->app->instance(ClientContentFiles::class, $files);
+
+        $this->post(route('cron.pending-renders'), [], ['X-Cron-Token' => 'secret-cron-token'])
+            ->assertOk()
+            ->assertExactJson(['status' => 'ok', 'renders' => []]);
+
+        $renderer = Mockery::mock(MusicVideoRenderer::class)->makePartial();
+        $renderer->shouldReceive('canRunProcesses')->once()->andReturnFalse();
+        $this->app->instance(MusicVideoRenderer::class, $renderer);
+
+        $this->post(route('cron.run'), [], ['X-Cron-Token' => 'secret-cron-token'])
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('publish.needs_render', 0);
+
+        $this->assertNotSame('pending', $publication->refresh()->status);
+
+        $this->app->forgetInstance(ClientContentFiles::class);
+        $this->app->forgetInstance(MusicVideoRenderer::class);
+        config(['filesystems.media_disk' => 'local']);
+        $user = User::factory()->create();
+        $user->assignedClients()->attach($client);
+
+        $draft = $client->contentItems()->create([
+            'title' => 'Draft music',
+            'format' => 'story',
+            'platforms' => ['instagram'],
+            'media' => [['path' => "client-content/{$client->id}/b/photo.jpg", 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
+            'music' => ['path' => "client-content/{$client->id}/b/theme.wav", 'name' => 'theme.wav', 'mime' => 'audio/wav'],
+        ]);
+        $draft->forceFill(['music_rendered_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->patch(route('clients.content.update', [$client, $draft]), [
+                'title' => 'Draft music updated',
+                'format' => 'story',
+                'platforms' => ['instagram'],
+                'media' => [UploadedFile::fake()->image('replacement.jpg', 720, 1280)],
+            ])
+            ->assertRedirect();
+
+        $this->assertNull($draft->refresh()->music_rendered_at);
     }
 
     public function test_run_endpoint_defers_unrendered_music_item_when_proc_open_is_unavailable(): void

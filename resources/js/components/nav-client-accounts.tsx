@@ -123,6 +123,7 @@ export function NavClientAccounts() {
                                                     className="h-10 min-[821px]:h-8"
                                                 >
                                                     <Link
+                                                        prefetch
                                                         href={clientScheduleHref(
                                                             client.id,
                                                             schedules[
@@ -150,6 +151,7 @@ export function NavClientAccounts() {
                                                     className="h-10 min-[821px]:h-8"
                                                 >
                                                     <Link
+                                                        prefetch
                                                         href={show(client.id, {
                                                             query: {
                                                                 tab: 'detail',

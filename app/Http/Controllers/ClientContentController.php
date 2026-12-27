@@ -185,12 +185,16 @@ class ClientContentController extends Controller
                     $replaced[] = $draft->cover;
                 }
 
-                $draft->update([
+                $draft->fill([
                     ...$this->contentFields($data),
                     'media' => $media ?? $draft->media,
                     'cover' => $replaceCover ? $cover : $draft->cover,
                     'music' => $replaceMusic ? $music : $draft->music,
                 ]);
+                if ($replaceMusic || $media !== null) {
+                    $draft->music_rendered_at = null;
+                }
+                $draft->save();
 
                 VideoUpload::recordVideos($draft, $request->user(), $media ?? []);
 

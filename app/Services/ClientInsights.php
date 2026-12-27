@@ -16,6 +16,16 @@ class ClientInsights
     public function data(Client $client, string $period, string $platform, ?int $postId): array
     {
         $query = ClientContentPublication::query()
+            ->select([
+                'id',
+                'client_content_item_id',
+                'platform',
+                'account_id',
+                'post_id',
+                'published_at',
+                'insight_status',
+                'insight_snapshot',
+            ])
             ->published()
             ->whereRelation('contentItem', 'client_id', $client->id)
             ->with('contentItem:id,title,format');

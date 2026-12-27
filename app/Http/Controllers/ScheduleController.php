@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Client;
 use App\Models\ClientContentItem;
+use App\Services\VisibleClients;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +13,7 @@ use Inertia\Response;
 
 class ScheduleController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, VisibleClients $visibleClients): Response
     {
         $filters = $request->validate([
             'week' => ['nullable', 'date_format:Y-m-d'],
@@ -28,12 +28,7 @@ class ScheduleController extends Controller
         $clientId = isset($filters['client']) ? (int) $filters['client'] : null;
         $platform = $filters['platform'] ?? 'all';
 
-        $clients = Client::query()
-            ->visibleTo($request->user())
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get(['id', 'name'])
-            ->keyBy('id');
+        $clients = $visibleClients->for($request, $request->user())->keyBy('id');
 
         abort_if($clientId !== null && ! $clients->has($clientId), 404);
 

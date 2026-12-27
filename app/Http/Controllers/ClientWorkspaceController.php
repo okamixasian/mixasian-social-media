@@ -96,7 +96,7 @@ class ClientWorkspaceController extends Controller
                 : null,
             'unscheduledDrafts' => $tab === 'publish' && $client->is_active && $selectedDraft === null
                 ? $client->contentItems()->whereIn('status', ['draft', 'scheduled'])->whereJsonLength('media', '>', 0)->whereNull('proposed_at')
-                    ->latest('id')->get(['id', 'title', 'format'])
+                    ->latest('id')->limit(100)->get(['id', 'title', 'format'])
                 : [],
             'weeklySchedule' => $tab === 'detail' ? $client->scheduleDays() : null,
             'agenda' => fn () => $tab === 'publish' ? [

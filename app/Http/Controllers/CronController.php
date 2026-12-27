@@ -43,6 +43,7 @@ class CronController extends Controller
         $items = ClientContentItem::query()
             ->whereIn('status', ['scheduled', 'publishing'])
             ->whereNotNull('music')
+            ->whereNull('music_rendered_at')
             ->whereHas('client', fn ($query) => $query->where('is_active', true))
             ->orderBy('proposed_at')
             ->orderBy('id')
@@ -65,6 +66,8 @@ class CronController extends Controller
             }
 
             if ($disk->exists($video['path'])) {
+                $item->forceFill(['music_rendered_at' => now()])->save();
+
                 continue;
             }
 
@@ -139,11 +142,15 @@ class CronController extends Controller
 
                 $item = $publication->contentItem;
                 $video = $item?->musicVideo();
-                if ($needsExternalRender && $video !== null && ! $files->disk()->exists($video['path'])) {
-                    $publishResults['needs_render']++;
-                    $deferredItemIds[] = $publication->client_content_item_id;
+                if ($needsExternalRender && $item !== null && $video !== null && $item->music_rendered_at === null) {
+                    if ($files->disk()->exists($video['path'])) {
+                        $item->forceFill(['music_rendered_at' => now()])->save();
+                    } else {
+                        $publishResults['needs_render']++;
+                        $deferredItemIds[] = $publication->client_content_item_id;
 
-                    continue;
+                        continue;
+                    }
                 }
 
                 $outcome = $publisher->handle($publication->id, $publication->client_content_item_id);

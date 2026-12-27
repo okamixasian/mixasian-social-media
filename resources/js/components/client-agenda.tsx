@@ -121,8 +121,17 @@ export function ClientAgendaView({
         }
     }, [monthHref]);
 
-    usePoll(
-        10000,
+    const hasActivePublication =
+        !readOnly &&
+        agenda.days.some((day) =>
+            day.slots.some(
+                ({ content }) =>
+                    content?.status === 'scheduled' ||
+                    content?.status === 'publishing',
+            ),
+        );
+    const { start, stop } = usePoll(
+        15000,
         {
             only: [
                 'agenda',
@@ -131,8 +140,16 @@ export function ClientAgendaView({
                 'unscheduledDrafts',
             ],
         },
-        { autoStart: !readOnly },
+        { autoStart: false },
     );
+
+    useEffect(() => {
+        if (hasActivePublication) {
+            start();
+        } else {
+            stop();
+        }
+    }, [hasActivePublication, start, stop]);
 
     function changeLayout(next: ClientScheduleLayout) {
         if (layout === next) return;

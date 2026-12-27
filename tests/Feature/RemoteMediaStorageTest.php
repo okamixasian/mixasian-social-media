@@ -226,6 +226,7 @@ class RemoteMediaStorageTest extends TestCase
         $renderedPath = $item->musicVideo()['path'];
         Storage::disk('r2')->assertExists($renderedPath);
         $this->assertSame('rendered-r2-mp4', Storage::disk('r2')->get($renderedPath));
+        $this->assertNotNull($item->refresh()->music_rendered_at);
         $this->assertNotNull($tempOutputUsed);
         $this->assertFileDoesNotExist($tempOutputUsed);
     }

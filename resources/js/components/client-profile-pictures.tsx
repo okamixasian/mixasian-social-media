@@ -1,5 +1,12 @@
 import { usePage } from '@inertiajs/react';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import type { PropsWithChildren } from 'react';
 import type {
     ClientProfilePictureEntry,
@@ -110,24 +117,28 @@ export function ClientProfilePicturesProvider({ children }: PropsWithChildren) {
         };
     }, [clientProfilePictures, sidebarClients]);
 
-    const avatars = Object.fromEntries(
-        sidebarClients.map((client) => {
-            const entry = displayed[client.id];
-            const pictures =
-                entry?.account === client.avatar_key
-                    ? entry.pictures
-                    : undefined;
+    const avatars = useMemo(
+        () =>
+            Object.fromEntries(
+                sidebarClients.map((client) => {
+                    const entry = displayed[client.id];
+                    const pictures =
+                        entry?.account === client.avatar_key
+                            ? entry.pictures
+                            : undefined;
 
-            return [
-                client.id,
-                {
-                    pictures,
-                    loading:
-                        client.avatar_revision !== null &&
-                        pictures === undefined,
-                },
-            ];
-        }),
+                    return [
+                        client.id,
+                        {
+                            pictures,
+                            loading:
+                                client.avatar_revision !== null &&
+                                pictures === undefined,
+                        },
+                    ];
+                }),
+            ),
+        [displayed, sidebarClients],
     );
 
     return (

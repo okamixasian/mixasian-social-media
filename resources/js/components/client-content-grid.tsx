@@ -1,5 +1,6 @@
 import { Link, usePoll } from '@inertiajs/react';
 import { CalendarPlus, Plus } from 'lucide-react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { ActionMenu } from '@/components/action-menu';
 import { ClientContentCard } from '@/components/client-content-card';
@@ -37,7 +38,23 @@ export function ClientContentGrid({
     onAdd: () => void;
     onPreview: (draft: ClientDraft) => void;
 }) {
-    usePoll(5000, { only: ['contents', 'selectedPreview'] });
+    const hasActivePublication = contents.data.some(
+        (item) => item.status === 'scheduled' || item.status === 'publishing',
+    );
+    const { start, stop } = usePoll(
+        15000,
+        { only: ['contents', 'selectedPreview'] },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (hasActivePublication) {
+            start();
+        } else {
+            stop();
+        }
+    }, [hasActivePublication, start, stop]);
+
     const { schedules } = useClientScheduleNavigation();
 
     return (
@@ -71,7 +88,10 @@ export function ClientContentGrid({
                             : 'Schedule';
 
                         return (
-                            <li key={item.id} className="min-w-0">
+                            <li
+                                key={item.id}
+                                className="min-w-0 [contain-intrinsic-size:auto_180px] [content-visibility:auto]"
+                            >
                                 <ClientContentCard
                                     item={item}
                                     connection={connection}

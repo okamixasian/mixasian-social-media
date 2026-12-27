@@ -1,10 +1,11 @@
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
-import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import { createInertiaApp } from '@inertiajs/react';
+import { lazy, Suspense } from 'react';
+
+const AppLayout = lazy(() => import('@/layouts/app-layout'));
+const SettingsLayout = lazy(() => import('@/layouts/settings/layout'));
 
 const appName = import.meta.env.VITE_APP_NAME || 'Mixasian Social Media';
 
@@ -23,10 +24,14 @@ void createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
-                {app}
+            <>
+                <Suspense
+                    fallback={<div className="min-h-svh bg-background" />}
+                >
+                    {app}
+                </Suspense>
                 <Toaster />
-            </TooltipProvider>
+            </>
         );
     },
     progress: {

@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\ClientMetaConnection;
 use App\Models\User;
 use App\Services\MetaGraph;
+use App\Services\VisibleClients;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\DeferProp;
@@ -43,10 +44,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $visibleClients = null;
-        $clients = function () use ($user, &$visibleClients): Collection {
-            return $visibleClients ??= $user ? $this->visibleClients($user) : collect();
-        };
+        $clients = fn (): Collection => $user ? app(VisibleClients::class)->for($request, $user) : collect();
+
+        $partialData = $request->header('X-Inertia-Partial-Data');
+        $includeSidebarClients = ! is_string($partialData)
+            || $partialData === ''
+            || array_intersect(['sidebarClients', 'clientProfilePictures'], array_map('trim', explode(',', $partialData))) !== [];
 
         return [
             ...parent::share($request),
@@ -55,21 +58,12 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'canManageWorkspace' => $user?->can('manage-workspace') ?? false,
             ],
-            'sidebarClients' => Inertia::always(fn (): array => $this->sidebarClients($clients())),
+            'sidebarClients' => $includeSidebarClients
+                ? Inertia::always(fn (): array => $this->sidebarClients($clients()))
+                : fn (): array => $this->sidebarClients($clients()),
             'clientProfilePictures' => $user ? fn () => $this->clientProfilePictures($user, $clients()) : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
-    }
-
-    /** @return Collection<int, Client> */
-    private function visibleClients(User $user): Collection
-    {
-        return Client::query()
-            ->visibleTo($user)
-            ->with('metaConnection:id,client_id,facebook_page_id,facebook_page_name,instagram_account_id,instagram_username,access_token,needs_reconnect,expires_at,profile_pictures_revision')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get(['id', 'name']);
     }
 
     /**

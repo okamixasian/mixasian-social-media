@@ -1,22 +1,13 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Link2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { ClearClientContent } from '@/components/clear-client-content';
+import { ArrowLeft, FlaskConical, Link2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ClientAgendaView } from '@/components/client-agenda';
-import { ClientInfo } from '@/components/client-info';
-import { ClientInsightView } from '@/components/client-insight-view';
 import { ClientContentGrid } from '@/components/client-content-grid';
-import { ClientContentDetails } from '@/components/client-content-details';
-import { ClientDraftDialog } from '@/components/client-draft-dialog';
-import { ClientMetaManagement } from '@/components/client-meta-management';
 import { ClientMetaStatus } from '@/components/client-meta-status';
 import {
     clientScheduleHref,
     useClientScheduleNavigation,
 } from '@/components/client-schedule-navigation';
-import { ClientScheduleDraftDialog } from '@/components/client-schedule-draft-dialog';
-import { ClientTestContentGenerator } from '@/components/client-test-content-generator';
-import { ClientWeeklySchedule } from '@/components/client-weekly-schedule';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -27,6 +18,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { WorkspacePage } from '@/components/workspace-page';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { index, show } from '@/routes/clients';
@@ -35,7 +27,74 @@ import type {
     ClientDraft,
     ClientTab,
     ClientWorkspace,
+    ScheduleDay,
 } from '@/types/client-content';
+
+const ClearClientContent = lazy(() =>
+    import('@/components/clear-client-content').then((module) => ({
+        default: module.ClearClientContent,
+    })),
+);
+const ClientInfo = lazy(() =>
+    import('@/components/client-info').then((module) => ({
+        default: module.ClientInfo,
+    })),
+);
+const ClientInsightView = lazy(() =>
+    import('@/components/client-insight-view').then((module) => ({
+        default: module.ClientInsightView,
+    })),
+);
+const ClientContentDetails = lazy(() =>
+    import('@/components/client-content-details').then((module) => ({
+        default: module.ClientContentDetails,
+    })),
+);
+const ClientDraftDialog = lazy(() =>
+    import('@/components/client-draft-dialog').then((module) => ({
+        default: module.ClientDraftDialog,
+    })),
+);
+const ClientMetaManagement = lazy(() =>
+    import('@/components/client-meta-management').then((module) => ({
+        default: module.ClientMetaManagement,
+    })),
+);
+const ClientScheduleDraftDialog = lazy(() =>
+    import('@/components/client-schedule-draft-dialog').then((module) => ({
+        default: module.ClientScheduleDraftDialog,
+    })),
+);
+const ClientTestContentGenerator = lazy(() =>
+    import('@/components/client-test-content-generator').then((module) => ({
+        default: module.ClientTestContentGenerator,
+    })),
+);
+const ClientWeeklySchedule = lazy(() =>
+    import('@/components/client-weekly-schedule').then((module) => ({
+        default: module.ClientWeeklySchedule,
+    })),
+);
+
+function weeklyScheduleKey(clientId: number, schedule: ScheduleDay[]) {
+    return `${clientId}:${schedule
+        .map((day) => `${day.enabled ? '1' : '0'}${day.times.join(',')}`)
+        .join('|')}`;
+}
+
+function TabSkeleton() {
+    return (
+        <div
+            aria-busy="true"
+            aria-label="Loading section"
+            className="grid gap-4 rounded-lg border bg-card p-4 sm:p-5"
+        >
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-40 w-full" />
+        </div>
+    );
+}
 
 const tabs: { key: ClientTab; label: string }[] = [
     { key: 'publish', label: 'Schedule' },
@@ -162,6 +221,7 @@ export default function ShowClient({
                         size="sm"
                     >
                         <Link
+                            prefetch
                             href={
                                 key === 'publish'
                                     ? clientScheduleHref(
@@ -207,11 +267,25 @@ export default function ShowClient({
                     canDelete={canManage}
                     generator={
                         testGenerator && (
-                            <ClientTestContentGenerator
-                                key={client.id}
-                                client={client}
-                                settings={testGenerator}
-                            />
+                            <Suspense
+                                fallback={
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled
+                                    >
+                                        <FlaskConical aria-hidden="true" />{' '}
+                                        Generate Test Content
+                                    </Button>
+                                }
+                            >
+                                <ClientTestContentGenerator
+                                    key={client.id}
+                                    client={client}
+                                    settings={testGenerator}
+                                />
+                            </Suspense>
                         )
                     }
                     onDelete={setDraftToDelete}
@@ -221,64 +295,77 @@ export default function ShowClient({
                 />
             )}
             {tab === 'insight' && insights && (
-                <ClientInsightView clientId={client.id} insights={insights} />
+                <Suspense fallback={<TabSkeleton />}>
+                    <ClientInsightView
+                        clientId={client.id}
+                        insights={insights}
+                    />
+                </Suspense>
             )}
             {tab === 'detail' && weeklySchedule && (
-                <div className="grid gap-4">
-                    <ClientInfo
-                        key={JSON.stringify(client)}
-                        client={client}
-                        canManage={canManage}
-                    />
-                    <ClientWeeklySchedule
-                        key={JSON.stringify(weeklySchedule)}
-                        clientId={client.id}
-                        canManage={canManage}
-                        weeklySchedule={weeklySchedule}
-                    />
-                    {canManage && (
-                        <ClearClientContent
-                            key={client.id}
-                            clientId={client.id}
+                <Suspense fallback={<TabSkeleton />}>
+                    <div className="grid gap-4">
+                        <ClientInfo
+                            key={`${client.id}:${client.name}:${client.is_active ? 1 : 0}`}
+                            client={client}
+                            canManage={canManage}
                         />
-                    )}
-                </div>
+                        <ClientWeeklySchedule
+                            key={weeklyScheduleKey(client.id, weeklySchedule)}
+                            clientId={client.id}
+                            canManage={canManage}
+                            weeklySchedule={weeklySchedule}
+                        />
+                        {canManage && (
+                            <ClearClientContent
+                                key={client.id}
+                                clientId={client.id}
+                            />
+                        )}
+                    </div>
+                </Suspense>
             )}
 
             {tab === 'meta' && metaManagement && (
-                <ClientMetaManagement client={client} {...metaManagement} />
+                <Suspense fallback={<TabSkeleton />}>
+                    <ClientMetaManagement client={client} {...metaManagement} />
+                </Suspense>
             )}
 
             {draft && (
-                <ClientDraftDialog
-                    client={client}
-                    connection={connection}
-                    accountPictures={publishAccountPictures}
-                    directMediaUpload={directMediaUpload}
-                    slot={draft.slot}
-                    draft={draft.item}
-                    scheduleContext={scheduleContext}
-                    onClose={() => setDraft(null)}
-                />
+                <Suspense fallback={null}>
+                    <ClientDraftDialog
+                        client={client}
+                        connection={connection}
+                        accountPictures={publishAccountPictures}
+                        directMediaUpload={directMediaUpload}
+                        slot={draft.slot}
+                        draft={draft.item}
+                        scheduleContext={scheduleContext}
+                        onClose={() => setDraft(null)}
+                    />
+                </Suspense>
             )}
             {chosenSlot &&
                 !(chosenSlot.forSelectedDraft && draftUnavailable) && (
-                    <ClientScheduleDraftDialog
-                        clientId={client.id}
-                        drafts={unscheduledDrafts}
-                        selectedDraft={selectedDraft}
-                        slot={chosenSlot.slot}
-                        scheduleContext={scheduleContext}
-                        onAdd={
-                            selectedDraft
-                                ? undefined
-                                : () => {
-                                      setDraft({ slot: chosenSlot.slot });
-                                      setChosenSlot(null);
-                                  }
-                        }
-                        onClose={() => setChosenSlot(null)}
-                    />
+                    <Suspense fallback={null}>
+                        <ClientScheduleDraftDialog
+                            clientId={client.id}
+                            drafts={unscheduledDrafts}
+                            selectedDraft={selectedDraft}
+                            slot={chosenSlot.slot}
+                            scheduleContext={scheduleContext}
+                            onAdd={
+                                selectedDraft
+                                    ? undefined
+                                    : () => {
+                                          setDraft({ slot: chosenSlot.slot });
+                                          setChosenSlot(null);
+                                      }
+                            }
+                            onClose={() => setChosenSlot(null)}
+                        />
+                    </Suspense>
                 )}
             {draftToDelete && (
                 <Dialog
@@ -326,23 +413,25 @@ export default function ShowClient({
                 </Dialog>
             )}
             {preview && (
-                <ClientContentDetails
-                    clientId={client.id}
-                    connection={connection}
-                    item={preview}
-                    scheduleContext={scheduleContext}
-                    rescheduleHref={
-                        tab === 'publish' && preview.canReschedule
-                            ? clientScheduleHref(
-                                  client.id,
-                                  scheduleContext,
-                                  preview.id,
-                              )
-                            : undefined
-                    }
-                    bottomSheet={isMobile}
-                    onClose={closePreview}
-                />
+                <Suspense fallback={null}>
+                    <ClientContentDetails
+                        clientId={client.id}
+                        connection={connection}
+                        item={preview}
+                        scheduleContext={scheduleContext}
+                        rescheduleHref={
+                            tab === 'publish' && preview.canReschedule
+                                ? clientScheduleHref(
+                                      client.id,
+                                      scheduleContext,
+                                      preview.id,
+                                  )
+                                : undefined
+                        }
+                        bottomSheet={isMobile}
+                        onClose={closePreview}
+                    />
+                </Suspense>
             )}
         </WorkspacePage>
     );

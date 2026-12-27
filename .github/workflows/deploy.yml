@@ -145,7 +145,7 @@ jobs:
             storage/**
             public/storage/**
 
-      - name: 9. Kembalikan Ekstensi File di Server FTP
+      - name: 9. Kembalikan Ekstensi File & Bersihkan Cache Optimasi di Server FTP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -158,12 +158,10 @@ jobs:
           import ftplib
 
           manifest = "oversized_manifest.txt"
-          if not os.path.exists(manifest) or os.path.getsize(manifest) == 0:
-              print("Tidak ada file > 980KB yang perlu dikembalikan ekstensinya.")
-              exit(0)
-
-          with open(manifest, "r") as f:
-              files = [line.strip() for line in f if line.strip()]
+          files = []
+          if os.path.exists(manifest) and os.path.getsize(manifest) > 0:
+              with open(manifest, "r") as f:
+                  files = [line.strip() for line in f if line.strip()]
 
           ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
           ftp.connect(os.environ["FTP_SERVER"], 21, timeout=60)
@@ -196,19 +194,33 @@ jobs:
               ftp.rename(txt_path, orig_path)
               print(f"Berhasil dikembalikan: {txt_path} -> {orig_path}")
 
-          # Bersihkan file cache PHP lama langsung via FTP
-          cache_dirs = ["bootstrap/cache", "storage/framework/views"]
-          for cdir in cache_dirs:
-              try:
-                  for fname in ftp.nlst(cdir):
-                      if fname.endswith(".php"):
-                          try:
-                              ftp.delete(fname)
-                              print(f"Cache dihapus: {fname}")
-                          except ftplib.error_perm:
-                              pass
-              except ftplib.error_perm:
-                  pass
+          if not files:
+              print("Tidak ada file > 980KB yang perlu dikembalikan ekstensinya.")
+
+          # Hapus cache optimasi lama agar selalu cocok dengan kode terbaru,
+          # sambil mempertahankan packages.php & services.php hasil composer install.
+          try:
+              for fname in ftp.nlst("bootstrap/cache"):
+                  base = os.path.basename(fname)
+                  if base in ("config.php", "events.php") or (base.startswith("routes") and base.endswith(".php")):
+                      try:
+                          ftp.delete(fname)
+                          print(f"Cache dihapus: {fname}")
+                      except ftplib.error_perm:
+                          pass
+          except ftplib.error_perm:
+              pass
+
+          try:
+              for fname in ftp.nlst("storage/framework/views"):
+                  if fname.endswith(".php"):
+                      try:
+                          ftp.delete(fname)
+                          print(f"Cache view dihapus: {fname}")
+                      except ftplib.error_perm:
+                          pass
+          except ftplib.error_perm:
+              pass
 
           ftp.quit()
           EOF

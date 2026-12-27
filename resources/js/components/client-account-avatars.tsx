@@ -99,6 +99,7 @@ export function ClientMetaAvatars({
                                 data-slot="avatar-image"
                                 src={picture}
                                 alt=""
+                                decoding="async"
                                 className="absolute inset-0 size-full object-cover"
                                 referrerPolicy="no-referrer"
                                 onError={(event) => {
