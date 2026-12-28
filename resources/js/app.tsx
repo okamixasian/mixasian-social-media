@@ -13,10 +13,10 @@ const SettingsLayout = lazy(() => import('@/layouts/settings/layout'));
 const appName = import.meta.env.VITE_APP_NAME || 'Mixasian Social Media';
 
 const rootKey = '__mixasianInertiaRoots';
-const challengeListenerKey = '__mixasianChallengeListener';
+const challengeListenersKey = '__mixasianChallengeListeners';
 const rootScope = globalThis as typeof globalThis & {
     [rootKey]?: WeakMap<HTMLElement, Root>;
-    [challengeListenerKey]?: () => void;
+    [challengeListenersKey]?: Array<() => void>;
 };
 const rootCache = (rootScope[rootKey] ??= new WeakMap<HTMLElement, Root>());
 
@@ -38,40 +38,55 @@ const stripHostingChallengeParam = () => {
 
 stripHostingChallengeParam();
 
-rootScope[challengeListenerKey]?.();
-rootScope[challengeListenerKey] = router.on('httpException', (event) => {
-    const html = event.detail.response?.data;
-    if (
-        typeof html !== 'string' ||
-        !html.includes('/aes.js') ||
-        !html.includes('__test=')
-    ) {
-        return;
-    }
+for (const removeListener of rootScope[challengeListenersKey] ?? []) {
+    removeListener();
+}
 
-    event.preventDefault();
-
-    const matchedHref = html.match(
-        /location\.href\s*=\s*["']([^"']+)["']/,
-    )?.[1];
-    const targetUrl = matchedHref || window.location.href;
-
-    try {
-        const parsed = new URL(targetUrl, window.location.origin);
-        // Hanya ikuti redirect challenge jika menuju pathname halaman saat ini agar tidak 405 pada endpoint POST-only
+let lastVisitMethod = 'get';
+rootScope[challengeListenersKey] = [
+    router.on('before', (event) => {
+        lastVisitMethod = event.detail.visit.method;
+    }),
+    router.on('navigate', () => {
+        stripHostingChallengeParam();
+    }),
+    router.on('httpException', (event) => {
+        const html = event.detail.response?.data;
         if (
-            parsed.origin === window.location.origin &&
-            parsed.pathname === window.location.pathname
+            typeof html !== 'string' ||
+            !html.includes('/aes.js') ||
+            !html.includes('__test=')
         ) {
-            window.location.assign(parsed.href);
             return;
         }
-    } catch {
-        // Fall through to reloading the current page.
-    }
 
-    window.location.reload();
-});
+        event.preventDefault();
+
+        const matchedHref = html.match(
+            /location\.href\s*=\s*["']([^"']+)["']/,
+        )?.[1];
+        const targetUrl = matchedHref || window.location.href;
+
+        try {
+            const parsed = new URL(targetUrl, window.location.origin);
+            // Request GET selalu aman diikuti agar pindah menu cukup 1 klik;
+            // request non-GET hanya diikuti jika pathname sama dengan halaman aktif agar tidak 405
+            const isSafeTarget =
+                parsed.origin === window.location.origin &&
+                (lastVisitMethod === 'get' ||
+                    parsed.pathname === window.location.pathname);
+
+            if (isSafeTarget) {
+                window.location.assign(parsed.href);
+                return;
+            }
+        } catch {
+            // Fall through to reloading the current page.
+        }
+
+        window.location.reload();
+    }),
+];
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
