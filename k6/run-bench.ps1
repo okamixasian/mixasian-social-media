@@ -1,7 +1,8 @@
 param(
     [string]$TargetUrl = 'http://mixasian-social-media.test/up',
     [string]$Duration = '10s',
-    [int[]]$Levels = @(1, 10, 25, 50, 100)
+    [int[]]$Levels = @(1, 10, 25, 50, 100),
+    [string]$Cookie = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -19,7 +20,18 @@ foreach ($vu in $Levels) {
     $logFile = Join-Path $outDir "k6-$vu.log"
     if (Test-Path $sumFile) { Remove-Item $sumFile -Force }
 
-    & k6 run --quiet --no-color -e "TARGET_URL=$TargetUrl" -e "VUS=$vu" -e "DURATION=$Duration" --summary-export "$sumFile" "$script" *> "$logFile"
+    $k6Args = @(
+        'run', '--quiet', '--no-color',
+        '-e', "TARGET_URL=$TargetUrl",
+        '-e', "VUS=$vu",
+        '-e', "DURATION=$Duration"
+    )
+    if ($Cookie) {
+        $k6Args += @('-e', "COOKIE=$Cookie")
+    }
+    $k6Args += @('--summary-export', $sumFile, $script)
+
+    & k6 @k6Args *> "$logFile"
 
     if (-not (Test-Path $sumFile)) {
         Write-Host "VU=$vu FAILED to produce summary"

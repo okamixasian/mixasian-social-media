@@ -8,6 +8,7 @@ const ITERATIONS = Number(__ENV.ITERATIONS || 0);
 const DEBUG = __ENV.DEBUG === '1' || __ENV.DEBUG === 'true';
 const TIMEOUT_MS = Number(__ENV.TIMEOUT_MS || 30000);
 const SETTLE_MS = Number(__ENV.SETTLE_MS || 500);
+const WAIT_UNTIL = __ENV.WAIT_UNTIL || 'domcontentloaded';
 
 const browserScenario =
     ITERATIONS > 0
@@ -48,7 +49,7 @@ export default async function () {
     page.setDefaultTimeout(TIMEOUT_MS);
 
     try {
-        const res = await page.goto(TARGET, { waitUntil: 'networkidle' });
+        const res = await page.goto(TARGET, { waitUntil: WAIT_UNTIL });
 
         // Beri jeda singkat agar redirect berbasis JS / cookie challenge selesai jika ada
         await page.waitForTimeout(SETTLE_MS);
