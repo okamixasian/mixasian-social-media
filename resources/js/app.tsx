@@ -20,6 +20,24 @@ const rootScope = globalThis as typeof globalThis & {
 };
 const rootCache = (rootScope[rootKey] ??= new WeakMap<HTMLElement, Root>());
 
+// Hapus parameter ?i=1 / ?i=2 bawaan challenge aes.js free-hosting.org dari address bar
+const stripHostingChallengeParam = () => {
+    const url = new URL(window.location.href);
+    const marker = url.searchParams.get('i');
+    if (marker === null || !/^\d+$/.test(marker)) {
+        return;
+    }
+
+    url.searchParams.delete('i');
+    window.history.replaceState(
+        window.history.state,
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+    );
+};
+
+stripHostingChallengeParam();
+
 rootScope[challengeListenerKey]?.();
 rootScope[challengeListenerKey] = router.on('httpException', (event) => {
     const html = event.detail.response?.data;
@@ -40,7 +58,11 @@ rootScope[challengeListenerKey] = router.on('httpException', (event) => {
 
     try {
         const parsed = new URL(targetUrl, window.location.origin);
-        if (parsed.origin === window.location.origin) {
+        // Hanya ikuti redirect challenge jika menuju pathname halaman saat ini agar tidak 405 pada endpoint POST-only
+        if (
+            parsed.origin === window.location.origin &&
+            parsed.pathname === window.location.pathname
+        ) {
             window.location.assign(parsed.href);
             return;
         }
