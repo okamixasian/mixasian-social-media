@@ -4,7 +4,11 @@ import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
-import { addWeeklyTime, dailyTimeLimit } from '@/lib/weekly-schedule';
+import {
+    addWeeklyTime,
+    dailyTimeLimit,
+    normalizeWeeklyTime,
+} from '@/lib/weekly-schedule';
 import { Badge } from '@/components/ui/badge';
 import {
     Dialog,
@@ -221,7 +225,11 @@ function WeeklyTimeInput({
                         disabled={processing}
                         aria-invalid={blocked.length > 0}
                         aria-describedby="weekly-time-note"
-                        onChange={(event) => setTime(event.currentTarget.value)}
+                        onChange={(event) =>
+                            setTime(
+                                normalizeWeeklyTime(event.currentTarget.value),
+                            )
+                        }
                         onKeyDown={(event) => {
                             if (event.key === 'Enter') {
                                 event.preventDefault();
@@ -423,7 +431,11 @@ function ScheduleDayCard({
                                 step={60}
                                 value={time}
                                 onChange={(event) =>
-                                    setTime(event.currentTarget.value)
+                                    setTime(
+                                        normalizeWeeklyTime(
+                                            event.currentTarget.value,
+                                        ),
+                                    )
                                 }
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {

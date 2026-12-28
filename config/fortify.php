@@ -160,7 +160,8 @@ return [
     |
     */
 
-    'features' => [
+    'features' => array_values(array_filter([
+        env('APP_ENV') === 'local' ? Features::registration() : null,
         Features::resetPasswords(),
         Features::twoFactorAuthentication([
             'confirm' => true,
@@ -170,6 +171,6 @@ return [
         Features::passkeys([
             'confirmPassword' => true,
         ]),
-    ],
+    ])),
 
 ];

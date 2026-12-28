@@ -7,7 +7,7 @@ const DURATION = __ENV.DURATION || '30s';
 const ITERATIONS = Number(__ENV.ITERATIONS || 0);
 const DEBUG = __ENV.DEBUG === '1' || __ENV.DEBUG === 'true';
 const TIMEOUT_MS = Number(__ENV.TIMEOUT_MS || 30000);
-const SETTLE_MS = Number(__ENV.SETTLE_MS || 0);
+const SETTLE_MS = Number(__ENV.SETTLE_MS || 500);
 
 const browserScenario =
     ITERATIONS > 0

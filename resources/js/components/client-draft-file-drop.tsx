@@ -21,7 +21,6 @@ export function ClientDraftFileDrop({
     label,
     accept,
     multiple = false,
-    replaceInTile = false,
     required = false,
     disabled = false,
     files,
@@ -37,13 +36,12 @@ export function ClientDraftFileDrop({
     label: string;
     accept: string;
     multiple?: boolean;
-    replaceInTile?: boolean;
     required?: boolean;
     disabled?: boolean;
     files: readonly File[];
     previews: readonly DraftFilePreview[];
     savedFiles?: readonly ContentAsset[];
-    onRemoveSaved?: () => void;
+    onRemoveSaved?: (index: number) => void;
     onFilesChange: (files: File[]) => void;
     help: string;
     error?: string;
@@ -66,7 +64,7 @@ export function ClientDraftFileDrop({
     const displayedFiles = showingSavedFiles ? savedFiles : files;
     const canReorder = multiple && files.length > 1;
     const canPick = !disabled && (!multiple || files.length < maxFiles);
-    const inlineReplacement = !multiple && (replaceInTile || showingSavedFiles);
+    const inlineReplacement = !multiple;
     const PickerIcon = showingSavedFiles ? RefreshCw : Plus;
     const previewByFile = new Map(
         previews.map((preview) => [preview.file, preview]),
@@ -231,6 +229,8 @@ export function ClientDraftFileDrop({
                                 : previewByFile.get(file);
                             const remove = saved
                                 ? onRemoveSaved
+                                    ? () => onRemoveSaved(index)
+                                    : undefined
                                 : () =>
                                       onFilesChange(
                                           files.filter(

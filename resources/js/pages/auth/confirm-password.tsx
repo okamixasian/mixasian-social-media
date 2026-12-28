@@ -1,10 +1,9 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
 import {
     index as confirmOptions,
     store as confirmStore,
@@ -12,55 +11,83 @@ import {
 import PasskeyVerify from '@/components/passkey-verify';
 
 export default function ConfirmPassword() {
+    const form = useForm({
+        password: '',
+    });
+
+    function submit(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing) return;
+
+        form.post('/user/confirm-password', {
+            onError: () => form.reset('password'),
+            onSuccess: () => form.reset('password'),
+        });
+    }
+
     return (
         <>
-            <Head title="Confirm password" />
+            <Head title="Konfirmasi kata sandi" />
 
             <PasskeyVerify
                 routes={{
                     options: confirmOptions(),
                     submit: confirmStore(),
                 }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
+                label="Konfirmasi dengan passkey"
+                loadingLabel="Mengonfirmasi..."
+                separator="Atau konfirmasi dengan kata sandi"
             />
 
-            <Form {...store.form()} resetOnSuccess={['password']}>
-                {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                placeholder="Password"
-                                autoComplete="current-password"
-                                autoFocus
-                            />
+            <form onSubmit={submit} className="space-y-6">
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Kata sandi</Label>
+                    <PasswordInput
+                        id="password"
+                        name="password"
+                        required
+                        value={form.data.password}
+                        onChange={(event) =>
+                            form.setData('password', event.currentTarget.value)
+                        }
+                        placeholder="Masukkan kata sandi"
+                        autoComplete="current-password"
+                        autoFocus
+                        aria-invalid={Boolean(form.errors.password)}
+                        aria-describedby={
+                            form.errors.password
+                                ? 'confirm-password-error'
+                                : undefined
+                        }
+                    />
 
-                            <InputError message={errors.password} />
-                        </div>
+                    <InputError
+                        id="confirm-password-error"
+                        message={form.errors.password}
+                        role="alert"
+                    />
+                </div>
 
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                Confirm password
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </Form>
+                <div className="flex items-center">
+                    <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={form.processing}
+                        data-test="confirm-password-button"
+                    >
+                        {form.processing && <Spinner />}
+                        {form.processing
+                            ? 'Memverifikasi...'
+                            : 'Konfirmasi kata sandi'}
+                    </Button>
+                </div>
+            </form>
         </>
     );
 }
 
 ConfirmPassword.layout = {
-    title: 'Confirm password',
+    title: 'Konfirmasi kata sandi',
     description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
+        'Ini adalah area aman aplikasi. Silakan konfirmasi kata sandi Anda sebelum melanjutkan.',
 };

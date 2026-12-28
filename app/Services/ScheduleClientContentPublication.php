@@ -17,28 +17,28 @@ class ScheduleClientContentPublication
     {
         $connection = $client->metaConnection;
         if ($connection === null || $connection->requiresReconnect() || ! $this->graph->configured()) {
-            throw ValidationException::withMessages([$field => 'Connect an active Meta account before scheduling publication.']);
+            throw ValidationException::withMessages([$field => __('Connect an active Meta account before scheduling publication.')]);
         }
 
         if ($item->media === [] || $item->platforms === []) {
-            throw ValidationException::withMessages([$field => 'Add media and select a publishing account.']);
+            throw ValidationException::withMessages([$field => __('Add media and select a publishing account.')]);
         }
 
         $mediaMimes = array_column($item->mediaForPublication(), 'mime');
 
         if (in_array('instagram', $item->platforms, true)) {
             if ($this->publisher->mediaBaseUrl() === null) {
-                throw ValidationException::withMessages([$field => 'Set a public HTTPS media URL before scheduling Instagram content.']);
+                throw ValidationException::withMessages([$field => __('Set a public HTTPS media URL before scheduling Instagram content.')]);
             }
 
             $images = [...$mediaMimes, $item->cover['mime'] ?? 'image/jpeg'];
             if (array_diff($images, ['image/jpeg', 'video/mp4']) !== []) {
-                throw ValidationException::withMessages([$field => 'Use JPEG for Instagram photos and Reel covers.']);
+                throw ValidationException::withMessages([$field => __('Use JPEG for Instagram photos and Reel covers.')]);
             }
         }
 
         if (in_array('facebook', $item->platforms, true) && in_array('image/webp', $mediaMimes, true)) {
-            throw ValidationException::withMessages([$field => 'Use JPEG or PNG for Facebook photos.']);
+            throw ValidationException::withMessages([$field => __('Use JPEG or PNG for Facebook photos.')]);
         }
 
         foreach ($item->platforms as $platform) {

@@ -58,8 +58,8 @@ class GenerateTestContentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'items.*.slot.distinct' => 'Choose a different slot for each item.',
-            'times.*.distinct' => 'Choose a different time for each WITA time slot.',
+            'items.*.slot.distinct' => __('Choose a different slot for each item.'),
+            'times.*.distinct' => __('Choose a different time for each WITA time slot.'),
         ];
     }
 

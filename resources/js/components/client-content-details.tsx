@@ -4,6 +4,7 @@ import {
     ChartNoAxesColumn,
     Facebook,
     Instagram,
+    Music,
 } from 'lucide-react';
 import { ClientContentMedia } from '@/components/client-content-preview';
 import { ClientContentStatusBadge } from '@/components/client-content-status-badge';
@@ -191,6 +192,33 @@ export function ClientContentDetails({
                                 </p>
                             </div>
                         </div>
+
+                        {item.music && (
+                            <div className="grid min-w-0 gap-1.5">
+                                <h3 className="text-[11px] font-semibold tracking-wide uppercase">
+                                    Audio
+                                </h3>
+                                <div className="grid min-w-0 gap-2 rounded-md border bg-muted/30 p-2.5">
+                                    <p className="flex min-w-0 items-center gap-1.5 text-sm wrap-anywhere">
+                                        <Music
+                                            className="size-4 shrink-0 text-muted-foreground"
+                                            aria-hidden="true"
+                                        />
+                                        <span className="min-w-0">
+                                            {item.music.name}
+                                        </span>
+                                    </p>
+                                    <audio
+                                        key={item.music.url}
+                                        src={item.music.url}
+                                        controls
+                                        preload="metadata"
+                                        aria-label={item.music.name}
+                                        className="w-full"
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {item.publications.length > 0 && (
                             <ClientPublicationResults

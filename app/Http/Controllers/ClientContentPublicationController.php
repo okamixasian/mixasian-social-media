@@ -29,7 +29,7 @@ class ClientContentPublicationController extends Controller
             $publication->schedule($currentClient, $item, 'publication');
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Automatic publication scheduled.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Automatic publication scheduled.')]);
 
         return $context?->redirect($client) ?? to_route('clients.show', ['client' => $client, 'tab' => 'content']);
     }
@@ -48,7 +48,7 @@ class ClientContentPublicationController extends Controller
             $item->forceFill(['status' => 'draft', 'proposed_at' => null])->save();
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Content returned to draft.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Content returned to draft.')]);
 
         return $context?->redirect($client) ?? to_route('clients.show', ['client' => $client, 'tab' => 'content']);
     }

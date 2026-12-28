@@ -47,6 +47,65 @@ function resolveMime(file: File): string {
     return mimeByExtension[ext] ?? 'application/octet-stream';
 }
 
+const convertibleToJpeg = new Set(['image/png', 'image/webp']);
+
+export async function convertImageToJpegIfNeeded(file: File): Promise<File> {
+    if (!convertibleToJpeg.has(resolveMime(file))) {
+        return file;
+    }
+
+    const url = URL.createObjectURL(file);
+    try {
+        const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () =>
+                reject(new Error(`Gagal membaca gambar ${file.name}.`));
+            img.src = url;
+        });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            throw new Error(`Gagal mengonversi gambar ${file.name} ke JPEG.`);
+        }
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0);
+
+        const blob = await new Promise<Blob>((resolve, reject) => {
+            canvas.toBlob(
+                (result) => {
+                    if (result) {
+                        resolve(result);
+                    } else {
+                        reject(
+                            new Error(
+                                `Gagal mengonversi gambar ${file.name} ke JPEG.`,
+                            ),
+                        );
+                    }
+                },
+                'image/jpeg',
+                0.92,
+            );
+        });
+
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+
+        return new File([blob], `${baseName}.jpg`, {
+            type: 'image/jpeg',
+            lastModified: file.lastModified,
+        });
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
 function xsrfToken(): string | undefined {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
 

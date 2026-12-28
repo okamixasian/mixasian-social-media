@@ -146,7 +146,7 @@ class ClientContentController extends Controller
 
         $this->forgetPresignedPaths($client, $ownedRemotePaths);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $slot ? 'Automatic publication scheduled.' : 'Draft saved.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($slot ? 'Automatic publication scheduled.' : 'Draft saved.')]);
 
         return $context?->redirect($client, $slot)
             ?? ($slot ? $this->agendaRedirect($client, $slot) : $this->contentRedirect($client));
@@ -173,7 +173,26 @@ class ClientContentController extends Controller
 
                 $replaceCover = $cover !== null || $data['format'] !== 'reels' || ($data['remove_cover'] ?? false);
                 $replaceMusic = $music !== null || $draft->format !== $data['format'] || ($data['remove_music'] ?? false);
+                $nextMedia = $media ?? $draft->media;
                 $replaced = $media === null ? [] : $draft->media;
+
+                if ($media === null && ! empty($data['remove_media_indexes'])) {
+                    $removeIndexes = array_map(intval(...), $data['remove_media_indexes']);
+                    $remaining = [];
+                    foreach ($draft->media as $index => $asset) {
+                        if (in_array($index, $removeIndexes, true)) {
+                            $replaced[] = $asset;
+                        } else {
+                            $remaining[] = $asset;
+                        }
+                    }
+
+                    if ($remaining === []) {
+                        throw ValidationException::withMessages(['media' => __('Keep at least one media file or upload a replacement.')]);
+                    }
+
+                    $nextMedia = $remaining;
+                }
                 if ($replaceMusic && $draft->music !== null) {
                     $replaced[] = $draft->music;
                 }
@@ -187,7 +206,7 @@ class ClientContentController extends Controller
 
                 $draft->fill([
                     ...$this->contentFields($data),
-                    'media' => $media ?? $draft->media,
+                    'media' => $nextMedia,
                     'cover' => $replaceCover ? $cover : $draft->cover,
                     'music' => $replaceMusic ? $music : $draft->music,
                 ]);
@@ -214,7 +233,7 @@ class ClientContentController extends Controller
         $this->forgetPresignedPaths($client, $ownedRemotePaths);
         $this->files->delete(array_column($replaced, 'path'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft updated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Draft updated.')]);
 
         return $this->contentRedirect($client);
     }
@@ -230,7 +249,7 @@ class ClientContentController extends Controller
         });
 
         $this->files->delete(array_column($files, 'path'));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Draft deleted.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Draft deleted.')]);
 
         return $this->contentRedirect($client);
     }
@@ -268,7 +287,7 @@ class ClientContentController extends Controller
             }
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Automatic publication scheduled.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Automatic publication scheduled.')]);
 
         return $context?->redirect($client, $slot) ?? $this->agendaRedirect($client, $slot);
     }

@@ -124,7 +124,7 @@ class ClientWorkspaceController extends Controller
             $lockedClient->save();
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Weekly schedule saved.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Weekly schedule saved.')]);
 
         return to_route('clients.show', ['client' => $client, 'tab' => 'detail']);
     }
@@ -133,7 +133,7 @@ class ClientWorkspaceController extends Controller
     {
         $client->update($request->validate(['is_active' => ['required', 'boolean']]));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $client->is_active ? 'Client activated.' : 'Client deactivated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($client->is_active ? 'Client activated.' : 'Client deactivated.')]);
 
         return to_route('clients.show', ['client' => $client, 'tab' => 'detail']);
     }

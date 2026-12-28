@@ -40,7 +40,8 @@ jobs:
         run: |
           mkdir -p /tmp/pptr
           PUPPETEER_SKIP_DOWNLOAD=true npm --prefix /tmp/pptr install --no-save puppeteer@26.3.0
-          /tmp/pptr/node_modules/.bin/puppeteer browsers install chrome --install-deps
+          /tmp/pptr/node_modules/.bin/puppeteer browsers install chrome
+          sudo env "PATH=$PATH" "PUPPETEER_CACHE_DIR=$HOME/.cache/puppeteer" /tmp/pptr/node_modules/.bin/puppeteer browsers install chrome --install-deps
 
       - name: Run cron via Puppeteer
         env:

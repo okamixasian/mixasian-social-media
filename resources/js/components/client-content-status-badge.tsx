@@ -13,6 +13,21 @@ const statusColors: Record<string, string> = {
         'border-amber-600/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
 };
 
+const statusLabels: Record<string, string> = {
+    draft: 'Draft',
+    scheduled: 'Terjadwal',
+    publishing: 'Sedang dipublikasikan',
+    published: 'Terbit',
+    partially_published: 'Sebagian terbit',
+    needs_review: 'Perlu ditinjau',
+    failed: 'Gagal',
+    pending: 'Menunggu',
+    processing: 'Diproses',
+    waiting: 'Menunggu giliran',
+    sending: 'Mengirim',
+    review: 'Perlu ditinjau',
+};
+
 export function ClientContentStatusBadge({
     status,
     label,
@@ -22,17 +37,16 @@ export function ClientContentStatusBadge({
     label?: string;
     className?: string;
 }) {
+    const resolvedLabel =
+        label ?? statusLabels[status] ?? status.replaceAll('_', ' ');
+
     return (
         <Badge
             variant="outline"
-            title={label ? status.replaceAll('_', ' ') : undefined}
-            className={cn(
-                'max-w-full capitalize',
-                statusColors[status],
-                className,
-            )}
+            title={resolvedLabel}
+            className={cn('max-w-full', statusColors[status], className)}
         >
-            {label ?? status.replaceAll('_', ' ')}
+            {resolvedLabel}
         </Badge>
     );
 }

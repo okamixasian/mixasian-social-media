@@ -22,7 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useInitials } from '@/hooks/use-initials';
-import { uploadDraftFilesDirectly } from '@/lib/direct-upload';
+import {
+    convertImageToJpegIfNeeded,
+    uploadDraftFilesDirectly,
+} from '@/lib/direct-upload';
 import { cn } from '@/lib/utils';
 import { store, update } from '@/routes/clients/content';
 import { presign } from '@/routes/clients/media';
@@ -95,8 +98,17 @@ export function ClientDraftDialog({
         connection !== null &&
         !connection.needs_reconnect &&
         accountPictures === undefined;
-    const keepMedia = draft?.format === data.format;
-    const savedMedia = keepMedia ? draft.media : [];
+    const [removedMediaIndexes, setRemovedMediaIndexes] = useState<number[]>(
+        [],
+    );
+    const savedMediaEntries =
+        draft?.format === data.format
+            ? draft.media
+                  .map((asset, index) => ({ asset, index }))
+                  .filter(({ index }) => !removedMediaIndexes.includes(index))
+            : [];
+    const savedMedia = savedMediaEntries.map(({ asset }) => asset);
+    const keepMedia = savedMedia.length > 0;
     const savingUnfinishedCaption =
         !draft &&
         data.format !== 'story' &&
@@ -132,7 +144,7 @@ export function ClientDraftDialog({
     );
     const activeAssets = assets.filter(({ file }) => data.media.includes(file));
     const activeCover = coverPreview?.file === data.cover ? coverPreview : null;
-    const savedMusic = keepMedia ? draft?.music : null;
+    const savedMusic = draft?.format === data.format ? draft?.music : null;
     const selectedMusic =
         data.music && musicPreview?.file === data.music
             ? { name: data.music.name, url: musicPreview.url }
@@ -235,6 +247,7 @@ export function ClientDraftDialog({
                 key === 'remove_music',
         );
         if (uploadErrors.length > 0) form.clearErrors(...uploadErrors);
+        setRemovedMediaIndexes([]);
         setSizeError('');
     }
 
@@ -256,6 +269,30 @@ export function ClientDraftDialog({
 
         const hasFiles =
             data.media.length > 0 || data.cover !== null || data.music !== null;
+        const shouldConvertForInstagram =
+            data.platforms.includes('instagram') &&
+            (data.media.length > 0 || data.cover !== null);
+
+        let preparedMedia = data.media;
+        let preparedCover = data.cover;
+
+        if (shouldConvertForInstagram) {
+            try {
+                preparedMedia = await Promise.all(
+                    data.media.map((file) => convertImageToJpegIfNeeded(file)),
+                );
+                preparedCover = data.cover
+                    ? await convertImageToJpegIfNeeded(data.cover)
+                    : null;
+            } catch (error) {
+                setSizeError(
+                    error instanceof Error
+                        ? error.message
+                        : 'Gagal mengonversi gambar ke JPEG. Silakan gunakan file JPG.',
+                );
+                return;
+            }
+        }
 
         if (directMediaUpload) {
             let uploaded = {
@@ -277,8 +314,8 @@ export function ClientDraftDialog({
                     uploaded = await uploadDraftFilesDirectly({
                         presignUrl: presign.url(client.id),
                         format: data.format,
-                        media: data.media,
-                        cover: data.cover,
+                        media: preparedMedia,
+                        cover: preparedCover,
                         music: data.music,
                         onProgress: (percent) => setDirectProgress(percent),
                     });
@@ -308,6 +345,11 @@ export function ClientDraftDialog({
                     : {}),
                 remove_cover: values.remove_cover,
                 remove_music: values.remove_music,
+                ...(draft?.format === values.format &&
+                removedMediaIndexes.length > 0 &&
+                !uploaded.remote_media
+                    ? { remove_media_indexes: removedMediaIndexes }
+                    : {}),
                 ...(uploaded.remote_media
                     ? { remote_media: uploaded.remote_media }
                     : {}),
@@ -325,15 +367,30 @@ export function ClientDraftDialog({
             return;
         }
 
-        form.transform((values) =>
-            withoutSlot
+        form.transform((values) => {
+            const removeIndexes =
+                draft?.format === values.format &&
+                removedMediaIndexes.length > 0 &&
+                preparedMedia.length === 0
+                    ? { remove_media_indexes: removedMediaIndexes }
+                    : {};
+
+            return withoutSlot
                 ? {
                       ...values,
+                      media: preparedMedia,
+                      cover: preparedCover,
                       slot: null,
                       save_incomplete: savingUnfinishedCaption,
+                      ...removeIndexes,
                   }
-                : values,
-        );
+                : {
+                      ...values,
+                      media: preparedMedia,
+                      cover: preparedCover,
+                      ...removeIndexes,
+                  };
+        });
         form.post(route.action, {
             forceFormData: true,
             preserveScroll: Boolean(scheduleContext),
@@ -575,40 +632,70 @@ export function ClientDraftDialog({
                                     <InputError message={errors.caption} />
                                 </div>
                             )}
-                            <ClientDraftFileDrop
-                                key={data.format}
-                                id="content-files"
-                                label={
-                                    savedMedia.length > 0
-                                        ? 'Replace media (optional)'
-                                        : 'Upload content'
-                                }
-                                accept={settings.accept}
-                                multiple={settings.multiple}
-                                replaceInTile={data.format === 'reels'}
-                                maxFiles={settings.multiple ? 10 : 1}
-                                required={!keepMedia}
-                                disabled={isBusy}
-                                files={data.media}
-                                previews={activeAssets}
-                                savedFiles={savedMedia}
-                                help={
-                                    settings.help +
-                                    ' Total upload limit is 48 MB.'
-                                }
-                                error={sizeError || errors.media || filesError}
-                                onFilesChange={(files) => {
-                                    setData('media', files);
-                                    setSizeError('');
-                                }}
-                            />
+                            <div className="grid min-w-0 gap-2">
+                                <ClientDraftFileDrop
+                                    key={data.format}
+                                    id="content-files"
+                                    label={
+                                        savedMedia.length > 0
+                                            ? 'Replace media (optional)'
+                                            : 'Upload content'
+                                    }
+                                    accept={settings.accept}
+                                    multiple={settings.multiple}
+                                    maxFiles={settings.multiple ? 10 : 1}
+                                    required={!keepMedia}
+                                    disabled={isBusy}
+                                    files={data.media}
+                                    previews={activeAssets}
+                                    savedFiles={savedMedia}
+                                    onRemoveSaved={(visibleIndex) => {
+                                        const originalIndex =
+                                            savedMediaEntries[visibleIndex]
+                                                ?.index;
+                                        if (originalIndex === undefined) return;
+                                        setRemovedMediaIndexes((current) =>
+                                            current.includes(originalIndex)
+                                                ? current
+                                                : [...current, originalIndex],
+                                        );
+                                    }}
+                                    help={
+                                        settings.help +
+                                        ' Total upload limit is 48 MB.'
+                                    }
+                                    error={
+                                        sizeError || errors.media || filesError
+                                    }
+                                    onFilesChange={(files) => {
+                                        setData('media', files);
+                                        setSizeError('');
+                                    }}
+                                />
+                                {removedMediaIndexes.length > 0 &&
+                                    draft?.format === data.format &&
+                                    draft.media.length > 0 &&
+                                    data.media.length === 0 && (
+                                        <Button
+                                            type="button"
+                                            variant="link"
+                                            size="sm"
+                                            className="w-fit px-0"
+                                            disabled={isBusy}
+                                            onClick={() =>
+                                                setRemovedMediaIndexes([])
+                                            }
+                                        >
+                                            Restore saved media
+                                        </Button>
+                                    )}
+                            </div>
                             {data.format === 'reels' && (
                                 <div className="grid min-w-0 gap-2">
                                     <ClientDraftFileDrop
                                         id="content-cover"
                                         label="Cover image (optional)"
                                         accept={formats.feed.accept}
-                                        replaceInTile
                                         disabled={isBusy}
                                         files={data.cover ? [data.cover] : []}
                                         previews={

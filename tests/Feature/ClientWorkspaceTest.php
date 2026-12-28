@@ -99,6 +99,25 @@ class ClientWorkspaceTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_weekly_schedule_normalizes_seconds_and_rejects_invalid_times(): void
+    {
+        $client = Client::factory()->create();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+
+        $days = $client->scheduleDays();
+        $days[0] = ['enabled' => true, 'times' => ['09:30:00', ' 16:45:00 ']];
+
+        $this->put(route('clients.weekly-schedule.update', $client), ['days' => $days])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'detail']));
+
+        $this->assertSame(['09:30', '16:45'], $client->refresh()->scheduleDays()[0]['times']);
+
+        $days[0] = ['enabled' => true, 'times' => ['25:99']];
+        $this->put(route('clients.weekly-schedule.update', $client), ['days' => $days])
+            ->assertSessionHasErrors('days.0.times.0');
+    }
+
     public function test_team_can_upload_and_schedule_a_private_carousel_in_one_step(): void
     {
         $client = $this->clientWithSlots();

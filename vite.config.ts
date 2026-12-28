@@ -13,50 +13,13 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
         }),
-        inertia(),
+        inertia({ ssr: false }),
         react({ compiler: true }),
         tailwindcss(),
         wayfinder({
             formVariants: true,
         }),
     ]),
-    build: {
-        rolldownOptions: {
-            output: {
-                codeSplitting: {
-                    groups: [
-                        {
-                            name: 'vendor-react',
-                            priority: 30,
-                            test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
-                        },
-                        {
-                            name: 'vendor-inertia',
-                            priority: 25,
-                            test: /[\\/]node_modules[\\/]@inertiajs[\\/]/,
-                        },
-                        {
-                            name: 'vendor-icons',
-                            priority: 20,
-                            test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
-                        },
-                        {
-                            name: 'vendor-ui-core',
-                            priority: 15,
-                            includeDependenciesRecursively: false,
-                            test: /[\\/]node_modules[\\/]@radix-ui[\\/](utils|react-(slot|label|checkbox|primitive|compose-refs|context|use-controllable-state|use-effect-event|use-layout-effect|use-callback-ref|use-previous|use-size|presence|id|use-is-hydrated))[\\/]/,
-                        },
-                        {
-                            name: 'vendor-ui-app',
-                            priority: 10,
-                            includeDependenciesRecursively: false,
-                            test: /[\\/]node_modules[\\/](@radix-ui[\\/]react-(dialog|dropdown-menu|select|collapsible|tooltip|avatar|navigation-menu|toggle|toggle-group|separator|popper|menu|roving-focus|focus-scope|dismissable-layer|portal|focus-guards|collection|arrow|direction|visually-hidden|use-rect)|@floating-ui|aria-hidden|react-remove-scroll|react-remove-scroll-bar|react-style-singleton|use-sidecar|detect-node-es|get-nonce|@headlessui)[\\/]/,
-                        },
-                    ],
-                },
-            },
-        },
-    },
     server: {
         host: runningInDocker ? '0.0.0.0' : undefined,
         origin: runningInDocker ? 'http://localhost:5173' : undefined,
@@ -76,6 +39,7 @@ export default defineConfig({
                 '**/.codex/**',
                 '**/bootstrap/cache/**',
                 '**/docs/**',
+                '**/publish_content_mixasian/**',
                 '**/storage/framework/**',
                 '**/storage/logs/**',
             ],

@@ -70,6 +70,8 @@ class StoreClientContentRequest extends FormRequest
             'remote_media.*.size' => ['required', 'integer', 'min:1', 'max:'.($isFeed ? self::MAX_IMAGE_BYTES : self::MAX_VIDEO_BYTES)],
             'remove_cover' => ['sometimes', 'boolean'],
             'remove_music' => ['sometimes', 'boolean'],
+            'remove_media_indexes' => ['sometimes', 'array', 'list'],
+            'remove_media_indexes.*' => ['required', 'integer', 'distinct', 'min:0'],
             'music' => ['exclude_if:format,feed', 'nullable', 'file', 'extensions:mp3,wav', 'mimetypes:'.implode(',', self::AUDIO_MIMES), 'max:8192'],
             'remote_music' => [$allowRemote ? 'exclude_if:format,feed' : 'prohibited', 'nullable', 'array'],
             'remote_music.path' => ['required_with:remote_music', 'string', 'max:512'],
@@ -124,9 +126,9 @@ class StoreClientContentRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'media.*' => 'media file',
-            'remote_media.*' => 'media file',
-            'platforms.*' => 'publishing platform',
+            'media.*' => __('media file'),
+            'remote_media.*' => __('media file'),
+            'platforms.*' => __('publishing platform'),
         ];
     }
 

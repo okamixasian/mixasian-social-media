@@ -56,7 +56,7 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@putenv FORCE_COLOR=1",
-            "npx concurrently -c \"blue.bold,magenta.bold,yellow.bold,green.bold,cyan.bold\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"pnpm run dev\" \"php artisan schedule:work\" \"cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test\" --names=\"server,queue,vite,scheduler,tunnel\""
+            "npx concurrently -c \"blue.bold,magenta.bold,yellow.bold,green.bold\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"pnpm run dev\" \"php artisan schedule:work\" --names=\"server,queue,vite,scheduler\""
         ],
         "tunnel": [
             "Composer\\Config::disableProcessTimeout",
@@ -70,6 +70,14 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "pnpm run check",
+            "pnpm run types:check",
+            "pnpm run build",
+            "@test"
+        ],
+        "ci:check-local": [
+            "Composer\\Config::disableProcessTimeout",
+            "pnpm run check:fix",
             "pnpm run check",
             "pnpm run types:check",
             "pnpm run build",

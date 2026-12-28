@@ -40,3 +40,7 @@ Artisan::command('content:sync-insights', function (SyncDuePublicationInsights $
 Schedule::command('content:sync-insights')->everyFifteenMinutes()->withoutOverlapping(10);
 Schedule::command('content:publish-due')->everyMinute()->withoutOverlapping(5);
 Schedule::command('content:confirm-instagram')->everyTwoMinutes()->withoutOverlapping(5);
+
+if (app()->isLocal()) {
+    Schedule::command('debugbar:clear')->hourly();
+}

@@ -2,7 +2,7 @@ import { check } from 'k6';
 import http from 'k6/http';
 
 const TARGET = __ENV.TARGET_URL || 'https://performance.mixasian.com/login.php';
-const VUS = Number(__ENV.VUS || 10);
+const VUS = Number(__ENV.VUS || 200);
 const DURATION = __ENV.DURATION || '10s';
 
 export const options = {

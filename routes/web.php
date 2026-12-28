@@ -24,6 +24,13 @@ Route::get('/', fn (Request $request): RedirectResponse => to_route(
     $request->user() ? 'dashboard' : 'login',
 ))->name('home');
 
+Route::get('privacy-policy', fn (): Response => Inertia::render('legal/privacy-policy'))
+    ->name('legal.privacy');
+Route::get('terms-of-service', fn (): Response => Inertia::render('legal/terms-of-service'))
+    ->name('legal.terms');
+Route::get('data-deletion', fn (): Response => Inertia::render('legal/data-deletion'))
+    ->name('legal.data-deletion');
+
 Route::get('/_deploy/{command}', function (Request $request, string $command) {
     $token = config('app.deploy_token');
     $providedToken = $request->query('token');
