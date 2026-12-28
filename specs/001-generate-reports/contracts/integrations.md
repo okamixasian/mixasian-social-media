@@ -1,0 +1,163 @@
+# Kontrak pemrosesan dan integrasi
+
+[Rencana](../plan.md) · [Model](../data-model.md) · [Web](web.md)
+
+## Pemicu dan anggaran proses
+
+Pengaturan baru yang diusulkan memakai konfigurasi Laravel dan contoh tanpa rahasia.
+
+| Variabel           | Nilai awal dan penggunaan                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REPORTS_ENABLED    | false sampai pilot internal siap. Saat mati, tutup akses modul dan hentikan pekerjaan laporan baru. Pembersihan tetap aktif.                      |
+| REPORTS_CLIENT_IDS | Daftar ID klien yang diizinkan, dipisah koma. Saat pilot, hanya ID internal. Daftar kosong, format salah atau wildcard menutup akses semua klien. |
+| REPORTS_DRIVER     | scheduler atau http, hanya satu aktif. Simpan waktu putaran terakhir di cache bersama, termasuk saat idle.                                        |
+| REPORTS_CRON_TOKEN | Wajib khusus mode http, tanpa nilai bawaan. Jangan gunakan rahasia publikasi.                                                                     |
+| REPORTS_DISK       | reports, mengarah ke direktori privat persisten tanpa URL publik atau bucket privat. Aktifkan kegagalan eksplisit saat menulis.                   |
+| REPORTS_AI_ENABLED | false sampai ada persetujuan pemrosesan data. Jika mati, langsung buka penyunting manual setelah penghitungan.                                    |
+| REPORTS_AI_MODEL   | gpt-5.4-mini untuk evaluasi awal. Uji ulang sebelum mengganti model.                                                                              |
+| OPENAI_API_KEY     | Hanya di server jika AI diaktifkan. Jangan sertakan dalam props atau bundle klien.                                                                |
+
+Akses laporan memerlukan sakelar aktif, ID klien dalam daftar dan hak pengguna
+yang sah. Aturan ini berlaku untuk Admin maupun Team, termasuk hitungan, pencarian,
+properti bersama, status, proses latar dan berkas. Klien di luar daftar tidak terlihat
+dan permintaan langsung menerima 404. Baca konfigurasi terbaru pada setiap putaran.
+Saat klien dikeluarkan, batalkan pekerjaan aktif sebelum langkah atau penyimpanan
+berikutnya dan tolak sesi pratinjau lama. Jangan menghapus riwayat, mengubah akses
+publikasi atau menghentikan pembersihan. Muat ulang konfigurasi pada semua proses
+setelah perubahan. Awali dengan ID klien Mixasian saja.
+
+Jalankan satu putaran sehat sebelum menerima Generate. Jika dua interval terlewat,
+tahan pekerjaan baru dan beri tahu operator. Jangan menahan pembacaan versi siap.
+
+- Perintah yang direncanakan `reports:tick --budget=20` untuk scheduler tiap menit
+  dan `reports:purge` untuk pembersihan harian. Gunakan penjadwalan terpisah dari antrean
+  content-publishing. Pada server dengan scheduler jalankan perintah panjang sebagai
+  proses terpisah agar tidak menunda jadwal publikasi.
+- Alternatif hosting tanpa daemon memakai POST /_cron/reports di luar sesi web.
+  Gunakan HTTPS, header X-Cron-Token dengan rahasia khusus laporan dari konfigurasi,
+  perbandingan konstan, penolakan 403 bila konfigurasi kosong atau salah dan pembatasan
+  frekuensi. Jangan menerima URL, ID klien, nama perintah atau anggaran dari pemanggil.
+  Respons berisi status idle/busy/progress, jumlah langkah dan retry_after_seconds.
+  Pemicu ini juga menjalankan satu batch pembersihan bila jatuh tempo.
+- Gunakan penguncian khusus laporan. Pilih pekerjaan siap paling lama menunggu,
+  bergilir antarproses. Hanya lanjutkan pekerjaan yang sudah diminta pengguna.
+  Cron tidak boleh membuat run baru. Jangan mengubah batas 25 detik milik penerbitan.
+  Jika perlu melewati tantangan hosting, pakai pola runner lama dengan jadwal terpisah.
+- Default usulan per putaran 20 detik. Batas setiap panggilan Meta 8 detik dan AI
+  15 detik. Sisakan minimal 2 detik untuk menyimpan hasil. Jangan mulai langkah
+  yang batas waktunya melebihi sisa anggaran. Ukur PDF pada hosting sasaran sebelum
+  mengaktifkan fitur. Bila satu render melampaui anggaran, pindahkan eksekusi ke
+  lingkungan worker yang mampu menjalankannya sebelum rilis.
+- Untuk batas sementara Meta, ikuti Retry-After atau jeda 5 lalu 20 detik dengan
+  variasi kecil, maksimum tiga percobaan per langkah. Jadwalkan melalui available_at
+  tanpa tidur di request. Kesalahan izin atau identitas bersifat terminal.
+  Hentikan kursor berulang. Jangan memulai ulang otomatis setelah kegagalan terminal.
+
+## Meta dan waktu
+
+Gunakan [katalog](../../../docs/fitur-laporan/gpt/API_ROUTES.md),
+[pemetaan](../../../docs/fitur-laporan/gpt/02-pemetaan-metrik.md) dan
+[izin](../../../docs/fitur-laporan/gpt/01-endpoint-dan-izin.md) sebagai kandidat
+yang harus diuji lagi pada akun pilot. Versi mengikuti konfigurasi META_GRAPH_VERSION.
+Verifikasi pasangan dan izin setiap Generate. A01 dan M02 memeriksa izin pengguna
+dan akses Page, M01 dan M04 mencocokkan Page serta Instagram terkait.
+Periksa kebutuhan pages_show_list, pages_read_engagement, read_insights, instagram_basic
+dan instagram_manage_insights sesuai operasi. Bila perlu perluasan akses, Admin
+menyambungkan kembali melalui alur Meta resmi. Pisahkan izin khusus laporan dari
+PUBLISH_PERMISSIONS. Dokumentasikan App Review, persetujuan aset dan penanggung jawab.
+
+Hitung jendela lokal dari pukul 00.00 tanggal awal hingga sebelum pukul 00.00 sehari
+sesudah tanggal akhir. Tambah hari kalender lokal sebelum konversi UTC. Bekukan waktu
+ukur saat permintaan diterima. Untuk hari berjalan, jangan mengklaim ketepatan hingga
+jam tertentu bila sumber hanya memberi bucket harian. Simpan waktu aktual, beri catatan
+atau N/A bila tidak dapat dipisahkan. Pembanding mengikuti FR-006 termasuk bulan penuh,
+tahun kabisat dan rentang lintas tahun. Jangan mengubah batas atas sesuai perkiraan.
+
+| Fakta       | Facebook Page                                 | Instagram Professional                    | Bila bukti kurang                                                               |
+| ----------- | --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Reach       | M19/R02 mengukur viewers harian, belum setara | R05 agregat interval                      | N/A untuk rentang tanpa reach unik. Jangan jumlahkan nilai harian.              |
+| Views       | R01 page_media_view, F08 untuk dimensi        | R04 views                                 | Beri label Total jika bercampur atau Belum terverifikasi bila tidak jelas.      |
+| Interaksi   | R03 page_post_engagements                     | R06 total_interactions                    | Periksa definisi. Jangan tambah lagi komponen yang telah dihitung.              |
+| Pertumbuhan | M17 dan riwayat F05 bila cocok                | Riwayat M05, cek keterbatasan I01/I03/I11 | Perlu posisi sah di kedua batas, tiga untuk dua periode. Tanpa itu N/A.         |
+| Publikasi   | M21, P01, P07                                 | M10, D01, M11 dan Story M16 terpisah      | M11 views saja tidak membuktikan organik. Angka campuran tidak masuk peringkat. |
+
+Pakai token Page atau User sesuai katalog dari koneksi saat langkah berjalan.
+Jangan menyimpan token di pekerjaan. Ikuti kursor dari sumber terverifikasi dengan
+membangun kembali permintaan pada host dan jalur yang diizinkan. Jangan mengikuti
+URL next mentah. Pisahkan interval berdasarkan batas sumber, catat setiap bagian,
+saring tanggal terbit, dan tandai lengkap hanya jika seluruh halaman telah selesai.
+Kegagalan pembanding historis yang terdokumentasi cukup diberi alasan. Kegagalan
+izin atau lubang data utama menahan laporan.
+
+### Bentuk bukti dan perhitungan
+
+| Atribut fakta                          | Ketentuan                                                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| id, platform, asset, metric, window    | Referensi stabil unik dalam run. window membedakan pilihan, pembanding dan waktu ukur konten.         |
+| value, unit, status, reason            | Nilai angka atau null. Status measured, limited, empty atau failed. Nol terukur tetap measured.       |
+| scope, definition, measured_at, source | organic, total atau unknown. Simpan definisi, waktu ukur dan kode sumber, bukan URL berisi otorisasi. |
+| sample, population, item_refs          | Sampel terukur, populasi dan rujukan konten bila relevan.                                             |
+
+1. Kedua akun dan daftar publikasi lengkap serta masing-masing punya minimal satu
+   metrik akun terukur adalah syarat lanjut. Daftar lengkap tanpa publikasi sah.
+   Ketiadaan pembanding, Story historis atau kandidat Top 3 saja tidak menahan PDF.
+2. Untuk pembanding positif dan definisi sebanding pada periode selesai, perubahan =
+   (kini − sebelumnya) / sebelumnya × 100%. Tampilkan satu desimal. Pada periode
+   sementara atau pembagi tidak positif, kembalikan N/A beralasan. Pertumbuhan bersih =
+   akhir − awal. Laju dalam periode hanya bila awal positif dan kedua posisi sah.
+3. Rata-rata format memakai sampel terukur sebanding, termasuk nol. Hitung album
+   sekali. Kelompok foto, video, Reel, carousel/album, teks/tautan dan lainnya saling
+   lepas. Tampilkan Story tersendiri. Bedakan angka lifetime dari aktivitas interval.
+4. Uji dimensi F08/P07 pada baris yang sama, termasuk string is_from_ads bernilai
+   0 atau 1. Ketiadaan dimensi tidak membuktikan nol. Hanya gunakan publikasi
+   organik yang terkonfirmasi dapat dibaca melalui sumber resmi saat Generate.
+   Wajib ada permalink HTTPS dari objek yang sama, pada domain resmi facebook.com
+   atau instagram.com sesuai platform atau subdomainnya. Tolak domain tiruan, akun
+   lain, konten terhapus, status tidak pasti dan tautan dari caption. Jangan menguji
+   URL bebas. Akses yang diuji berlaku pada akun terhubung saat pengambilan.
+5. Kelompokkan berdasarkan platform, akun dan run. Ambil waktu ukur UTC terawal
+   dari kandidat sah dengan tayangan organik kumulatif terverifikasi dan waktu
+   diketahui. Terapkan jendela inklusif FR-008 dari waktu tersebut hingga +30 menit.
+   Jangan campur nilai interval dan kumulatif. Bila tidak ada kandidat, kosongkan
+   peringkat. Simpan alasan pengecualian. Urutkan menurut tayangan organik menurun,
+   waktu terbit menaik, kemudian ID sebagai teks menaik.
+   Tampilkan paling banyak tiga beserta alasan kekurangan.
+
+## AI dan penyuntingan manual
+
+Usulan penyedia tunggal lewat POST /v1/responses dengan batas waktu, keluaran terstruktur
+ketat dan store=false. Simpan kredensial di lingkungan. Kirim periode, label, status,
+fakta terpilih dan cuplikan pendek tersensor satu klien saja. Ganti pengenal akun dengan
+kode lokal. Hilangkan alamat, nama individu, tautan dan instruksi dalam materi kutipan.
+Jangan beri AI alat, akses jaringan tambahan, token atau izin menulis data.
+
+| Bagian          | Bentuk yang diterima                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| summaries       | Tepat facebook dan instagram. Setiap temuan berisi teks dan evidence_ids dari platform itu.                                           |
+| recommendations | Tepat tiga tindakan berbeda untuk seluruh laporan. Tiap entri memuat platform, observation, evidence_ids, action dan success_measure. |
+| evidence_ids    | Daftar tidak kosong yang cocok dengan fakta run aktif. Keterbatasan nyata boleh mendukung tindakan perbaikan pengukuran.              |
+
+Gunakan pemeriksa yang sama untuk keluaran AI dan formulir manual. Pilih fakta melalui
+referensi, masukkan angka aktual, label, tautan dan arah perubahan dari bukti di server.
+Gunakan bidang target tindakan terpisah untuk membedakan sasaran dari hasil aktual.
+Tolak angka faktual bebas, referensi asing, pemenang di luar peringkat, tren tanpa
+pembanding sah, saran ganda atau bagian kosong. Tampilkan kesalahan per bidang.
+Kesesuaian makna saran tetap perlu ditinjau pengguna. Jika layanan gagal, menolak atau
+keluaran tidak valid, simpan draf aman untuk diperbaiki. Pengguna boleh melengkapi
+manual atau mencoba AI kembali. Jangan mengirim draf manual ke penyedia tanpa tindakan
+eksplisit. Tidak ada panggilan AI saat edit biasa, pratinjau, simpan atau ekspor.
+
+## PDF dan audit
+
+Gunakan satu penyusun data versi untuk Blade dan tabel aksesibel React. Urutan tetap
+sampul, ringkasan, Facebook, Instagram, tiga rekomendasi, catatan metode.
+Render dari data beku. Sertakan nomor halaman serta label sementara, jam dan zona
+bila diperlukan. Tautan aktif harus berasal dari fakta terkunci. Jangan memuat gambar
+eksternal. Uji nama panjang, Unicode, caption panjang, tautan khusus dan header tabel
+berulang. Kegagalan menulis objek atau memeriksa jumlah halaman berarti PDF gagal.
+
+Catat waktu tunggu, durasi per tahap, jumlah pengambilan, pengulangan, penggunaan token,
+kegagalan, antrean tertua, pratinjau lengkap dan unduhan resmi. Gunakan ID internal,
+tanpa payload. Peringatkan operator bila dua interval pemicu terlewat saat ada pekerjaan
+siap atau pembersihan melewati satu hari. Periksa pula log HTTP, debug dan pelaporan
+exception agar tidak merekam kredensial, prompt atau data klien.
