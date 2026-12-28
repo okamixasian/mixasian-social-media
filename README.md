@@ -415,6 +415,21 @@ Untuk hosting seperti `dashboard.free-hosting.org` (tanpa cron/queue daemon, `pr
 
 ## Pengujian & Quality Check
 
+### Menyiapkan `.env.testing` (Opsional)
+
+Jika file `.env.testing` tidak ada dan `DB_CONNECTION` tidak diset lewat environment OS/CI, test suite otomatis menggunakan **SQLite in-memory** (`:memory:`) lewat [`tests/TestCase.php`](tests/TestCase.php) sehingga database lokal di `.env` tidak tersentuh.
+
+Jika ingin menjalankan test dengan MySQL (menyamai CI GitHub Actions), buat file `.env.testing` dari template [`.env.testing.example`](.env.testing.example):
+
+```bash
+cp .env.testing.example .env.testing
+php artisan key:generate --env=testing
+```
+
+Lalu pastikan database MySQL khusus testing (default: `mixasian_sosmed_test`) sudah dibuat, atau sesuaikan `DB_CONNECTION`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env.testing`.
+
+### Menjalankan Pemeriksaan
+
 Jalankan seluruh rangkaian pemeriksaan CI (`pnpm run check`, `pnpm run types:check`, `pnpm run build`, `pint --parallel --test`, `phpstan analyse`, dan `php artisan test`) dengan satu perintah:
 
 ```bash
