@@ -293,7 +293,7 @@ class MetaContentPublisher
      */
     private function send(string $method, string $path, string $token, array $fields, ?array $upload = null): array
     {
-        $request = $this->graph->authenticatedRequest($token, timeout: 7);
+        $request = $this->graph->authenticatedRequest($token, timeout: 20);
         if ($upload !== null) {
             [$stream, $name, $mime] = $upload;
             $request->attach('source', $stream, $name, ['Content-Type' => $mime]);
