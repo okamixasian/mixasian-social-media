@@ -8,55 +8,28 @@ use App\Http\Controllers\ClientMetaController;
 use App\Http\Controllers\ClientTestContentController;
 use App\Http\Controllers\ClientWorkspaceController;
 use App\Http\Controllers\CronController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeployController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Inertia\Response;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 
-Route::get('/', fn (Request $request): RedirectResponse => to_route(
-    $request->user() ? 'dashboard' : 'login',
-))->name('home');
+Route::get('/', HomeController::class)->name('home');
 
-Route::get('privacy-policy', fn (): Response => Inertia::render('legal/privacy-policy'))
+Route::get('privacy-policy', [LegalController::class, 'privacyPolicy'])
     ->name('legal.privacy');
-Route::get('terms-of-service', fn (): Response => Inertia::render('legal/terms-of-service'))
+Route::get('terms-of-service', [LegalController::class, 'termsOfService'])
     ->name('legal.terms');
-Route::get('data-deletion', fn (): Response => Inertia::render('legal/data-deletion'))
+Route::get('data-deletion', [LegalController::class, 'dataDeletion'])
     ->name('legal.data-deletion');
 
-Route::get('/_deploy/{command}', function (Request $request, string $command) {
-    $token = config('app.deploy_token');
-    $providedToken = $request->query('token');
-
-    // Tolak akses jika token kosong, bukan string, atau tidak cocok
-    if (! is_string($token) || $token === '' || ! is_string($providedToken) || ! hash_equals($token, $providedToken)) {
-        abort(403, 'Akses ditolak.');
-    }
-
-    // Daftar perintah yang diizinkan (whitelist)
-    $allowedCommands = [
-        'migrate' => ['migrate', []],
-        // 'storage-link' => ['storage:link', []],
-        'clear' => ['optimize:clear', []],
-        'optimize' => ['optimize', []],
-    ];
-
-    if (! array_key_exists($command, $allowedCommands)) {
-        abort(404, 'Perintah tidak dikenali.');
-    }
-
-    [$artisanCmd, $params] = $allowedCommands[$command];
-    Artisan::call($artisanCmd, $params);
-
-    return response('<pre>'.e(Artisan::output()).'</pre>', 200);
-})->withoutMiddleware('web');
+Route::get('/_deploy/{command}', DeployController::class)
+    ->withoutMiddleware('web');
 
 Route::get('/_cron/health', [CronController::class, 'health'])
     ->withoutMiddleware('web')->name('cron.health');
@@ -71,9 +44,7 @@ Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');
 
 Route::middleware('auth')->group(function () {
-    Route::get('dashboard', fn (): Response => Inertia::render('dashboard', [
-        'today' => now('Asia/Makassar')->format('l d-m-Y'),
-    ]))->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::resource('clients', ClientController::class)->only('index');
     Route::get('schedule', ScheduleController::class)->name('schedule');
