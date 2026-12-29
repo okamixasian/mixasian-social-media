@@ -77,10 +77,17 @@ class ClientMetaConnectionTest extends TestCase
         $state = $this->startFlow();
         $originalFlow = session()->get(ClientMetaSession::KEY);
         $callback = route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']);
-        $response = $this->get($callback);
+        $selectionUrl = route('clients.meta.add.show');
+        $this->get($callback)->assertRedirect($selectionUrl);
+        $this->assertDatabaseCount('clients', 0);
+        $this->get($selectionUrl)->assertInertia(fn (Assert $page) => $page
+            ->component('clients/connect-meta')
+            ->has('choices', 1)
+            ->where('choices.0.facebook_page_id', '12345678910'));
 
+        $response = $this->post(route('clients.meta.add.store'), ['page_id' => '12345678910']);
         $client = Client::query()->sole();
-        $response->assertRedirect($this->managementUrl($client));
+        $response->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'detail']));
         $this->assertSame('Mixasian Studio', $client->name);
         $this->assertTrue($client->is_active);
         $this->assertSame('98765432101', $client->metaConnection()->sole()->instagram_account_id);
@@ -94,9 +101,9 @@ class ClientMetaConnectionTest extends TestCase
                 ->where('metaManagement.connection.instagram_username', 'mixasian.studio')
                 ->where('metaManagement.connection.needs_reconnect', false));
 
-        $this->get($callback)->assertRedirect(route('clients.index'));
+        $this->get($callback)->assertRedirect(route('home'));
         $this->withSession([ClientMetaSession::KEY => $originalFlow])
-            ->get($callback)->assertRedirect(route('clients.index'));
+            ->get($callback)->assertRedirect(route('home'));
         $this->assertDatabaseCount('clients', 1);
         $this->assertDatabaseCount('client_meta_connections', 1);
     }
@@ -142,7 +149,7 @@ class ClientMetaConnectionTest extends TestCase
         $oldSelection = session()->get(ClientMetaSession::KEY);
         $response = $this->post($storeUrl, ['page_id' => '24681012']);
         $client = Client::query()->sole();
-        $response->assertRedirect($this->managementUrl($client));
+        $response->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'detail']));
         $this->assertSame('Partner Studio', $client->name);
         $this->assertTrue($client->is_active);
         $this->assertSame('partner.studio', $client->metaConnection()->sole()->instagram_username);
@@ -150,7 +157,7 @@ class ClientMetaConnectionTest extends TestCase
             && str_contains($request->url(), 'input_token=partner-page-token'));
 
         $this->withSession([ClientMetaSession::KEY => $oldSelection])
-            ->post($storeUrl, ['page_id' => '12345678910'])->assertRedirect(route('clients.index'));
+            ->post($storeUrl, ['page_id' => '12345678910'])->assertRedirect(route('home'));
         $this->assertDatabaseCount('clients', 1);
         $this->assertDatabaseCount('client_meta_connections', 1);
     }
@@ -183,7 +190,7 @@ class ClientMetaConnectionTest extends TestCase
         $this->fakeAuthorization(additionalPages: [$this->partnerPage()], granularScopes: $scopes);
 
         $this->get(route('clients.meta.callback', ['state' => $this->startFlow(), 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'))
+            ->assertRedirect(route('home'))
             ->assertInertiaFlash('toast.message', 'No eligible account pair matches the assets selected in Facebook. Review your Facebook selections and reconnect.');
 
         $this->assertDatabaseCount('clients', 0);
@@ -228,11 +235,11 @@ class ClientMetaConnectionTest extends TestCase
         $state = $this->startFlow();
 
         $this->get(route('clients.meta.callback', ['state' => $state, 'error' => 'access_denied']))
-            ->assertRedirect(route('clients.index'))
+            ->assertRedirect(route('home'))
             ->assertInertiaFlash('toast.message', 'Meta authorization was cancelled. Start the connection again.');
 
         $this->get(route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
 
         Http::assertNothingSent();
         $this->assertDatabaseCount('clients', 0);
@@ -244,7 +251,7 @@ class ClientMetaConnectionTest extends TestCase
         $this->signInAsAdmin();
         $this->fakeAuthorization(includeEligiblePage: false);
         $this->get(route('clients.meta.callback', ['state' => $this->startFlow(), 'code' => 'empty']))
-            ->assertRedirect(route('clients.index'))
+            ->assertRedirect(route('home'))
             ->assertInertiaFlash('toast.message', 'No eligible Facebook Page was found. Check that it is linked to Instagram Business and that you have permission to create content.');
         $this->assertDatabaseCount('clients', 0);
         $this->assertNoPageTokenCheck();
@@ -259,7 +266,9 @@ class ClientMetaConnectionTest extends TestCase
         Http::fake(['*/debug_token*' => Http::response(['data' => ['app_id' => '99999', 'is_valid' => true]])]);
 
         $this->get(route('clients.meta.callback', ['state' => $this->startFlow(), 'code' => 'invalid-token']))
-            ->assertRedirect(route('clients.index'))
+            ->assertRedirect(route('clients.meta.add.show'));
+        $this->post(route('clients.meta.add.store'), ['page_id' => '12345678910'])
+            ->assertRedirect(route('home'))
             ->assertInertiaFlash('toast.message', 'Meta did not verify the Page token. Start the connection again.');
 
         $this->assertDatabaseCount('clients', 0);
@@ -279,6 +288,8 @@ class ClientMetaConnectionTest extends TestCase
 
         $state = $this->startFlow();
         $this->get(route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']))
+            ->assertRedirect(route('clients.meta.add.show'));
+        $this->post(route('clients.meta.add.store'), ['page_id' => '12345678910'])
             ->assertServerError();
 
         $this->assertDatabaseCount('clients', 0);
@@ -292,7 +303,7 @@ class ClientMetaConnectionTest extends TestCase
         $this->signInAsAdmin();
 
         $this->get(route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'))
+            ->assertRedirect(route('home'))
             ->assertInertiaFlash('toast.type', 'error');
 
         Http::assertNothingSent();
@@ -543,21 +554,21 @@ class ClientMetaConnectionTest extends TestCase
         $this->signInAsAdmin();
 
         $this->get(route('clients.meta.callback', ['state' => 'unexpected', 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
 
         $state = $this->startFlow($client);
         $this->get(route('clients.meta.callback', ['state' => 'different', 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
         $this->travel(11)->minutes();
         $this->get(route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
         $this->travelBack();
 
         $state = $this->startFlow($client);
         $this->get(route('clients.meta.callback', ['state' => $state, 'error' => 'access_denied']))
             ->assertRedirect($this->managementUrl($client));
         $this->get(route('clients.meta.callback', ['state' => $state, 'code' => 'test-code']))
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
 
         Http::assertNothingSent();
         $this->assertDatabaseCount('client_meta_connections', 0);
@@ -575,7 +586,7 @@ class ClientMetaConnectionTest extends TestCase
             ->assertRedirect($this->managementUrl($client));
 
         $this->post(route('clients.meta.add.store'), ['page_id' => '12345678910'])
-            ->assertRedirect(route('clients.index'));
+            ->assertRedirect(route('home'));
         $this->assertDatabaseCount('clients', 2);
 
         $this->post(route('clients.meta.store', $unrelated), ['page_id' => '12345678910'])
@@ -656,13 +667,11 @@ class ClientMetaConnectionTest extends TestCase
         $this->post(route('clients.meta.check', $assigned))->assertForbidden();
         $this->delete(route('clients.meta.destroy', $assigned))->assertForbidden();
 
-        $this->get(route('clients.index'))
+        $this->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('sidebarClients', 1)
                 ->where('sidebarClients.0.id', $assigned->id)
-                ->has('clients.data', 1)
-                ->where('clients.data.0.meta_connection.facebook_page_name', 'Mixasian Studio')
-                ->missing('clients.data.0.meta_connection.access_token'));
+                ->where('sidebarClients.0.meta_connection.facebook_page_name', 'Mixasian Studio'));
         Http::assertNothingSent();
     }
 
@@ -676,7 +685,7 @@ class ClientMetaConnectionTest extends TestCase
         $member = User::factory()->create(['role' => UserRole::Team]);
         $member->assignedClients()->attach([$unconnected->id, $connected->id]);
         $this->actingAs($member);
-        $this->get(route('dashboard'))
+        $this->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('sidebarClients', 2)
                 ->where('sidebarClients.0.id', $connected->id)
@@ -692,7 +701,7 @@ class ClientMetaConnectionTest extends TestCase
         $this->get(route('clients.show', ['client' => $unassigned, 'tab' => 'detail']))->assertNotFound();
 
         $this->signInAsAdmin();
-        $this->get(route('dashboard'))
+        $this->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('sidebarClients', 3)
                 ->where('sidebarClients.2.id', $unassigned->id));
@@ -729,9 +738,9 @@ class ClientMetaConnectionTest extends TestCase
             },
         ]);
 
-        $page = $this->get(route('clients.index'))
+        $page = $this->get(route('home'))
             ->assertInertia(fn (Assert $props) => $props
-                ->has('clients.data', 2)
+                ->has('sidebarClients', 2)
                 ->missing('clientProfilePictures'));
 
         Http::assertNothingSent();
@@ -749,7 +758,7 @@ class ClientMetaConnectionTest extends TestCase
                 ])
                 ->missing("clientProfilePictures.{$unassigned->id}")));
 
-        $this->get(route('dashboard'))
+        $this->get(route('home'))
             ->assertInertia(fn (Assert $props) => $props
                 ->loadDeferredProps(fn (Assert $deferred) => $deferred
                     ->has('clientProfilePictures', 2)
@@ -781,17 +790,17 @@ class ClientMetaConnectionTest extends TestCase
         $this->actingAs($member);
         Http::fake(['*/12345678910?*' => Http::response($this->profilePictureResponse('initial'))]);
 
-        $dashboard = $this->get(route('dashboard'), $this->avatarHeaders())->assertOk();
+        $dashboard = $this->get(route('home'), $this->avatarHeaders())->assertOk();
         $onceKey = array_key_first($dashboard->json('onceProps'));
         $this->assertSame('clientProfilePictures', $dashboard->json('onceProps')[$onceKey]['prop']);
         $dashboard->assertJsonPath('deferredProps.client-profile-pictures', ['clientProfilePictures']);
 
-        $this->avatarSnapshot(route('dashboard'), 'dashboard')
+        $this->avatarSnapshot(route('home'), 'home')
             ->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/initial-facebook.jpg')
             ->assertJsonMissingPath("props.clientProfilePictures.{$private->id}");
 
         $headers = $this->avatarHeaders(['X-Inertia-Except-Once-Props' => $onceKey]);
-        foreach ([route('clients.index'), route('clients.show', ['client' => $client, 'tab' => 'detail'])] as $url) {
+        foreach ([route('home'), route('clients.show', ['client' => $client, 'tab' => 'detail'])] as $url) {
             $response = $this->get($url, $headers)->assertOk()
                 ->assertJsonMissingPath('deferredProps.client-profile-pictures')
                 ->assertJsonMissingPath('props.clientProfilePictures');
@@ -799,7 +808,7 @@ class ClientMetaConnectionTest extends TestCase
         }
 
         $member->assignedClients()->detach($client);
-        $this->get(route('clients.index'), $headers)->assertOk()
+        $this->get(route('home'), $headers)->assertOk()
             ->assertJsonPath('props.sidebarClients', [])
             ->assertJsonPath('props.clientProfilePictures', [])
             ->assertJsonMissingPath('onceProps')
@@ -819,7 +828,7 @@ class ClientMetaConnectionTest extends TestCase
             '*/debug_token?*' => Http::response(['data' => ['app_id' => '12345', 'is_valid' => true]]),
         ]);
 
-        $before = $this->avatarSnapshot(route('dashboard'), 'dashboard');
+        $before = $this->avatarSnapshot(route('home'), 'home');
         $onceKey = array_key_first($before->json('onceProps'));
         $identity = $before->json('props.sidebarClients.0.avatar_key');
         $before->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/initial-facebook.jpg');
@@ -828,13 +837,13 @@ class ClientMetaConnectionTest extends TestCase
             'facebook_page_id', 'facebook_page_name', 'instagram_account_id', 'instagram_username', 'access_token',
         ]));
 
-        $this->get(route('dashboard'), $this->avatarHeaders(['X-Inertia-Except-Once-Props' => $onceKey]))
+        $this->get(route('home'), $this->avatarHeaders(['X-Inertia-Except-Once-Props' => $onceKey]))
             ->assertOk()
             ->assertJsonPath('props.sidebarClients.0.avatar_key', $identity)
             ->assertJsonMissingPath('props.clientProfilePictures')
             ->assertJsonPath('deferredProps.client-profile-pictures', ['clientProfilePictures']);
 
-        $after = $this->avatarSnapshot(route('dashboard'), 'dashboard');
+        $after = $this->avatarSnapshot(route('home'), 'home');
         $this->assertNotSame($onceKey, array_key_first($after->json('onceProps')));
         $after->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/updated-facebook.jpg')
             ->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.instagram_profile_picture_url", 'https://scontent.xx.fbcdn.net/updated-instagram.jpg');
@@ -855,7 +864,7 @@ class ClientMetaConnectionTest extends TestCase
             '*/debug_token?*' => Http::response(['data' => ['app_id' => '12345', 'is_valid' => true]]),
         ]);
 
-        $before = $this->avatarSnapshot(route('clients.index'), 'clients/index');
+        $before = $this->avatarSnapshot(route('home'), 'home');
         $before->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/initial-facebook.jpg');
         $previousIdentity = $before->json('props.sidebarClients.0.avatar_key');
 
@@ -867,14 +876,14 @@ class ClientMetaConnectionTest extends TestCase
             'access_token' => 'synthetic-replacement-token',
         ]);
 
-        $after = $this->avatarSnapshot(route('clients.index'), 'clients/index');
+        $after = $this->avatarSnapshot(route('home'), 'home');
         $this->assertNotSame($previousIdentity, $after->json('props.sidebarClients.0.avatar_key'));
         $after->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/replacement-facebook.jpg')
             ->assertJsonPath("props.clientProfilePictures.{$client->id}.pictures.instagram_profile_picture_url", 'https://scontent.xx.fbcdn.net/replacement-instagram.jpg')
             ->assertJsonPath("props.clientProfilePictures.{$other->id}.pictures.facebook_profile_picture_url", 'https://scontent.xx.fbcdn.net/unchanged-facebook.jpg');
 
         $this->delete(route('clients.meta.destroy', $client))->assertRedirect($this->managementUrl($client));
-        $this->avatarSnapshot(route('clients.index'), 'clients/index')
+        $this->avatarSnapshot(route('home'), 'home')
             ->assertJsonPath('props.sidebarClients.0.meta_connection', null)
             ->assertJsonPath('props.sidebarClients.0.avatar_key', null)
             ->assertJsonMissingPath("props.clientProfilePictures.{$client->id}")

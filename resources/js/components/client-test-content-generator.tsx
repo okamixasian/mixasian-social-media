@@ -197,7 +197,7 @@ function BatchSetup({
                     role="group"
                     aria-label="Slot source"
                 >
-                    {(['once', 'weekly'] as const).map((mode) => (
+                    {(['once', 'range'] as const).map((mode) => (
                         <Button
                             key={mode}
                             size="sm"
@@ -206,17 +206,14 @@ function BatchSetup({
                             aria-pressed={data.mode === mode}
                             onClick={() => onChange('mode', mode)}
                         >
-                            {mode === 'once'
-                                ? 'One-time slots'
-                                : 'Weekly schedule'}
+                            {mode === 'once' ? 'One-time slots' : 'Date range'}
                         </Button>
                     ))}
                 </div>
                 {once ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">
                         Use these times each day until all items have a slot.
-                        Past and occupied times are skipped. Weekly schedule
-                        stays unchanged.
+                        Past and occupied times are skipped.
                     </p>
                 ) : (
                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -252,67 +249,57 @@ function BatchSetup({
                             </div>
                         ))}
                 </div>
-                {once && (
-                    <>
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium">
-                                Times (WITA)
-                            </span>
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">Times (WITA)</span>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={data.times.length >= 24}
+                        onClick={() => onTimes([...data.times, ''])}
+                    >
+                        <Plus />
+                        Add time
+                    </Button>
+                </div>
+                <div className="grid min-w-0 gap-2 sm:grid-cols-3">
+                    {data.times.map((time, i) => (
+                        <div
+                            key={i}
+                            className="flex min-w-0 items-center gap-1"
+                        >
+                            <Input
+                                type="time"
+                                aria-label={'WITA time ' + (i + 1)}
+                                value={time}
+                                required
+                                onChange={(e) =>
+                                    onTimes(
+                                        data.times.map((v, j) =>
+                                            j === i ? e.target.value : v,
+                                        ),
+                                    )
+                                }
+                            />
                             <Button
                                 type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={data.times.length >= 24}
-                                onClick={() => onTimes([...data.times, ''])}
+                                variant="ghost"
+                                size="icon"
+                                aria-label={'Remove time ' + (i + 1)}
+                                disabled={data.times.length === 1}
+                                onClick={() =>
+                                    onTimes(
+                                        data.times.filter((_, j) => j !== i),
+                                    )
+                                }
                             >
-                                <Plus />
-                                Add time
+                                <X />
                             </Button>
                         </div>
-                        <div className="grid min-w-0 gap-2 sm:grid-cols-3">
-                            {data.times.map((time, i) => (
-                                <div
-                                    key={i}
-                                    className="flex min-w-0 items-center gap-1"
-                                >
-                                    <Input
-                                        type="time"
-                                        aria-label={'WITA time ' + (i + 1)}
-                                        value={time}
-                                        required
-                                        onChange={(e) =>
-                                            onTimes(
-                                                data.times.map((v, j) =>
-                                                    j === i
-                                                        ? e.target.value
-                                                        : v,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={'Remove time ' + (i + 1)}
-                                        disabled={data.times.length === 1}
-                                        onClick={() =>
-                                            onTimes(
-                                                data.times.filter(
-                                                    (_, j) => j !== i,
-                                                ),
-                                            )
-                                        }
-                                    >
-                                        <X />
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
-                        {duplicateTimes && (
-                            <InputError message="Choose a different time for each slot." />
-                        )}
-                    </>
+                    ))}
+                </div>
+                {duplicateTimes && (
+                    <InputError message="Choose a different time for each slot." />
                 )}
             </fieldset>
         </form>
@@ -474,6 +461,7 @@ function GeneratorDialog({
             {
                 start: data.start,
                 mode: data.mode,
+                times: data.times,
                 end,
                 items: batch.items.map(({ format, target, slot }) => ({
                     format,
@@ -648,9 +636,8 @@ function GeneratorDialog({
                                     disabled={
                                         busy ||
                                         tooLarge ||
-                                        (once &&
-                                            new Set(data.times).size !==
-                                                data.times.length) ||
+                                        new Set(data.times).size !==
+                                            data.times.length ||
                                         count < 1 ||
                                         count > settings.maxItems
                                     }

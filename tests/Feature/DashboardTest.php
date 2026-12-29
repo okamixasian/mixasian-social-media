@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -17,16 +16,11 @@ class DashboardTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard()
+    public function test_authenticated_users_are_redirected_to_home()
     {
         $user = User::factory()->unverified()->create();
         $this->actingAs($user);
 
-        $response = $this->get(route('dashboard'));
-        $response->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('dashboard')
-                ->where('auth.user.name', $user->name)
-                ->has('today'));
+        $this->get(route('dashboard'))->assertRedirect(route('home'));
     }
 }

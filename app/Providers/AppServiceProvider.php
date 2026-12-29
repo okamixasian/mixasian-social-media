@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        Gate::define('share-client-schedule', fn (User $user): bool => $user->isAdmin());
+
         Gate::define('manage-workspace', fn (User $user): bool => $user->isAdmin()
             || (app()->isLocal() && config('app.dev_unrestricted_workspace') === true));
 
@@ -62,7 +64,13 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $appUrl = (string) config('app.url');
-        if (app()->isLocal() && str_starts_with($appUrl, 'https://')) {
+        $request = app()->runningInConsole() ? null : request();
+        $viaTunnel = $request !== null && (
+            $request->headers->has('cf-connecting-ip')
+            || $request->header('x-forwarded-proto') === 'https'
+            || $request->getHost() === parse_url($appUrl, PHP_URL_HOST)
+        );
+        if (app()->isLocal() && $viaTunnel && str_starts_with($appUrl, 'https://')) {
             URL::forceRootUrl($appUrl);
             URL::forceHttps(true);
         }

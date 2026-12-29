@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\ClientContentItem;
+use App\Models\ClientMetaConnection;
 use Illuminate\Validation\ValidationException;
 
 class ScheduleClientContentPublication
@@ -15,8 +16,62 @@ class ScheduleClientContentPublication
 
     public function schedule(Client $client, ClientContentItem $item, string $field): void
     {
+        $connection = $this->validateReady($client, $item, $field);
+
+        foreach ($item->platforms as $platform) {
+            $item->publications()->create([
+                'platform' => $platform,
+                'account_id' => $platform === 'instagram' ? $connection->instagram_account_id : $connection->facebook_page_id,
+                'status' => 'pending',
+                'available_at' => $item->proposed_at,
+            ]);
+        }
+
+        $item->forceFill(['status' => 'scheduled'])->save();
+    }
+
+    public function scheduledEditError(Client $client, ClientContentItem $item): ?string
+    {
+        if ($item->status === 'publishing') {
+            return __('Publishing has already started. This content can no longer be edited.');
+        }
+
+        if ($item->status !== 'scheduled' || $item->proposed_at === null) {
+            return __('This content is no longer scheduled. Refresh the schedule to check its status.');
+        }
+
+        if (! $client->is_active || ! $this->hasActiveConnection($client->metaConnection)) {
+            return __('Activate this client and reconnect Meta before editing scheduled content.');
+        }
+
+        if ($item->publications->isEmpty() || $item->publications->count() !== count($item->platforms)) {
+            return __('The scheduled destinations are incomplete. Check the publication details.');
+        }
+
+        foreach ($item->publications as $target) {
+            if (! $target->isUnstarted()) {
+                return __('Publishing has already started. This content can no longer be edited.');
+            }
+
+            $accountId = $target->platform === 'instagram' ? $client->metaConnection->instagram_account_id : $client->metaConnection->facebook_page_id;
+            if (! in_array($target->platform, $item->platforms, true) || $target->account_id !== $accountId) {
+                return __('The connected accounts have changed. Review the scheduled destinations before publishing.');
+            }
+        }
+
+        return null;
+    }
+
+    /** @phpstan-assert-if-true ClientMetaConnection $connection */
+    private function hasActiveConnection(?ClientMetaConnection $connection): bool
+    {
+        return $connection !== null && ! $connection->requiresReconnect() && $this->graph->configured();
+    }
+
+    public function validateReady(Client $client, ClientContentItem $item, string $field): ClientMetaConnection
+    {
         $connection = $client->metaConnection;
-        if ($connection === null || $connection->requiresReconnect() || ! $this->graph->configured()) {
+        if (! $this->hasActiveConnection($connection)) {
             throw ValidationException::withMessages([$field => __('Connect an active Meta account before scheduling publication.')]);
         }
 
@@ -41,15 +96,6 @@ class ScheduleClientContentPublication
             throw ValidationException::withMessages([$field => __('Use JPEG or PNG for Facebook photos.')]);
         }
 
-        foreach ($item->platforms as $platform) {
-            $item->publications()->create([
-                'platform' => $platform,
-                'account_id' => $platform === 'instagram' ? $connection->instagram_account_id : $connection->facebook_page_id,
-                'status' => 'pending',
-                'available_at' => $item->proposed_at,
-            ]);
-        }
-
-        $item->forceFill(['status' => 'scheduled'])->save();
+        return $connection;
     }
 }

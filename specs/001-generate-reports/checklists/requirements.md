@@ -29,6 +29,8 @@
 - [x] Setiap kebutuhan fungsional merujuk ke skenario penerimaan.
 - [x] Skenario mencakup semua alur utama pengguna.
 - [x] Hasil yang ditentukan dapat dinilai dengan ukuran keberhasilan.
+- [x] U18–U23 dan SC-03 membedakan kesamaan halaman PDF dari kesamaan isi DOCX yang dapat disunting.
+- [x] Satu pratinjau PDF mengatur kedua unduhan, termasuk saat revisi berubah atau akses dicabut.
 - [x] Tidak ada rincian implementasi dalam spesifikasi.
 
 ## Notes

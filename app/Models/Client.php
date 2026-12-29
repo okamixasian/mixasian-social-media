@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use Carbon\CarbonInterface;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,9 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * @property int $id
  * @property bool $is_active
- * @property list<array{enabled: bool, times: list<string>}>|null $weekly_schedule
+ * @property string|null $schedule_share_token
  */
 #[Fillable(['name', 'is_active'])]
+#[Hidden(['schedule_share_token'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
@@ -27,7 +28,12 @@ class Client extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'weekly_schedule' => 'array'];
+        return ['is_active' => 'boolean', 'schedule_share_token' => 'encrypted'];
+    }
+
+    public function acceptsScheduleToken(string $token): bool
+    {
+        return $token !== '' && hash_equals($this->schedule_share_token ?? '', $token);
     }
 
     /** @return BelongsToMany<User, $this> */
@@ -52,20 +58,6 @@ class Client extends Model
     public function contentItems(): HasMany
     {
         return $this->hasMany(ClientContentItem::class);
-    }
-
-    /** @return list<array{enabled: bool, times: list<string>}> */
-    public function scheduleDays(): array
-    {
-        return $this->weekly_schedule ?? array_fill(0, 7, ['enabled' => false, 'times' => []]);
-    }
-
-    /** @return list<string> */
-    public function weeklyTimes(CarbonInterface $localDay): array
-    {
-        $day = $this->scheduleDays()[$localDay->dayOfWeekIso - 1];
-
-        return $day['enabled'] ? $day['times'] : [];
     }
 
     public function contentStorageDirectory(): string

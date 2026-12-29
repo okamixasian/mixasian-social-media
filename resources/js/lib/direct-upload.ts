@@ -48,9 +48,88 @@ function resolveMime(file: File): string {
 }
 
 const convertibleToJpeg = new Set(['image/png', 'image/webp']);
+const convertibleImages = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export async function convertImageToJpegIfNeeded(file: File): Promise<File> {
-    if (!convertibleToJpeg.has(resolveMime(file))) {
+const INSTAGRAM_FEED_MIN_RATIO = 0.8; // 4:5
+const INSTAGRAM_FEED_MAX_RATIO = 1.91; // 1.91:1
+const STORY_ASPECT_RATIO = 9 / 16; // 9:16
+
+export type ImageFitMode = 'instagram-feed' | 'story';
+
+export function instagramFeedCanvasSize(
+    width: number,
+    height: number,
+): { width: number; height: number; adjusted: boolean } {
+    if (width <= 0 || height <= 0) {
+        return { width, height, adjusted: false };
+    }
+
+    const ratio = width / height;
+
+    if (ratio > INSTAGRAM_FEED_MAX_RATIO) {
+        return {
+            width,
+            height: Math.ceil(width / INSTAGRAM_FEED_MAX_RATIO),
+            adjusted: true,
+        };
+    }
+
+    if (ratio < INSTAGRAM_FEED_MIN_RATIO) {
+        return {
+            width: Math.ceil(height * INSTAGRAM_FEED_MIN_RATIO),
+            height,
+            adjusted: true,
+        };
+    }
+
+    return { width, height, adjusted: false };
+}
+
+export function storyCanvasSize(
+    width: number,
+    height: number,
+): { width: number; height: number; adjusted: boolean } {
+    if (width <= 0 || height <= 0) {
+        return { width, height, adjusted: false };
+    }
+
+    const ratio = width / height;
+    if (Math.abs(ratio - STORY_ASPECT_RATIO) < 0.01) {
+        return { width, height, adjusted: false };
+    }
+
+    if (ratio > STORY_ASPECT_RATIO) {
+        return {
+            width,
+            height: Math.round(width / STORY_ASPECT_RATIO),
+            adjusted: true,
+        };
+    }
+
+    return {
+        width: Math.round(height * STORY_ASPECT_RATIO),
+        height,
+        adjusted: true,
+    };
+}
+
+export async function convertImageToJpegIfNeeded(
+    file: File,
+    options?: {
+        fitInstagramFeed?: boolean;
+        fitMode?: ImageFitMode;
+        convertToJpeg?: boolean;
+    },
+): Promise<File> {
+    const mime = resolveMime(file);
+    const convertToJpeg = options?.convertToJpeg ?? true;
+    const needsJpeg = convertToJpeg && convertibleToJpeg.has(mime);
+    const fitMode: ImageFitMode | undefined =
+        options?.fitMode ??
+        (options?.fitInstagramFeed ? 'instagram-feed' : undefined);
+    const checkRatio = Boolean(fitMode) && convertibleImages.has(mime);
+
+    if (!needsJpeg && !checkRatio) {
         return file;
     }
 
@@ -64,18 +143,38 @@ export async function convertImageToJpegIfNeeded(file: File): Promise<File> {
             img.src = url;
         });
 
+        const naturalWidth = image.naturalWidth;
+        const naturalHeight = image.naturalHeight;
+        const target =
+            fitMode === 'story'
+                ? storyCanvasSize(naturalWidth, naturalHeight)
+                : fitMode === 'instagram-feed'
+                  ? instagramFeedCanvasSize(naturalWidth, naturalHeight)
+                  : {
+                        width: naturalWidth,
+                        height: naturalHeight,
+                        adjusted: false,
+                    };
+
+        if (!needsJpeg && !target.adjusted) {
+            return file;
+        }
+
         const canvas = document.createElement('canvas');
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
+        canvas.width = target.width;
+        canvas.height = target.height;
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
             throw new Error(`Gagal mengonversi gambar ${file.name} ke JPEG.`);
         }
 
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = fitMode === 'story' ? '#000000' : '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(image, 0, 0);
+
+        const offsetX = Math.round((target.width - naturalWidth) / 2);
+        const offsetY = Math.round((target.height - naturalHeight) / 2);
+        ctx.drawImage(image, offsetX, offsetY, naturalWidth, naturalHeight);
 
         const blob = await new Promise<Blob>((resolve, reject) => {
             canvas.toBlob(
@@ -163,12 +262,14 @@ export async function uploadDraftFilesDirectly({
     cover,
     music,
     onProgress,
+    onReserved,
 }: {
     presignUrl: string;
     format: ContentFormat;
     media: readonly File[];
     cover: File | null;
     music: File | null;
+    onReserved?: (paths: string[]) => void;
     onProgress?: (percentage: number) => void;
 }): Promise<DirectUploadResult> {
     const entries: { file: File; meta: PresignRequestFile }[] = [];
@@ -255,7 +356,8 @@ export async function uploadDraftFilesDirectly({
         onProgress(Math.min(100, Math.round((loaded / totalBytes) * 100)));
     };
 
-    await Promise.all(
+    onReserved?.(uploads.map((target) => target.path));
+    const results = await Promise.allSettled(
         uploads.map((target) => {
             const entry = entries[target.index];
             return putFileToPresignedUrl(entry.file, target, (loaded) => {
@@ -265,6 +367,8 @@ export async function uploadDraftFilesDirectly({
         }),
     );
 
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
     const remoteMedia: UploadedMediaMeta[] = [];
     let remoteCover: UploadedMediaMeta | null = null;
     let remoteMusic: UploadedMediaMeta | null = null;
@@ -291,4 +395,20 @@ export async function uploadDraftFilesDirectly({
         remote_cover: remoteCover,
         remote_music: remoteMusic,
     };
+}
+
+export async function releaseBatchUploads(url: string, paths: string[]) {
+    if (!paths.length) return;
+    const token = xsrfToken();
+    const response = await fetch(url, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+        },
+        body: JSON.stringify({ paths }),
+    });
+    if (!response.ok) throw new Error('Gagal membersihkan unggahan sementara.');
 }

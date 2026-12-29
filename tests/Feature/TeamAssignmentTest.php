@@ -60,8 +60,8 @@ class TeamAssignmentTest extends TestCase
         $this->assertDatabaseHas('client_user', ['user_id' => $second->id, 'client_id' => $one->id]);
 
         $this->actingAs($first->refresh())
-            ->get(route('clients.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('clients.data', 0));
+            ->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->has('sidebarClients', 0));
     }
 
     public function test_an_admin_can_search_users_by_name_or_email_and_filter_by_role_across_pages(): void

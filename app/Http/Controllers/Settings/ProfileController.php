@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\BulkScheduleDrafts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -41,13 +42,16 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, BulkScheduleDrafts $drafts): RedirectResponse
     {
         $user = $request->user();
 
+        $paths = $drafts->pathsForOwner($user);
         Auth::logout();
 
-        $user->delete();
+        if ($user->delete()) {
+            $drafts->cleanupAfterCommit($paths);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

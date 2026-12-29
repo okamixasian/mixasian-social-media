@@ -11,9 +11,9 @@
 
 Tim Mixasian perlu menjelaskan performa dua akun kepada satu klien untuk periode yang
 diminta. Pengguna memilih klien dan tanggal, menekan **Generate Report**, meninjau hasil,
-menyunting narasi bila perlu, lalu mengunduh PDF yang persis sesuai pratinjau terakhir.
+menyunting narasi bila perlu, lalu mengunduh PDF atau DOCX dari versi yang sudah ditinjau.
 
-Tahap ini berakhir di **Unduh PDF**. Pengguna sendiri memeriksa tujuan dan melampirkan
+Tahap ini berakhir di **Unduh PDF** atau **Unduh DOCX**. Pengguna sendiri memeriksa tujuan dan melampirkan
 berkas di WhatsApp. Pengambilan laporan berkala, persetujuan PIC, email, akses kontak,
 konfirmasi pengiriman, portal klien dan Top 3 Ads Performance berada di luar cakupan.
 Penjadwalan publikasi dan pembaruan statistik publikasi yang sudah berjalan tetap berlaku.
@@ -64,7 +64,7 @@ status tiap sumber dan waktu pengambilan sebelum serta sesudah Generate.
 | U07 | Pengguna membuka beranda, mengganti tanggal, menunggu, kembali atau melihat riwayat.                         | Tidak ada pembacaan data laporan dari Meta. Status dan hasil tersimpan tetap terlihat.                                                                                                              |
 | U08 | Dua pengguna meminta klien dan periode sama. Permintaan kedua dikirim kembali setelah proses selesai.        | Keduanya memperoleh proses yang sama. Pengiriman ulang kembali ke hasil asal tanpa pengambilan, analisis atau versi tambahan. Izin dan pasangan diperiksa, semua halaman dibaca tanpa hitung ganda. |
 | U09 | Izin hilang, pasangan berubah tanpa konfirmasi atau Page tidak tertaut.                                      | Hentikan proses, jelaskan langkah pemulihan kepada Superadmin tanpa rahasia dan jangan pilih akun pengganti.                                                                                        |
-| U10 | Halaman kedua gagal, interval wajib berlubang atau satu platform kehilangan keempat metrik.                  | Tahan PDF gabungan. Tampilkan sumber, alasan dan tindakan perbaikan. Hasil lama tidak muncul sebagai hasil baru.                                                                                    |
+| U10 | Halaman kedua gagal, interval wajib berlubang atau satu platform kehilangan keempat metrik.                  | Tahan kedua format laporan. Tampilkan sumber, alasan dan tindakan perbaikan. Hasil lama tidak muncul sebagai hasil baru.                                                                            |
 | U24 | Setelah selesai, pengguna menekan Generate ulang.                                                            | Hanya tindakan ini memulai pengambilan baru. Keberhasilan menghasilkan versi terpisah. Kegagalan mempertahankan riwayat.                                                                            |
 | U25 | Saat proses berjalan, pengguna mengganti periode atau klien.                                                 | Proses tetap terikat ke pilihan awal. Jangan tampilkan hasilnya dalam pilihan baru. Pergantian klien menutup pratinjau dan mengosongkan tanggal.                                                    |
 
@@ -75,20 +75,20 @@ Sebagai Strategist, saya ingin memeriksa bukti setiap kesimpulan sebelum membagi
 **Alasan prioritas** Angka total yang dianggap organik bisa mengarahkan klien pada keputusan keliru.
 
 **Uji mandiri** Gunakan hasil pengambilan tersimpan dengan angka yang sudah diketahui.
-Hitung ulang perubahan, rata-rata dan peringkat tanpa membuat PDF.
+Hitung ulang perubahan, rata-rata dan peringkat tanpa membuat PDF atau DOCX.
 
-| ID  | Kondisi dan tindakan                                                                                     | Hasil yang diterima                                                                                                                                                                                    |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| U11 | Satu nilai nol sah, metrik lain terbatas dan daftar publikasi lengkap tetapi kosong.                     | Tampilkan 0, N/A dengan alasan, nol publikasi dan peringkat kosong. Kelayakan data tetap terpenuhi.                                                                                                    |
-| U12 | Pada periode selesai, bandingkan 80 ke 100, 100 ke 0, 0 ke 50, riwayat kosong dan pertumbuhan −10 ke +5. | Perubahan berturut-turut +25,0%, −100,0%, N/A, N/A dan N/A. Kasus terakhir membaik 15 pengikut. Posisi 1.200 ke 1.170 berarti −30 atau −2,5% dalam periode.                                            |
-| U13 | Satu album berisi tiga item muncul berulang. Tiga Reel memiliki 120, 0 dan satu nilai tidak tersedia.    | Album dihitung sekali. Reel berjumlah tiga, terukur 2/3, total 120 dan rata-rata 60. Story terpisah.                                                                                                   |
-| U14 | Uji 0 sampai 4 kandidat per platform, seri, iklan dan angka gabungan yang lebih tinggi.                  | Ambil paling banyak tiga sesuai urutan FR-008. Tampilkan 90 lalu 70 tayangan organik. Keluarkan 400 tayangan gabungan dan iklan dengan 900 tayangan. Jelaskan kekurangan kandidat tanpa memblokir PDF. |
-| U15 | Tim memeriksa empat metrik pada masing-masing platform terhadap Meta Business Suite.                     | Delapan catatan memuat bukti dan hasil pemeriksaan. Selisih yang belum dijelaskan tidak dinyatakan cocok.                                                                                              |
-| U16 | AI tidak merespons, mengarang angka, mengikuti perintah dalam caption atau hanya memberi dua saran.      | Uji kedua peran dengan data lengkap. Izinkan tulis manual atau coba AI lagi. Tahan PDF sampai kedua ringkasan dan tepat tiga saran lolos pemeriksaan bukti serta pratinjau.                            |
+| ID  | Kondisi dan tindakan                                                                                     | Hasil yang diterima                                                                                                                                                                                             |
+| --- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U11 | Satu nilai nol sah, metrik lain terbatas dan daftar publikasi lengkap tetapi kosong.                     | Tampilkan 0, N/A dengan alasan, nol publikasi dan peringkat kosong. Kelayakan data tetap terpenuhi.                                                                                                             |
+| U12 | Pada periode selesai, bandingkan 80 ke 100, 100 ke 0, 0 ke 50, riwayat kosong dan pertumbuhan −10 ke +5. | Perubahan berturut-turut +25,0%, −100,0%, N/A, N/A dan N/A. Kasus terakhir membaik 15 pengikut. Posisi 1.200 ke 1.170 berarti −30 atau −2,5% dalam periode.                                                     |
+| U13 | Satu album berisi tiga item muncul berulang. Tiga Reel memiliki 120, 0 dan satu nilai tidak tersedia.    | Album dihitung sekali. Reel berjumlah tiga, terukur 2/3, total 120 dan rata-rata 60. Story terpisah.                                                                                                            |
+| U14 | Uji 0 sampai 4 kandidat per platform, seri, iklan dan angka gabungan yang lebih tinggi.                  | Ambil paling banyak tiga sesuai urutan FR-008. Tampilkan 90 lalu 70 tayangan organik. Keluarkan 400 tayangan gabungan dan iklan dengan 900 tayangan. Jelaskan kekurangan kandidat tanpa memblokir kedua format. |
+| U15 | Tim memeriksa empat metrik pada masing-masing platform terhadap Meta Business Suite.                     | Delapan catatan memuat bukti dan hasil pemeriksaan. Selisih yang belum dijelaskan tidak dinyatakan cocok.                                                                                                       |
+| U16 | AI tidak merespons, mengarang angka, mengikuti perintah dalam caption atau hanya memberi dua saran.      | Uji kedua peran dengan data lengkap. Izinkan tulis manual atau coba AI lagi. Tahan kedua unduhan sampai kedua ringkasan dan tepat tiga saran lolos pemeriksaan bukti serta pratinjau.                           |
 
 ### User Story 4 - Meninjau, menyunting dan mengunduh (Priority: P1)
 
-Sebagai pengguna yang berhak, saya ingin memastikan PDF memuat teks dan angka yang baru
+Sebagai pengguna yang berhak, saya ingin memastikan PDF dan DOCX memuat teks dan angka yang baru
 saya tinjau sebelum mengirimnya sendiri.
 
 **Alasan prioritas** Berkas yang telanjur dibagikan berada di luar kendali aplikasi.
@@ -96,16 +96,16 @@ saya tinjau sebelum mengirimnya sendiri.
 **Uji mandiri** Gunakan satu laporan valid, dua tab dan dua pengguna. Periksa setiap
 halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 
-| ID  | Kondisi dan tindakan                                                                                                           | Hasil yang diterima                                                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| U17 | Pengguna mencoba unduh resmi tanpa pratinjau lengkap, setelah satu halaman gagal atau memakai konfirmasi rekan.                | Tolak semua percobaan. Terima hanya konfirmasi lengkap peminta sesuai FR-012.                                |
-| U18 | Pengguna membuka seluruh pratinjau valid tanpa menyunting.                                                                     | Unduhan tersedia tanpa edit wajib atau persetujuan pihak lain.                                               |
-| U19 | Pengguna mengubah ringkasan, mencoba mengubah angka lalu membatalkan.                                                          | Angka terkunci. Tombol unduh nonaktif selama ada perubahan lokal. Batal memulihkan teks dan versi semula.    |
-| U20 | Satu tab menyimpan v2 saat tab lain masih membuka v1.                                                                          | Tolak simpan dan unduh dari v1. Minta pengguna membuka v2 sebelum mengunduh.                                 |
-| U21 | Pengguna melihat pratinjau, mengedit, menyimpan, membuka kembali lalu mengunduh dua kali.                                      | Tidak ada pengambilan laporan baru atau permintaan analisis baru. Riwayat mencatat revisi dan hasil unduhan. |
-| U22 | Pembuatan PDF gagal lalu pengguna memilih Coba lagi.                                                                           | Tampilkan penyebab dan pertahankan revisi. Selama masih terkini, gunakan versi yang sama.                    |
-| U23 | Bandingkan seluruh halaman pada satu bulan penuh dan satu rentang khusus, termasuk nama panjang dan tautan berkarakter khusus. | Identitas, tanggal, angka, label, peringkat, tautan aktif dan narasi sama, tanpa teks atau tabel terpotong.  |
-| U26 | Pengguna mengunduh dan melampirkan PDF di WhatsApp.                                                                            | Riwayat hanya membuktikan unduhan. Aplikasi tidak mengakses kontak atau memberi status terkirim.             |
+| ID  | Kondisi dan tindakan                                                                                                                   | Hasil yang diterima                                                                                                                                                                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U17 | Pengguna mencoba unduh resmi tanpa pratinjau lengkap, setelah satu halaman gagal atau memakai konfirmasi rekan.                        | Tolak semua percobaan. Terima hanya konfirmasi lengkap peminta sesuai FR-012.                                                                                                               |
+| U18 | Pengguna membuka seluruh pratinjau valid tanpa menyunting.                                                                             | Tampilkan Unduh PDF dan Unduh DOCX tanpa wajib menyunting atau meminta persetujuan lain. Keduanya dapat diunduh dengan satu pratinjau yang masih sah.                                       |
+| U19 | Pengguna mengubah ringkasan, mencoba mengubah angka lalu membatalkan.                                                                  | Angka terkunci. Tombol unduh nonaktif selama ada perubahan lokal. Batal memulihkan teks dan versi semula.                                                                                   |
+| U20 | Satu tab menyimpan v2 saat tab lain masih membuka v1.                                                                                  | Tolak simpan dan unduh dari v1. Minta pengguna membuka v2 sebelum mengunduh.                                                                                                                |
+| U21 | Pengguna melihat pratinjau, mengedit, menyimpan, membuka kembali lalu mengunduh PDF dan DOCX.                                          | Tidak ada pengambilan laporan baru atau permintaan analisis baru. Riwayat mencatat revisi, format dan hasil setiap unduhan.                                                                 |
+| U22 | Pembuatan PDF atau DOCX gagal lalu pengguna memilih Coba lagi.                                                                         | Pertahankan revisi dan jelaskan penyebabnya. Jika PDF gagal, pulihkan pratinjau sebelum mengunduh. Jika DOCX gagal, PDF tetap tersedia. Ulangi hanya format yang gagal untuk versi terkini. |
+| U23 | Bandingkan pratinjau, PDF dan DOCX pada satu bulan penuh dan satu rentang khusus, termasuk nama panjang dan tautan berkarakter khusus. | Identitas, tanggal, angka, label, peringkat, tautan aktif dan narasi sama, tanpa teks atau tabel terpotong. Teks dan tabel DOCX dapat disunting. Pemenggalan halaman DOCX boleh berbeda.    |
+| U26 | Pengguna mengunduh dan melampirkan PDF atau DOCX di WhatsApp.                                                                          | Riwayat hanya membuktikan unduhan. Aplikasi tidak mengakses kontak atau memberi status terkirim.                                                                                            |
 
 ### Edge Cases
 
@@ -128,7 +128,7 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
   minimum selama 12 bulan sejak kejadian. Dahulukan penghapusan sah. Pembacaan status
   tidak memperpanjang masa simpan.
 - **U24 (masa simpan)** Jika v1 dibuat pada 5 Januari dan v2 pada 5 Februari, maka
-  pada 5 Januari tahun berikutnya v1 dan PDF-nya sudah tidak tersedia, termasuk lewat
+  pada 5 Januari tahun berikutnya kedua format v1 sudah tidak tersedia, termasuk lewat
   tautan lama. Bukti bersama tetap mendukung v2 hingga masa simpannya berakhir.
   Unduh ulang tidak memperpanjang masa simpan. Salinan yang sudah disimpan pengguna
   di luar aplikasi berada di luar jangkauan penghapusan.
@@ -150,7 +150,7 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 
 | ID     | Kebutuhan                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Skenario               |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| FR-001 | Admin bertindak sebagai Superadmin dan mengelola seluruh pengguna, klien, koneksi, penugasan dan laporan. Setiap anggota Team otomatis menjadi Strategist. Akses pencarian dan pengolahan laporan terbatas pada klien yang masih ditugaskan kepada Strategist tersebut. Klien menerima PDF di luar aplikasi.                                                                                                                                                               | U01–U04, U26           |
+| FR-001 | Admin bertindak sebagai Superadmin dan mengelola seluruh pengguna, klien, koneksi, penugasan dan laporan. Setiap anggota Team otomatis menjadi Strategist. Akses pencarian dan pengolahan laporan terbatas pada klien yang masih ditugaskan kepada Strategist tersebut. Klien menerima PDF atau DOCX di luar aplikasi.                                                                                                                                                     | U01–U04, U26           |
 | FR-002 | Hanya Superadmin dapat membuat, mengubah atau menonaktifkan klien, menetapkan nama dan zona waktu serta menghubungkan satu Facebook Page dengan satu Instagram Professional terkait melalui Connect Meta. Koneksi menyiapkan akses. Saat Generate, periksa izin dan kecocokan kedua identitas sebelum membaca metrik.                                                                                                                                                      | U01, U08, U09          |
 | FR-003 | Superadmin dapat menambah, mengubah dan menonaktifkan pengguna, menentukan peran dan mengelola penugasan. Perlihatkan perubahan sebelum simpan, konfirmasikan pencabutan dan sediakan petunjuk pemulihan koneksi.                                                                                                                                                                                                                                                          | U01, U02, U04, U09     |
 | FR-004 | Hanya Generate Report atau Generate ulang mengambil data laporan. Periksa pengguna, klien aktif dan periode dahulu. Ambil kedua platform dan pembanding dalam proses yang sama. Tampilkan progres yang dapat dibuka kembali. Kondisi Data merinci periode, akun, jam ambil, kelengkapan, batasan dan pemulihan per sumber.                                                                                                                                                 | U05–U10, U21, U24, U25 |
@@ -159,16 +159,16 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 | FR-007 | Hitung publikasi unik yang terbit dalam periode, pisahkan platform dan format. Sajikan jumlah publikasi, jumlah terukur, total terukur dan rata-rata beserta ukuran sampel.                                                                                                                                                                                                                                                                                                | U11, U13               |
 | FR-008 | Top 3 Organik per platform hanya memuat publikasi organik dalam periode dengan tautan aktif, tayangan organik terverifikasi dan waktu ukur sebanding sesuai aturan kelayakan di bawah. Keluarkan iklan, angka gabungan dan sumber tidak jelas. Urutkan menurut tayangan menurun, waktu terbit paling awal, lalu pengenal terkecil secara teks. Tampilkan hingga tiga hasil dengan format, tanggal, cuplikan, tautan, nilai dan waktu ukur. Jelaskan bila kurang dari tiga. | U11, U14               |
 | FR-009 | AI merangkum tiap platform dan memberi tepat tiga rekomendasi berbeda per laporan untuk periode berikutnya. Setiap saran menyebut platform, observasi, bukti, tindakan dan ukuran keberhasilan. Jika AI gagal atau hasilnya tidak valid dan data memenuhi FR-013, Superadmin serta Strategist yang berhak boleh menulis manual atau mencoba AI lagi. Terapkan pemeriksaan bukti dan pratinjau yang sama pada semua narasi.                                                 | U14, U16, U19, U23     |
-| FR-010 | Gunakan satu berkas PDF privat per versi untuk pratinjau dan unduhan. Terapkan identitas Mixasian, urutan dan isi minimum di bawah. Revisi tersimpan menghasilkan versi baru.                                                                                                                                                                                                                                                                                              | U18–U23                |
-| FR-011 | Wajib pilih klien dan kedua tanggal, termasuk satu hari atau lintas tahun. Hitung dari awal hari pertama hingga sebelum awal hari sesudah tanggal akhir menurut zona klien. Tolak tanggal tidak sah, terbalik atau seluruhnya di masa depan. Tampilkan zona dan periode dekat tombol. Untuk periode berjalan, izinkan PDF sementara dengan label “Sementara”, waktu ukur dan zona pada setiap halaman pratinjau dan PDF.                                                   | U05, U06, U25          |
-| FR-012 | Unduhan resmi memerlukan akses yang masih berlaku dan konfirmasi bahwa penampil berhasil menampilkan seluruh halaman berkas terkini dalam sesi pengguna yang sama. Perubahan versi atau berkas membatalkan konfirmasi. Nonaktifkan tombol selama ada suntingan lokal.                                                                                                                                                                                                      | U04, U17–U20           |
-| FR-013 | Kedua platform wajib lolos verifikasi akun, cakupan interval wajib sampai waktu ukur atau akhir periode (mana yang lebih dahulu) dan seluruh halaman daftar publikasi. Masing-masing perlu sedikitnya satu metrik akun sah pada periode pilihan, termasuk nol. Tahan seluruh PDF jika syarat gagal. Keterbatasan individual terdokumentasi atau peringkat kosong boleh dilanjutkan.                                                                                        | U09–U11, U14           |
+| FR-010 | Sediakan dua format untuk setiap versi. Gunakan PDF privat yang sama untuk pratinjau dan unduhan PDF. Buat DOCX yang dapat disunting saat diminta dari isi versi yang sama. Suntingan di luar aplikasi tidak mengubah versi tersimpan. Terapkan identitas Mixasian, urutan dan isi minimum di bawah. Revisi tersimpan menghasilkan versi baru.                                                                                                                             | U18–U23                |
+| FR-011 | Wajib pilih klien dan kedua tanggal, termasuk satu hari atau lintas tahun. Hitung dari awal hari pertama hingga sebelum awal hari sesudah tanggal akhir menurut zona klien. Tolak tanggal tidak sah, terbalik atau seluruhnya di masa depan. Tampilkan zona dan periode dekat tombol. Untuk periode berjalan, izinkan kedua format sementara dengan label “Sementara”, waktu ukur dan zona pada setiap halaman pratinjau, PDF dan DOCX.                                    | U05, U06, U25          |
+| FR-012 | Unduhan PDF maupun DOCX memerlukan akses yang masih berlaku dan konfirmasi bahwa penampil berhasil menampilkan seluruh halaman pratinjau PDF versi terkini dalam sesi pengguna yang sama. Perubahan versi atau berkas membatalkan konfirmasi. Nonaktifkan tombol selama ada suntingan lokal.                                                                                                                                                                               | U04, U17–U20           |
+| FR-013 | Kedua platform wajib lolos verifikasi akun, cakupan interval wajib sampai waktu ukur atau akhir periode (mana yang lebih dahulu) dan seluruh halaman daftar publikasi. Masing-masing perlu sedikitnya satu metrik akun sah pada periode pilihan, termasuk nol. Tahan kedua format jika syarat gagal. Keterbatasan individual terdokumentasi atau peringkat kosong boleh dilanjutkan.                                                                                       | U09–U11, U14           |
 | FR-014 | Hanya satu proses aktif per klien dan rentang tanggal. Setiap permintaan yang bergabung tetap mengarah ke proses asal saat dikirim ulang selama masa pengenalan permintaan. Hanya tindakan Generate ulang yang baru dapat menghasilkan versi baru setelah proses berakhir.                                                                                                                                                                                                 | U08, U24, U25          |
-| FR-015 | Riwayat dapat disaring menurut klien dan periode. Tampilkan versi, pembuat, penyunting, waktu, status proses, hasil unduhan dan akses pratinjau sesuai kewenangan. Bedakan percobaan gagal dari versi berhasil. Hapus setiap versi, salinan PDF di aplikasi dan bukti eksklusif setelah 12 bulan sejak versi dibuat atau lebih awal atas permintaan penghapusan yang sah.                                                                                                  | U03, U04, U21–U26      |
+| FR-015 | Riwayat dapat disaring menurut klien dan periode. Tampilkan versi, pembuat, penyunting, waktu, status proses, format dan hasil unduhan dan akses pratinjau sesuai kewenangan. Bedakan percobaan gagal dari versi berhasil. Hapus setiap versi, seluruh salinan di aplikasi dan bukti eksklusif setelah 12 bulan sejak versi dibuat atau lebih awal atas permintaan penghapusan yang sah.                                                                                   | U03, U04, U21–U26      |
 | FR-016 | Untuk delapan kombinasi metrik dan platform, tim mencatat aset, periode, zona, definisi, cakupan, waktu, angka sumber, tampilan Meta Business Suite, selisih, bukti tersensor dan pemeriksa. Tandai cocok, selisih dijelaskan, belum sebanding atau tidak tersedia. Catat pembulatan dan selidiki selisih sebelum menyatakan setara.                                                                                                                                       | U15                    |
 | FR-017 | Periksa akun aktif, peran dan penugasan pada setiap tindakan termasuk pencarian, status, riwayat, revisi dan berkas. Lindungi dari akses langsung lintas klien. Pencabutan saat proses berjalan menutup akses ke hasil.                                                                                                                                                                                                                                                    | U02–U04, U17           |
 | FR-018 | Kedua peran yang berhak hanya dapat menyunting ringkasan dan tiga rekomendasi dengan bukti di samping teks. Kunci angka sumber, perhitungan, tanggal, tautan, peringkat dan cakupan. Peringatkan perubahan tertunda. Batal memulihkan teks. Simpan revisi memeriksa bukti dan versi asal, menolak konflik dan mencatat pelaku serta waktu.                                                                                                                                 | U16, U19–U21           |
-| FR-019 | Setelah syarat FR-012 terpenuhi, berikan berkas FR-010 tanpa memanggil Meta atau AI. Bila pembuatan PDF gagal, pertahankan revisi dan tawarkan Coba lagi.                                                                                                                                                                                                                                                                                                                  | U17, U21–U23, U26      |
+| FR-019 | Setelah syarat FR-012 terpenuhi, berikan format pilihan sesuai FR-010 tanpa memanggil Meta atau AI. Jika ekspor gagal, pertahankan revisi, tawarkan Coba lagi sesuai U22 dan jangan kirim berkas parsial.                                                                                                                                                                                                                                                                  | U17, U21–U23, U26      |
 
 **Aturan angka dan bukti**
 
@@ -199,7 +199,7 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
   Penulisan manual tidak memanggil AI. Hanya tindakan coba AI lagi yang meminta narasi
   baru dari data tersimpan. Kedua jalur mempertahankan angka dan tidak menghubungi Meta.
 
-**Isi pratinjau dan PDF**
+**Isi pratinjau, PDF dan DOCX**
 
 1. Sampul memuat merek resmi, klien, kedua akun, periode pilihan dan pembanding, versi
    serta tanggal pembuatan.
@@ -221,12 +221,12 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 - **Bukti** mengikat angka dan publikasi ke platform, akun, cakupan, definisi dan waktu ukur.
 - **Versi** mengikat bukti, peringkat, teks, pembuat atau penyunting, waktu dan versi asal.
   Setiap versi memiliki masa simpan sendiri. Hapus bukti bersama setelah tidak ada lagi
-  versi yang membutuhkannya. Pratinjau dan unduhan mencatat pengguna, versi, waktu dan hasil.
+  versi yang membutuhkannya. Pratinjau dan unduhan mencatat pengguna, versi, waktu dan hasil. Untuk unduhan, catat juga formatnya.
 
 ### Non-functional requirements
 
 - **Privasi** Berkas bersifat privat. Rahasia, respons otorisasi, alamat pribadi, identitas
-  orang yang bereaksi dan data klien lain tidak boleh muncul di AI, PDF, tautan berkas
+  orang yang bereaksi dan data klien lain tidak boleh muncul di AI, PDF, DOCX, tautan berkas
   atau catatan aktivitas. Catat perubahan pengguna, penugasan, proses, revisi dan unduhan
   beserta waktu, pelaku dan hasil tanpa rahasia.
 - **Aksesibilitas** Seluruh alur dapat dijalankan dengan papan ketik dan fokus terlihat.
@@ -245,7 +245,9 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 - **SC-02** Delapan dari delapan kombinasi platform dan metrik memiliki pembanding
   terdokumentasi atau penjelasan keterbatasan yang dapat diperiksa.
 - **SC-03** Pada kedua rentang U23, seluruh halaman PDF cocok dengan pratinjau,
-  termasuk revisi dan tepat tiga rekomendasi yang didukung bukti.
+  termasuk revisi dan tepat tiga rekomendasi yang didukung bukti. DOCX dapat dibuka
+  dan disunting. Semua bagian, nilai, label dan tujuan tautannya sama dengan PDF
+  sebelum disunting, meski tata letak dan jumlah halaman dapat berbeda.
 - **SC-04** Dalam U07, U08 dan U21 tercatat nol pengambilan laporan di luar Generate
   dan tepat satu proses aktif untuk permintaan serentak yang sama.
 - **SC-05** Tolak semua akses lintas klien atau setelah pencabutan, unduhan resmi
@@ -263,4 +265,4 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
   memeriksa dan mencatat persetujuan akses, kebutuhan verifikasi, bukti peninjauan serta
   penanggung jawab pemulihan. Keberhasilan akun uji tidak menjamin ketersediaan angka
   klien. Gunakan [lembar validasi](../../docs/fitur-laporan/gpt/05-metrik-dan-validasi.xlsx).
-- Tim menyediakan aset merek. Tidak ada batas ukuran PDF tersendiri pada tahap awal.
+- Tim menyediakan aset merek. Tidak ada batas ukuran PDF atau DOCX tersendiri pada tahap awal.

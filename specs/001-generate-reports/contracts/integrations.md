@@ -100,7 +100,7 @@ izin atau lubang data utama menahan laporan.
 
 1. Kedua akun dan daftar publikasi lengkap serta masing-masing punya minimal satu
    metrik akun terukur adalah syarat lanjut. Daftar lengkap tanpa publikasi sah.
-   Ketiadaan pembanding, Story historis atau kandidat Top 3 saja tidak menahan PDF.
+   Ketiadaan pembanding, Story historis atau kandidat Top 3 saja tidak menahan ekspor PDF maupun DOCX.
 2. Untuk pembanding positif dan definisi sebanding pada periode selesai, perubahan =
    (kini − sebelumnya) / sebelumnya × 100%. Tampilkan satu desimal. Pada periode
    sementara atau pembagi tidak positif, kembalikan N/A beralasan. Pertumbuhan bersih =
@@ -147,7 +147,7 @@ keluaran tidak valid, simpan draf aman untuk diperbaiki. Pengguna boleh melengka
 manual atau mencoba AI kembali. Jangan mengirim draf manual ke penyedia tanpa tindakan
 eksplisit. Tidak ada panggilan AI saat edit biasa, pratinjau, simpan atau ekspor.
 
-## PDF dan audit
+## PDF, DOCX dan audit
 
 Gunakan satu penyusun data versi untuk Blade dan tabel aksesibel React. Urutan tetap
 sampul, ringkasan, Facebook, Instagram, tiga rekomendasi, catatan metode.
@@ -155,6 +155,16 @@ Render dari data beku. Sertakan nomor halaman serta label sementara, jam dan zon
 bila diperlukan. Tautan aktif harus berasal dari fakta terkunci. Jangan memuat gambar
 eksternal. Uji nama panjang, Unicode, caption panjang, tautan khusus dan header tabel
 berulang. Kegagalan menulis objek atau memeriksa jumlah halaman berarti PDF gagal.
+
+Gunakan ReportDocument dari versi tersimpan untuk kedua format. Buat DOCX hanya
+setelah pemeriksaan unduhan. Susun teks dan tabel asli, gunakan logo lokal dan tautan
+terverifikasi. Perlakukan narasi sebagai teks biasa. Jangan memuat aset jarak jauh,
+makro atau objek tertanam dari pengguna. Ulangi penanda sementara, waktu dan zona di
+setiap halaman termasuk sampul melalui header atau footer.
+
+Selesaikan DOCX di lokasi privat unik per permintaan sebelum mengirimnya. Periksa
+struktur dokumen dan hak unduh sekali lagi. Bersihkan salinan sementara pada semua
+jalur keluar. Kegagalan DOCX tidak memicu cetak PDF, Generate, Meta atau AI.
 
 Catat waktu tunggu, durasi per tahap, jumlah pengambilan, pengulangan, penggunaan token,
 kegagalan, antrean tertua, pratinjau lengkap dan unduhan resmi. Gunakan ID internal,

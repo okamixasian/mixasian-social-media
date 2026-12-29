@@ -92,6 +92,8 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case name === 'shared-schedule':
+                return [];
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('legal/'):

@@ -46,6 +46,20 @@ class RemoteMediaStorageTest extends TestCase
         ]);
     }
 
+    public function test_remote_upload_requires_an_active_client_and_valid_files(): void
+    {
+        $this->enableRemoteDisk();
+        $client = Client::factory()->create(['is_active' => false]);
+        $user = User::factory()->create();
+        $user->assignedClients()->attach($client);
+        $url = route('clients.media.presign', $client);
+
+        $this->actingAs($user)->postJson($url, [])->assertJsonValidationErrors('media');
+
+        $client->update(['is_active' => true]);
+        $this->postJson($url, [])->assertJsonValidationErrors(['files', 'format']);
+    }
+
     public function test_presign_endpoint_is_disabled_on_local_disk(): void
     {
         config(['filesystems.media_disk' => 'local']);

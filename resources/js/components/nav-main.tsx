@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -10,22 +11,35 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
-type Item = Omit<NavItem, 'href'> & { href?: NavItem['href'] };
+type Item = Omit<NavItem, 'href'> & {
+    href?: NavItem['href'];
+    isActive?: boolean;
+};
 
-export function NavMain({ items }: { items: Item[] }) {
+export function NavMain({
+    items,
+    label = 'Main Menu',
+    children,
+}: {
+    items: Item[];
+    label?: string;
+    children?: ReactNode;
+}) {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const { setOpenMobile } = useSidebar();
 
     return (
         <SidebarGroup className="p-0">
             <SidebarGroupLabel className="mb-2.5 h-auto px-0 text-xs leading-[1.45] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
-                Main Menu
+                {label}
             </SidebarGroupLabel>
-            <nav aria-label="Main menu">
+            <nav aria-label={label}>
                 <SidebarMenu className="gap-[3px] group-data-[collapsible=icon]:items-center">
-                    {items.map(({ href, icon: Icon, title }) => {
+                    {children}
+                    {items.map(({ href, icon: Icon, title, isActive }) => {
                         const active =
-                            href !== undefined && isCurrentOrParentUrl(href);
+                            isActive ??
+                            (href !== undefined && isCurrentOrParentUrl(href));
                         const content = (
                             <>
                                 {Icon && <Icon aria-hidden="true" />}
@@ -50,7 +64,7 @@ export function NavMain({ items }: { items: Item[] }) {
                                             prefetch
                                             href={href}
                                             aria-current={
-                                                isCurrentUrl(href)
+                                                active && isCurrentUrl(href)
                                                     ? 'page'
                                                     : active
                                                       ? 'location'

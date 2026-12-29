@@ -15,10 +15,10 @@ class ExampleTest extends TestCase
         $this->get(route('home'))->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_land_on_the_dashboard(): void
+    public function test_authenticated_users_land_on_home(): void
     {
         $this->actingAs(User::factory()->create())
             ->get(route('home'))
-            ->assertRedirect(route('dashboard'));
+            ->assertOk();
     }
 }

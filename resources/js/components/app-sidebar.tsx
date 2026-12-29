@@ -1,5 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
-import { CloudUpload, House, UserRoundCog, UsersRound } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { CloudUpload, UserRoundCog } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavClientAccounts } from '@/components/nav-client-accounts';
 import { NavMain } from '@/components/nav-main';
@@ -15,25 +16,45 @@ import {
     SidebarTrigger,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard, uploadActivity } from '@/routes';
-import { index as clientsIndex } from '@/routes/clients';
+import {
+    readLastClientId,
+    saveLastClientId,
+    sidebarClientContext,
+} from '@/lib/sidebar-client';
+import type { ClientPageProps } from '@/lib/sidebar-client';
+import { home, uploadActivity } from '@/routes';
+import { show } from '@/routes/clients';
 import { index as usersIndex } from '@/routes/users';
 
-const mainNavItems = [
-    { title: 'Home', href: dashboard(), icon: House },
-    { title: 'Client Account', href: clientsIndex(), icon: UsersRound },
+const adminItems = [
     { title: 'Upload Activity', href: uploadActivity(), icon: CloudUpload },
+    { title: 'User', href: usersIndex(), icon: UserRoundCog },
 ];
 
 export function AppSidebar() {
     const { open, setOpenMobile } = useSidebar();
-    const { auth } = usePage().props;
-    const items = auth.canManageWorkspace
-        ? [
-              ...mainNavItems,
-              { title: 'User', href: usersIndex(), icon: UserRoundCog },
-          ]
-        : mainNavItems;
+    const { component, props } = usePage<ClientPageProps>();
+    const { auth } = props;
+    const userId = auth.user.id;
+    const [lastId, setLastId] = useState(() => readLastClientId(userId));
+    const { selected, activeTab, rememberedId, homeClientId } =
+        sidebarClientContext(component, props, lastId);
+    const openingClient = useRef<number | undefined>(undefined);
+
+    useEffect(() => {
+        setLastId(rememberedId);
+        saveLastClientId(userId, rememberedId);
+    }, [userId, rememberedId]);
+
+    useEffect(() => {
+        if (openingClient.current === homeClientId) return;
+        openingClient.current = homeClientId;
+        if (homeClientId !== undefined) {
+            router.visit(show(homeClientId, { query: { tab: 'detail' } }), {
+                replace: true,
+            });
+        }
+    }, [homeClientId]);
 
     return (
         <Sidebar
@@ -51,7 +72,7 @@ export function AppSidebar() {
                             className="h-[35px] justify-center p-0 group-data-[collapsible=icon]:p-0!"
                         >
                             <Link
-                                href={dashboard()}
+                                href={home()}
                                 aria-label="Mixasian home"
                                 onClick={() => setOpenMobile(false)}
                             >
@@ -70,9 +91,12 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent className="mt-[30px] gap-0 px-[15px] group-data-[collapsible=icon]:mt-4 group-data-[collapsible=icon]:px-1.5">
-                <NavMain items={items} />
-
-                <NavClientAccounts />
+                <NavClientAccounts client={selected} tab={activeTab} />
+                {auth.canManageWorkspace && (
+                    <div className="mt-auto pt-6">
+                        <NavMain label="Admin" items={adminItems} />
+                    </div>
+                )}
             </SidebarContent>
 
             <SidebarFooter className="mx-[15px] mt-4 mb-5 border-t border-sidebar-border px-0 pt-3 pb-0 group-data-[collapsible=icon]:mx-2">

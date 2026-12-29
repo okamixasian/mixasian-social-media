@@ -19,9 +19,9 @@ class ClientTestContentController extends Controller
             array_push($formats, ...array_fill(0, (int) $data[$format], $format));
         }
 
-        $slots = isset($data['times'])
+        $slots = ! isset($data['end'])
             ? $batch->oneTimeSlots($client, $data['start'], $data['times'], count($formats))
-            : array_keys($batch->freeSlots($client, $data['start'], $data['end']));
+            : array_keys($batch->freeSlots($client, $data['start'], $data['end'], $data['times']));
         $items = [];
         foreach ($batch->titles($formats) as $index => $title) {
             $items[] = [
@@ -41,7 +41,7 @@ class ClientTestContentController extends Controller
     public function store(GenerateTestContentRequest $request, Client $client, TestContentBatch $batch): RedirectResponse
     {
         $data = $request->validated();
-        $created = $batch->save($client, $request->user(), $data['start'], $data['end'] ?? null, $data['items'], $data['media'] ?? []);
+        $created = $batch->save($client, $request->user(), $data['start'], $data['end'] ?? null, $data['items'], $data['media'] ?? [], $data['times'] ?? []);
         Inertia::flash('testDrafts', $created);
 
         return to_route('clients.show', ['client' => $client, 'tab' => 'content']);

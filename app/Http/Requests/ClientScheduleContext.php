@@ -32,6 +32,12 @@ final readonly class ClientScheduleContext
         return new self($context['date'], $context['view'], $context['layout'] ?? null);
     }
 
+    /** @return array{date:string, view:string, layout:?string} */
+    public function toArray(): array
+    {
+        return ['date' => $this->date, 'view' => $this->view, 'layout' => $this->layout];
+    }
+
     public function redirect(Client $client, ?CarbonImmutable $slot = null): RedirectResponse
     {
         return to_route('clients.show', [

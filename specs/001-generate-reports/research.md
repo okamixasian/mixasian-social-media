@@ -124,13 +124,14 @@ Verifikasi tarif dan pemakaian aktual sebelum menetapkan anggaran.
 dengan biaya lebih rendah. SDK tambahan, pemilih banyak penyedia dan pencarian vektor
 belum diperlukan. Teks manual tersedia tanpa biaya panggilan AI.
 
-## 6. Satu dokumen untuk pratinjau dan unduhan
+## 6. Satu pratinjau PDF untuk dua format unduhan
 
-**Keputusan.** Usulkan dua dependensi langsung baru, belum dipasang.
+**Keputusan.** Usulkan tiga dependensi langsung baru, belum dipasang.
 [dompdf/dompdf](https://github.com/dompdf/dompdf#limitations-known-issues) membuat
 PDF dari Blade, sedangkan [pdfjs-dist](https://mozilla.github.io/pdf.js/examples/)
 menampilkan berkas tersebut di browser. Gunakan worker PDF.js lokal dari versi yang sama.
-Kunci versi stabil kompatibel dan periksa advisori saat pengajuan instalasi.
+Usulkan phpoffice/phpword untuk menyusun DOCX dengan paragraf dan tabel yang bisa
+disunting. Kunci versi stabil kompatibel dan periksa advisori saat pengajuan instalasi.
 
 **Alasan.** Satu berkas memberi kesamaan halaman dan tautan tanpa Chromium di hosting.
 Uji ekstensi DOM, mbstring, GD, direktori font sementara, font Unicode lokal serta logo.
@@ -144,6 +145,11 @@ Sediakan lapisan teks, tautan dan tabel HTML pendamping yang mengambil angka ver
 mengendalikan tombol dan endpoint unduh resmi. Aplikasi tidak dapat membuktikan manusia
 membaca atau mencegah penyalinan dari browser berizin. Jika distribusi byte sebelum tinjauan
 dilarang kelak, perlukan keputusan produk baru untuk rasterisasi di server.
+
+**DOCX sesuai permintaan.** Susun langsung dari ReportDocument agar teks, urutan,
+angka dan tautan konsisten. Konversi dari PDF berisiko menghilangkan struktur tabel.
+Pembuatan ulang menambah waktu setiap unduhan DOCX, tetapi tidak memerlukan salinan
+permanen atau tabel baru. Uji waktu, ruang sementara dan memori pada hosting target.
 
 **Alternatif.** Penampil bawaan browser tidak memberi konfirmasi per halaman yang andal.
 Cetak HTML di browser berisiko berbeda antarperangkat. Chromium menjadi opsi cadangan

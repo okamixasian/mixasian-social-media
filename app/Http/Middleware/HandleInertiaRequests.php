@@ -43,6 +43,12 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        if ($request->routeIs('schedule.shared.*')) {
+            Inertia::flushShared();
+
+            return [];
+        }
+
         $user = $request->user();
         $clients = fn (): Collection => $user ? app(VisibleClients::class)->for($request, $user) : collect();
 
@@ -68,19 +74,21 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * @param  Collection<int, Client>  $clients
-     * @return list<array{id: int, name: string, meta_connection: array<string, mixed>|null, avatar_key: ?string, avatar_revision: ?string}>
+     * @return list<array{id: int, name: string, can_restore: bool, meta_connection: array<string, mixed>|null, avatar_key: ?string, avatar_revision: ?string}>
      */
     private function sidebarClients(Collection $clients): array
     {
         return array_values($clients->map(function (Client $client): array {
             $connection = $client->metaConnection;
+            $connected = $connection?->requiresReconnect() === false;
 
             return [
                 'id' => $client->id,
                 'name' => $client->name,
+                'can_restore' => $client->is_active && $connected,
                 'meta_connection' => $connection?->only(['facebook_page_name', 'instagram_username']),
                 'avatar_key' => $connection?->profilePictureIdentity(),
-                'avatar_revision' => $connection?->requiresReconnect() === false ? $connection->profilePictureRevision() : null,
+                'avatar_revision' => $connected ? $connection->profilePictureRevision() : null,
             ];
         })->all());
     }

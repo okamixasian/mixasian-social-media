@@ -31,18 +31,28 @@ class ClientMetaController extends Controller
 
     public function start(Request $request, Client $client, MetaGraph $meta): HttpResponse
     {
-        return $this->begin($request, $meta, $client);
+        return $this->begin($request, $meta, $client, $this->returnTab($request));
     }
 
     public function startAdd(Request $request, MetaGraph $meta): HttpResponse
     {
-        return $this->begin($request, $meta, null);
+        return $this->begin($request, $meta, null, 'detail');
     }
 
-    private function begin(Request $request, MetaGraph $meta, ?Client $client): HttpResponse
+    private function returnTab(Request $request): string
+    {
+        $validated = $request->validate(['return_tab' => ['sometimes', 'string', 'in:detail,settings,meta']]);
+
+        $tab = $validated['return_tab'] ?? 'meta';
+        abort_if($tab === 'settings' && ! $request->user()->can('manage-workspace'), 403);
+
+        return $tab;
+    }
+
+    private function begin(Request $request, MetaGraph $meta, ?Client $client, string $returnTab = 'meta'): HttpResponse
     {
         if (! $meta->configured()) {
-            return $this->feedback($client, 'error', 'Set up the Meta App configuration before connecting.');
+            return $this->feedback($client, 'error', 'Set up the Meta App configuration before connecting.', $returnTab);
         }
 
         $state = Str::random(64);
@@ -51,6 +61,7 @@ class ClientMetaController extends Controller
             'user_id' => $request->user()->getAuthIdentifier(),
             'client_id' => $client?->getKey(),
             'state' => $state,
+            'return_tab' => $returnTab,
             'expires_at' => now()->addMinutes(10)->timestamp,
         ]);
 
@@ -70,39 +81,38 @@ class ClientMetaController extends Controller
         }
 
         $client = $flow['client_id'] === null ? null : Client::query()->findOrFail($flow['client_id']);
+        abort_if($client === null && $request->user()->cannot('manage-workspace'), 403);
+        $returnTab = $flow['return_tab'];
         $code = $request->query('code');
 
         if ($request->query('error') === 'access_denied') {
-            return $this->feedback($client, 'error', 'Meta authorization was cancelled. Start the connection again.');
+            return $this->feedback($client, 'error', 'Meta authorization was cancelled. Start the connection again.', $returnTab);
         }
 
         if (! $meta->configured() || $request->query('error') !== null || ! is_string($code) || $code === '' || strlen($code) > 4096) {
-            return $this->feedback($client, 'error', 'Meta authorization was not completed. Start the connection again.');
+            return $this->feedback($client, 'error', 'Meta authorization was not completed. Start the connection again.', $returnTab);
         }
 
         try {
-            ['pairs' => $pairs, 'canAutoConnect' => $canAutoConnect] = $meta->authorizedPagePairs($code);
+            ['pairs' => $pairs] = $meta->authorizedPagePairs($code);
         } catch (MetaApiException $exception) {
-            return $this->feedback($client, 'error', $exception->getMessage());
+            return $this->feedback($client, 'error', $exception->getMessage(), $returnTab);
         }
 
         if ($pairs === []) {
-            return $this->feedback($client, 'error', 'No eligible Facebook Page was found. Check that it is linked to Instagram Business and that you have permission to create content.');
-        }
-
-        if ($client === null && $canAutoConnect) {
-            return $this->connect($request, $meta, $pairs[0], null);
+            return $this->feedback($client, 'error', 'No eligible Facebook Page was found. Check that it is linked to Instagram Business and that you have permission to create content.', $returnTab);
         }
 
         $request->session()->put(ClientMetaSession::KEY, [
             'user_id' => $request->user()->getAuthIdentifier(),
             'client_id' => $flow['client_id'],
             'attempt' => $state,
+            'return_tab' => $returnTab,
             'expires_at' => now()->addMinutes(10)->timestamp,
             'eligible_choices' => Crypt::encryptString(json_encode($pairs, JSON_THROW_ON_ERROR)),
         ]);
 
-        return $this->selectionPage($client);
+        return $this->selectionPage($client, $returnTab);
     }
 
     public function showAdd(Request $request, MetaGraph $meta, ClientMetaSession $metaSession): InertiaResponse|RedirectResponse
@@ -130,10 +140,11 @@ class ClientMetaController extends Controller
 
     private function storeSelection(Request $request, MetaGraph $meta, ClientMetaSession $metaSession, ?Client $client): RedirectResponse
     {
+        $requestedTab = $client === null ? 'detail' : $this->returnTab($request);
         $selection = $metaSession->selection($request, $client);
 
         if ($selection === null || ! $meta->configured()) {
-            return $this->feedback($client, 'error', 'Start the Meta connection again to choose a Page.');
+            return $this->feedback($client, 'error', 'Start the Meta connection again to choose a Page.', $selection['return_tab'] ?? $requestedTab);
         }
 
         $validated = $request->validate(['page_id' => ['required', 'string', 'max:32']]);
@@ -143,28 +154,36 @@ class ClientMetaController extends Controller
             throw ValidationException::withMessages(['page_id' => 'Choose one of the Pages authorized in Meta.']);
         }
 
-        return $this->connect($request, $meta, $pair, $client, $selection['attempt']);
+        return $this->connect($request, $meta, $pair, $client, $selection['attempt'], $selection['return_tab']);
     }
 
     /** @param PagePair $pair */
-    private function connect(Request $request, MetaGraph $meta, array $pair, ?Client $client, ?string $attempt = null): RedirectResponse
-    {
+    private function connect(
+        Request $request,
+        MetaGraph $meta,
+        array $pair,
+        ?Client $client,
+        ?string $attempt = null,
+        string $returnTab = 'meta',
+    ): RedirectResponse {
         try {
             $token = $meta->inspectToken($pair['access_token']);
         } catch (MetaApiException $exception) {
-            if ($attempt !== null) {
+            if ($client === null) {
+                $request->session()->forget(ClientMetaSession::KEY);
+            } elseif ($attempt !== null) {
                 Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
 
-                return $this->selectionPage($client);
+                return $this->selectionPage($client, $returnTab);
             }
 
-            return $this->feedback($client, 'error', $exception->getMessage());
+            return $this->feedback($client, 'error', $exception->getMessage(), $returnTab);
         }
 
         if (! $token['valid']) {
             $request->session()->forget(ClientMetaSession::KEY);
 
-            return $this->feedback($client, 'error', 'Meta did not verify the Page token. Start the connection again.');
+            return $this->feedback($client, 'error', 'Meta did not verify the Page token. Start the connection again.', $returnTab);
         }
 
         if ($client === null && $attempt !== null
@@ -195,28 +214,29 @@ class ClientMetaController extends Controller
         });
         $request->session()->forget(ClientMetaSession::KEY);
 
-        return $this->feedback($savedClient, 'success', 'Facebook Page and Instagram connected.');
+        return $this->feedback($savedClient, 'success', 'Facebook Page and Instagram connected.', $returnTab);
     }
 
-    private function selectionPage(?Client $client): RedirectResponse
+    private function selectionPage(?Client $client, string $returnTab): RedirectResponse
     {
         return $client === null
             ? to_route('clients.meta.add.show')->header('Referrer-Policy', 'no-referrer')
-            : $this->backToManagement($client);
+            : $this->backToManagement($client, $returnTab);
     }
 
-    public function check(Client $client, MetaGraph $meta): RedirectResponse
+    public function check(Request $request, Client $client, MetaGraph $meta): RedirectResponse
     {
+        $returnTab = $this->returnTab($request);
         $connection = $client->metaConnection()->firstOrFail();
 
         if (! $meta->configured()) {
-            return $this->feedback($client, 'error', 'Set up the Meta App configuration before checking the token.');
+            return $this->feedback($client, 'error', 'Set up the Meta App configuration before checking the token.', $returnTab);
         }
 
         try {
             $token = $meta->inspectToken($connection->access_token);
         } catch (MetaApiException $exception) {
-            return $this->feedback($client, 'error', $exception->getMessage());
+            return $this->feedback($client, 'error', $exception->getMessage(), $returnTab);
         }
 
         $updated = $client->metaConnection()
@@ -228,36 +248,38 @@ class ClientMetaController extends Controller
             ]);
 
         if ($updated === 0) {
-            return $this->feedback($client, 'error', 'The connection changed while checking the token. Open the updated connection.');
+            return $this->feedback($client, 'error', 'The connection changed while checking the token. Open the updated connection.', $returnTab);
         }
 
         return $token['valid']
-            ? $this->feedback($client, 'success', 'Meta confirmed that the Page token is valid.')
-            : $this->feedback($client, 'error', 'The token is no longer valid. Reconnect this client in Meta.');
+            ? $this->feedback($client, 'success', 'Meta confirmed that the Page token is valid.', $returnTab)
+            : $this->feedback($client, 'error', 'The token is no longer valid. Reconnect this client in Meta.', $returnTab);
     }
 
     public function destroy(Request $request, Client $client): RedirectResponse
     {
+        $returnTab = $this->returnTab($request);
+
         if ($request->session()->get(ClientMetaSession::KEY.'.client_id') === $client->getKey()) {
             $request->session()->forget(ClientMetaSession::KEY);
         }
 
         $client->metaConnection()->delete();
 
-        return $this->feedback($client, 'success', 'Meta accounts disconnected from this client.');
+        return $this->feedback($client, 'success', 'Meta accounts disconnected from this client.', $returnTab);
     }
 
-    private function feedback(?Client $client, string $type, string $message): RedirectResponse
+    private function feedback(?Client $client, string $type, string $message, string $returnTab = 'meta'): RedirectResponse
     {
         Inertia::flash('toast', ['type' => $type, 'message' => __($message)]);
 
         return $client === null
-            ? to_route('clients.index')->header('Referrer-Policy', 'no-referrer')
-            : $this->backToManagement($client);
+            ? to_route('home')->header('Referrer-Policy', 'no-referrer')
+            : $this->backToManagement($client, $returnTab);
     }
 
-    private function backToManagement(Client $client): RedirectResponse
+    private function backToManagement(Client $client, string $returnTab = 'meta'): RedirectResponse
     {
-        return to_route('clients.show', ['client' => $client, 'tab' => 'meta'])->header('Referrer-Policy', 'no-referrer');
+        return to_route('clients.show', ['client' => $client, 'tab' => $returnTab])->header('Referrer-Policy', 'no-referrer');
     }
 }

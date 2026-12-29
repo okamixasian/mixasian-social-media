@@ -49,6 +49,7 @@ class StoreClientContentRequest extends FormRequest
             'platforms.*' => ['required', 'distinct', 'in:facebook,instagram'],
             'caption' => ['exclude_if:format,story', 'nullable', 'string', 'max:2200'],
             'link_label' => ['exclude_unless:format,story', 'nullable', 'string', 'max:120'],
+            'expected_status' => ['sometimes', 'in:draft,scheduled'],
             'slot' => ['nullable', 'date_format:Y-m-d H:i'],
             'save_incomplete' => ['sometimes', 'boolean'],
             'media' => [

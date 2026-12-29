@@ -20,18 +20,17 @@ class GenerateTestContentRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        $once = $this->input('mode') === 'once';
         $rules = [
-            'mode' => ['sometimes', 'in:weekly,once'],
+            'mode' => ['sometimes', 'in:range,once'],
             'start' => ['required', 'date_format:Y-m-d'],
             'end' => ['exclude_if:mode,once', 'required', 'date_format:Y-m-d', 'after_or_equal:start'],
         ];
 
+        if ($this->isMethod('GET') || $this->input('mode') !== 'once') {
+            $rules['times'] = ['required', 'array', 'list', 'between:1,24'];
+            $rules['times.*'] = ['required', 'date_format:H:i', 'distinct'];
+        }
         if ($this->isMethod('GET')) {
-            if ($once) {
-                $rules['times'] = ['required', 'array', 'list', 'between:1,24'];
-                $rules['times.*'] = ['required', 'date_format:H:i', 'distinct'];
-            }
             foreach (self::FORMATS as $format) {
                 $rules[$format] = ['required', 'integer', 'between:0,'.self::MAX_ITEMS];
             }

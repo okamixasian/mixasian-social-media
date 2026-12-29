@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Http\RedirectResponse;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(): RedirectResponse
     {
-        return Inertia::render('dashboard', [
-            'today' => now('Asia/Makassar')->format('l d-m-Y'),
-        ]);
+        return to_route('home');
     }
 }

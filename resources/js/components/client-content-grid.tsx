@@ -1,3 +1,6 @@
+import type { BulkDraftSummary } from '@/lib/bulk-schedule';
+import { BulkDraftCard } from '@/components/bulk-draft-card';
+import { create as bulkSchedule } from '@/routes/clients/bulk-schedule';
 import { Link, usePoll } from '@inertiajs/react';
 import { CalendarPlus, Plus } from 'lucide-react';
 import { useEffect } from 'react';
@@ -17,6 +20,7 @@ import type { ClientDraft, MetaSummary } from '@/types/client-content';
 
 export function ClientContentGrid({
     clientId,
+    bulkDraftSummary,
     contents,
     connection,
     active,
@@ -28,6 +32,7 @@ export function ClientContentGrid({
     onPreview,
 }: {
     clientId: number;
+    bulkDraftSummary: BulkDraftSummary | null;
     contents: PageData<ClientDraft>;
     connection: MetaSummary | null;
     active: boolean;
@@ -43,7 +48,7 @@ export function ClientContentGrid({
     );
     const { start, stop } = usePoll(
         15000,
-        { only: ['contents', 'selectedPreview'] },
+        { only: ['contents', 'selectedPreview', 'bulkDraftSummary'] },
         { autoStart: false },
     );
 
@@ -69,16 +74,28 @@ export function ClientContentGrid({
                 {active && (
                     <div className="flex flex-wrap gap-2">
                         {generator}
-                        <Button size="sm" onClick={onAdd}>
-                            <Plus aria-hidden="true" /> Add content
-                        </Button>
+                        <>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={bulkSchedule(clientId)}>
+                                    Jadwal massal
+                                </Link>
+                            </Button>
+                            <Button size="sm" onClick={onAdd}>
+                                <Plus aria-hidden="true" /> Add content
+                            </Button>
+                        </>
                     </div>
                 )}
             </header>
+            {bulkDraftSummary && (
+                <BulkDraftCard clientId={clientId} draft={bulkDraftSummary} />
+            )}
             {contents.data.length === 0 ? (
-                <Card className="border-dashed py-12 text-center text-sm text-muted-foreground shadow-none">
-                    No content yet.
-                </Card>
+                !bulkDraftSummary && (
+                    <Card className="border-dashed py-12 text-center text-sm text-muted-foreground shadow-none">
+                        No content yet.
+                    </Card>
+                )
             ) : (
                 <ul className="grid min-w-0 gap-3">
                     {contents.data.map((item) => {
@@ -93,6 +110,7 @@ export function ClientContentGrid({
                                 className="min-w-0 [contain-intrinsic-size:auto_180px] [content-visibility:auto]"
                             >
                                 <ClientContentCard
+                                    onPreview={() => onPreview(item)}
                                     item={item}
                                     connection={connection}
                                     variant="content"
@@ -137,10 +155,17 @@ export function ClientContentGrid({
                                                     </Link>
                                                 </Button>
                                             )}
-                                            {item.status === 'draft' && (
+                                            {(item.status === 'draft' ||
+                                                ((item.status === 'scheduled' ||
+                                                    item.status === 'failed') &&
+                                                    canDelete)) && (
                                                 <ActionMenu
                                                     itemName={item.title}
-                                                    onEdit={() => onEdit(item)}
+                                                    onEdit={
+                                                        item.status === 'draft'
+                                                            ? () => onEdit(item)
+                                                            : undefined
+                                                    }
                                                     onDelete={
                                                         canDelete
                                                             ? () =>
@@ -148,16 +173,17 @@ export function ClientContentGrid({
                                                             : undefined
                                                     }
                                                 >
-                                                    {item.canPublish && (
-                                                        <DropdownMenuItem
-                                                            onSelect={
-                                                                openDetails
-                                                            }
-                                                        >
-                                                            <CalendarPlus aria-hidden="true" />{' '}
-                                                            Schedule publish
-                                                        </DropdownMenuItem>
-                                                    )}
+                                                    {item.status === 'draft' &&
+                                                        item.canPublish && (
+                                                            <DropdownMenuItem
+                                                                onSelect={
+                                                                    openDetails
+                                                                }
+                                                            >
+                                                                <CalendarPlus aria-hidden="true" />{' '}
+                                                                Schedule publish
+                                                            </DropdownMenuItem>
+                                                        )}
                                                 </ActionMenu>
                                             )}
                                         </>

@@ -31,6 +31,6 @@ class PublishClientContent implements ShouldBeUnique, ShouldQueue
 
     public function handle(ProcessClientContentPublication $processor): void
     {
-        $processor->handle($this->publicationId, $this->contentId);
+        $processor->handle($this->publicationId, $this->contentId, $this->timeout);
     }
 }

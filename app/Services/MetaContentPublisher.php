@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class MetaContentPublisher
 {
@@ -20,8 +21,8 @@ class MetaContentPublisher
     public function mediaBaseUrl(): ?string
     {
         $configured = $this->files->isRemote()
-            ? ($this->files->baseUrl() ?: config('services.meta.media_base_url'))
-            : (config('services.meta.media_base_url') ?: config('app.url'));
+            ? $this->files->baseUrl()
+            : config('app.url');
         $url = rtrim((string) $configured, '/');
         $parts = parse_url($url);
         $host = strtolower($parts['host'] ?? '');
@@ -41,7 +42,7 @@ class MetaContentPublisher
     }
 
     /** @return non-empty-list<string> */
-    public function prepare(ClientContentPublication $target, ClientContentItem $item, string $token): array
+    public function prepare(ClientContentPublication $target, ClientContentItem $item, string $token, int $timeout = 35): array
     {
         $files = $item->mediaForPublication();
         if ($files === []) {
@@ -51,7 +52,7 @@ class MetaContentPublisher
         $this->music->render($item);
 
         if ($target->platform === 'instagram') {
-            return [$this->instagramContainer($target->account_id, $item, $token)];
+            return [$this->instagramContainer($target->account_id, $item, $token, $timeout)];
         }
 
         if ($files[0]['mime'] === 'video/mp4') {
@@ -102,7 +103,11 @@ class MetaContentPublisher
 
     public function instagramStatus(ClientContentPublication $target, string $token): ?string
     {
-        $data = $this->send('GET', $target->remote_ids[0], $token, ['fields' => 'status_code']);
+        $containerId = $target->remote_ids[0] ?? null;
+        if (! is_string($containerId) || ! ctype_digit($containerId)) {
+            return null;
+        }
+        $data = $this->send('GET', $containerId, $token, ['fields' => 'status_code']);
         $status = $data['status_code'] ?? null;
 
         return is_string($status) ? $status : null;
@@ -110,9 +115,22 @@ class MetaContentPublisher
 
     public function publish(ClientContentPublication $target, ClientContentItem $item, string $token): string
     {
-        $ids = $target->remote_ids ?? [];
-        if ($ids === []) {
+        $uploads = $target->remote_ids;
+        if ($uploads === null || $uploads === [] || ! array_is_list($uploads)) {
             throw new MetaPublicationException('Meta did not return an upload ID.');
+        }
+
+        $expected = $target->platform === 'facebook' && $item->format === 'feed' ? count($item->media) : 1;
+        if (count($uploads) !== $expected) {
+            throw new MetaPublicationException('Meta did not return an upload ID.');
+        }
+
+        $ids = [];
+        foreach ($uploads as $id) {
+            if (! is_string($id) || $id === '') {
+                throw new MetaPublicationException('Meta did not return an upload ID.');
+            }
+            $ids[] = $id;
         }
 
         if ($target->platform === 'instagram') {
@@ -154,23 +172,45 @@ class MetaContentPublisher
         return $ids[0];
     }
 
-    private function instagramContainer(string $profile, ClientContentItem $item, string $token): string
+    public function createCarouselChild(ClientContentPublication $target, ClientContentItem $item, string $token, int $index, int $timeout): string
+    {
+        return $this->id($this->send('POST', $target->account_id.'/media', $token, [
+            'image_url' => $this->mediaUrl($item, (string) $index),
+            'is_carousel_item' => 'true',
+        ], timeout: $timeout));
+    }
+
+    /** @param list<string> $children */
+    public function createCarouselParent(ClientContentPublication $target, ClientContentItem $item, string $token, array $children, int $timeout): string
+    {
+        return $this->id($this->send('POST', $target->account_id.'/media', $token, [
+            'media_type' => 'CAROUSEL',
+            'children' => implode(',', $children),
+            'caption' => $item->caption ?? '',
+        ], timeout: $timeout));
+    }
+
+    public function carouselStatus(string $id, string $token, string $subject): string
+    {
+        $data = $this->send('GET', $id, $token, ['fields' => 'status_code,status'], timeout: InstagramCarousel::STATUS_TIMEOUT);
+        $status = $data['status_code'] ?? null;
+        if ($status === 'ERROR') {
+            throw new MetaPublicationException('Instagram could not process '.$subject.'. Check the image format and media URL.', diagnostics: [
+                'container_status' => 'ERROR',
+                'graph_subcode' => is_numeric($data['status'] ?? null) ? (int) $data['status'] : null,
+            ]);
+        }
+
+        return is_string($status) ? $status : '';
+    }
+
+    private function instagramContainer(string $profile, ClientContentItem $item, string $token, int $timeout): string
     {
         $endpoint = $profile.'/media';
         $caption = $item->caption ?? '';
 
         if (count($item->media) > 1) {
-            $children = [];
-            foreach (array_keys($item->media) as $index) {
-                $children[] = $this->id($this->send('POST', $endpoint, $token, [
-                    'image_url' => $this->mediaUrl($item, (string) $index),
-                    'is_carousel_item' => 'true',
-                ]));
-            }
-
-            return $this->id($this->send('POST', $endpoint, $token, [
-                'media_type' => 'CAROUSEL', 'children' => implode(',', $children), 'caption' => $caption,
-            ]));
+            throw new MetaPublicationException('Instagram carousels require staged preparation.');
         }
 
         $isVideo = $item->mediaForPublication()[0]['mime'] === 'video/mp4';
@@ -188,7 +228,9 @@ class MetaContentPublisher
             }
         }
 
-        return $this->id($this->send('POST', $endpoint, $token, $fields));
+        // Instagram may fetch the file before responding. Leave time in the
+        // 80-second job for rendering, checking status and publishing.
+        return $this->id($this->send('POST', $endpoint, $token, $fields, timeout: $timeout));
     }
 
     private function mediaUrl(ClientContentItem $item, string $asset): string
@@ -291,9 +333,9 @@ class MetaContentPublisher
      * @param  array{resource, string, string}|null  $upload
      * @return array<string, mixed>
      */
-    private function send(string $method, string $path, string $token, array $fields, ?array $upload = null): array
+    private function send(string $method, string $path, string $token, array $fields, ?array $upload = null, int $timeout = 7): array
     {
-        $request = $this->graph->authenticatedRequest($token, timeout: 20);
+        $request = $this->graph->authenticatedRequest($token, timeout: $timeout);
         if ($upload !== null) {
             [$stream, $name, $mime] = $upload;
             $request->attach('source', $stream, $name, ['Content-Type' => $mime]);
@@ -302,7 +344,7 @@ class MetaContentPublisher
         try {
             $response = $method === 'GET' ? $request->get($path, $fields) : $request->post($path, $fields);
         } catch (ConnectionException) {
-            throw new MetaPublicationException('Meta did not respond. Check the connection.', retryable: true, uncertain: true);
+            throw new MetaPublicationException('Meta did not respond. Check the connection.', retryable: true, uncertain: true, diagnostics: ['transport' => 'connection']);
         }
 
         $data = $response->json();
@@ -311,20 +353,65 @@ class MetaContentPublisher
         }
 
         $code = (int) data_get($data, 'error.code', 0);
+        $subcode = (int) data_get($data, 'error.error_subcode', 0);
         $rateLimit = $response->status() === 429 || in_array($code, [4, 17, 32, 613], true);
-        $message = match (true) {
-            $response->serverError() => 'Meta is temporarily unavailable.',
-            $code === 190 => 'The Meta token is invalid or expired. Reconnect the account.',
-            $rateLimit => 'Meta reached its publishing limit. Try again later.',
-            in_array($code, [10, 200], true) => 'Meta denied publishing permission for this account.',
-            default => 'Meta rejected the request. Check the media and account configuration.',
-        };
+        $errorType = data_get($data, 'error.type');
+        $message = $this->errorMessage($response->serverError(), $code, $subcode, $rateLimit, $data);
 
         throw new MetaPublicationException(
             $message,
-            retryable: $rateLimit || $response->serverError() || data_get($data, 'error.is_transient') === true,
-            uncertain: $response->serverError() || $response->successful() && ! isset($data['error']),
+            retryable: $response->status() === 408 || $rateLimit || $response->serverError() || data_get($data, 'error.is_transient') === true,
+            uncertain: $response->status() === 408 || $response->serverError() || $response->successful() && ! isset($data['error']),
+            diagnostics: [
+                'http_status' => $response->status(),
+                'graph_code' => $code,
+                'graph_type' => in_array($errorType, ['OAuthException', 'GraphMethodException', 'FacebookApiException'], true) ? $errorType : null,
+                'graph_subcode' => $subcode,
+                'transient' => data_get($data, 'error.is_transient') === true,
+                'rate_limited' => $rateLimit,
+            ],
         );
+    }
+
+    private function errorMessage(bool $serverError, int $code, int $subcode, bool $rateLimit, mixed $data): string
+    {
+        if ($serverError) {
+            return 'Meta is temporarily unavailable.';
+        }
+        if ($code === 190) {
+            return 'The Meta token is invalid or expired. Reconnect the account.';
+        }
+        if ($rateLimit) {
+            return 'Meta reached its publishing limit. Try again later.';
+        }
+        if (in_array($code, [10, 200], true)) {
+            return 'Meta denied publishing permission for this account.';
+        }
+
+        $known = match ($subcode) {
+            2207009 => 'Meta rejected the image aspect ratio. Instagram Feed supports 4:5 to 1.91:1.',
+            2207003 => 'Meta timed out while downloading the media. Check the public media URL.',
+            2207006 => 'Meta could not access the media URL. Ensure it is publicly reachable over HTTPS.',
+            2207026 => 'Meta rejected the media format. Use JPEG for Instagram photos and MP4 for videos.',
+            2207052 => 'Meta could not fetch the media from the URL. Ensure it returns the file directly.',
+            default => null,
+        };
+        if ($known !== null) {
+            return $known;
+        }
+
+        $detail = data_get($data, 'error.error_user_msg') ?: data_get($data, 'error.message');
+        if (! is_string($detail) || trim($detail) === '') {
+            return 'Meta rejected the request. Check the media and account configuration.';
+        }
+
+        $clean = preg_replace('/access_token=[^&\s]+/i', 'access_token=[redacted]', trim($detail)) ?? '';
+        $clean = preg_replace('/\s+/', ' ', $clean) ?? '';
+        $suffix = $code > 0
+            ? ($subcode > 0 ? " (code {$code}/{$subcode})" : " (code {$code})")
+            : '';
+
+        return Str::limit($clean, 240 - strlen($suffix), '…').$suffix;
     }
 
     /** @param array<string, mixed> $result */

@@ -167,6 +167,17 @@ class SecurityHardeningTest extends TestCase
             ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com");
     }
 
+    public function test_production_csp_report_only_allows_wasm_and_blob_workers(): void
+    {
+        $this->app->instance('env', 'production');
+
+        $response = $this->get('/login');
+        $csp = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+
+        $this->assertStringContainsString("'wasm-unsafe-eval'", $csp);
+        $this->assertStringContainsString("worker-src 'self' blob:", $csp);
+    }
+
     public function test_password_reset_request_endpoint_is_rate_limited(): void
     {
         for ($i = 0; $i < 5; $i++) {

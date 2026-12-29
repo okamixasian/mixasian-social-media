@@ -1,4 +1,4 @@
-import { CalendarClock, Facebook, Instagram } from 'lucide-react';
+import { Facebook, Instagram } from 'lucide-react';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { ClientContentMedia } from '@/components/client-content-preview';
@@ -14,15 +14,22 @@ export function ClientContentCard({
     item,
     connection,
     variant = 'agenda',
+    onPreview,
+    previewLabel = 'View details for ' + item.title,
+    header,
     actions,
 }: {
     item: ClientDraft;
     connection: MetaSummary | null;
-    variant?: 'content' | 'agenda';
-    actions: ReactNode;
+    variant?: 'content' | 'agenda' | 'calendar';
+    onPreview: () => void;
+    previewLabel?: string;
+    header?: ReactNode;
+    actions?: ReactNode;
 }) {
     const titleId = useId();
     const isContent = variant === 'content';
+    const isCalendar = variant === 'calendar';
     const targets = contentTargets(item, connection);
     const publishTime = item.proposedAtIso;
     const caption =
@@ -33,13 +40,23 @@ export function ClientContentCard({
             role="article"
             aria-labelledby={titleId}
             className={cn(
-                'relative grid w-full min-w-0 items-start gap-3 rounded-lg p-3 shadow-none @min-[40rem]:grid-rows-[auto_1fr] @min-[40rem]:gap-5 @min-[40rem]:p-4',
-                isContent
-                    ? 'grid-cols-[minmax(0,min(32%,8rem))_minmax(0,1fr)] @min-[40rem]:grid-cols-[minmax(0,min(24%,12rem))_minmax(0,1fr)]'
-                    : 'grid-cols-[minmax(0,45%)_minmax(0,1fr)] @min-[40rem]:grid-cols-[minmax(0,min(42%,22.5rem))_minmax(0,1fr)]',
+                'relative grid w-full min-w-0 grid-cols-[minmax(0,min(32%,8rem))_minmax(0,1fr)] items-start gap-3 rounded-lg p-3 shadow-none @min-[40rem]:grid-cols-[minmax(0,min(24%,12rem))_minmax(0,1fr)] @min-[40rem]:gap-5 @min-[40rem]:p-4',
+                actions &&
+                    (header
+                        ? '@min-[40rem]:grid-rows-[auto_auto_1fr]'
+                        : '@min-[40rem]:grid-rows-[auto_1fr]'),
+                isCalendar &&
+                    'grid-cols-[minmax(0,45%)_minmax(0,1fr)] @min-[40rem]:grid-cols-[minmax(0,min(42%,22.5rem))_minmax(0,1fr)]',
             )}
         >
-            <div className="min-w-0 @min-[40rem]:row-span-2">
+            {header && (
+                <div className="relative z-10 col-span-2 min-w-0 border-b pb-3">
+                    {header}
+                </div>
+            )}
+            <div
+                className={cn('min-w-0', actions && '@min-[40rem]:row-span-2')}
+            >
                 <ClientContentMedia
                     format={item.format}
                     files={item.media}
@@ -50,14 +67,14 @@ export function ClientContentCard({
 
             <div
                 className={cn(
-                    'grid min-w-0 content-start gap-2 @min-[40rem]:gap-3',
-                    isContent && 'gap-3',
+                    'grid min-w-0 content-start gap-3',
+                    isCalendar && 'gap-2 @min-[40rem]:gap-3',
                 )}
             >
                 <div
                     className={cn(
-                        'grid min-w-0 gap-2 @min-[40rem]:gap-3',
-                        isContent && 'gap-1 @min-[40rem]:gap-1',
+                        'grid min-w-0 gap-1',
+                        isCalendar && 'gap-2 @min-[40rem]:gap-3',
                     )}
                 >
                     {targets.length === 0 ? (
@@ -114,18 +131,18 @@ export function ClientContentCard({
                             className={cn(
                                 'min-w-0 leading-tight wrap-anywhere whitespace-normal',
                                 isContent && 'border-0 bg-transparent p-0',
+                                variant === 'agenda' && 'shrink',
                             )}
                         />
                     </div>
 
                     {publishTime && (
-                        <p className="flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium text-muted-foreground tabular-nums">
-                            {!isContent && (
-                                <CalendarClock
-                                    className="mt-0.5 size-3.5 shrink-0"
-                                    aria-hidden="true"
-                                />
+                        <p
+                            className={cn(
+                                'flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium text-muted-foreground tabular-nums',
+                                !isContent && 'mb-2',
                             )}
+                        >
                             <span className="min-w-0 wrap-anywhere">
                                 Publish time:{' '}
                                 <time dateTime={publishTime}>
@@ -146,7 +163,7 @@ export function ClientContentCard({
                                 aria-hidden="true"
                                 className="text-sm font-medium text-muted-foreground"
                             >
-                                Judul:{' '}
+                                Title:{' '}
                             </span>
                         )}
                         {item.title}
@@ -162,9 +179,19 @@ export function ClientContentCard({
                 </div>
             </div>
 
-            <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 @min-[40rem]:col-span-1 @min-[40rem]:col-start-2 @min-[40rem]:self-end">
-                {actions}
-            </div>
+            <button
+                type="button"
+                className="absolute inset-0 cursor-pointer rounded-lg transition outline-none hover:bg-primary/5 hover:inset-ring hover:inset-ring-primary/40 focus-visible:inset-ring-2 focus-visible:inset-ring-ring"
+                aria-haspopup="dialog"
+                aria-label={previewLabel}
+                onClick={onPreview}
+            />
+
+            {actions && (
+                <div className="relative col-span-2 flex w-fit min-w-0 flex-wrap items-center gap-1.5 @min-[40rem]:col-span-1 @min-[40rem]:col-start-2 @min-[40rem]:self-end">
+                    {actions}
+                </div>
+            )}
         </Card>
     );
 }

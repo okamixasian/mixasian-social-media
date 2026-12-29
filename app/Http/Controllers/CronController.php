@@ -153,7 +153,7 @@ class CronController extends Controller
                     }
                 }
 
-                $outcome = $publisher->handle($publication->id, $publication->client_content_item_id);
+                $outcome = $publisher->handle($publication->id, $publication->client_content_item_id, cronBudget: $deadline - microtime(true));
                 $publishResults[$outcome]++;
             }
 

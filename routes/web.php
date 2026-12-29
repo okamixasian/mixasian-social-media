@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\ClearClientContentController;
+use App\Http\Controllers\ClientBulkScheduleController;
 use App\Http\Controllers\ClientContentController;
 use App\Http\Controllers\ClientContentPublicationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientMetaController;
+use App\Http\Controllers\ClientScheduleShareController;
 use App\Http\Controllers\ClientTestContentController;
 use App\Http\Controllers\ClientWorkspaceController;
 use App\Http\Controllers\CronController;
@@ -43,6 +45,13 @@ Route::post('/_cron/run', [CronController::class, 'run'])
 Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::class, 'publicationMedia'])
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');
 
+Route::prefix('schedule/shared/{client}/{token}')->name('schedule.shared.')
+    ->where(['client' => '[0-9]+', 'token' => '[A-Za-z0-9]{64}'])->group(function () {
+        Route::get('/', [ClientScheduleShareController::class, 'show'])->middleware('throttle:90,1')->name('show');
+        Route::get('media/{item}/{asset}', [ClientScheduleShareController::class, 'media'])
+            ->whereNumber('item')->where('asset', 'cover|[0-9]')->name('media');
+    });
+
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
@@ -56,10 +65,24 @@ Route::middleware('auth')->group(function () {
             Route::get('preview', [ClientTestContentController::class, 'preview'])->name('preview');
             Route::post('/', [ClientTestContentController::class, 'store'])->name('store');
         });
+        Route::middleware('can:share-client-schedule')->group(function () {
+            Route::get('schedule-share', [ClientScheduleShareController::class, 'index'])->name('schedule-share.index');
+            Route::post('schedule-share', [ClientScheduleShareController::class, 'store'])->name('schedule-share.store');
+            Route::delete('schedule-share', [ClientScheduleShareController::class, 'destroy'])->name('schedule-share.destroy');
+        });
+
         Route::middleware('can:manage-workspace')->group(function () {
             Route::get('content/clear-preview', [ClearClientContentController::class, 'preview'])->name('content.clearPreview');
             Route::delete('content', [ClearClientContentController::class, 'destroy'])->name('content.clear');
         });
+        Route::get('bulk-schedule', [ClientBulkScheduleController::class, 'create'])->name('bulk-schedule.create');
+        Route::post('bulk-schedule/draft', [ClientBulkScheduleController::class, 'saveDraft'])->name('bulk-schedule.saveDraft');
+        Route::get('bulk-schedule/draft/media/{asset}', [ClientBulkScheduleController::class, 'media'])->whereUuid('asset')->name('bulk-schedule.media');
+        Route::post('bulk-schedule/presign', [ClientContentController::class, 'presignMedia'])
+            ->middleware('throttle:90,1')->name('bulk-schedule.presign');
+        Route::delete('bulk-schedule/uploads', [ClientBulkScheduleController::class, 'release'])
+            ->middleware('throttle:30,1')->name('bulk-schedule.release');
+        Route::post('bulk-schedule', [ClientBulkScheduleController::class, 'store'])->name('bulk-schedule.store');
         Route::post('media/presign', [ClientContentController::class, 'presignMedia'])
             ->middleware('throttle:30,1')
             ->name('media.presign');
@@ -76,7 +99,6 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:manage-workspace')->group(function () {
         Route::resource('clients', ClientController::class)->only(['update', 'destroy']);
-        Route::put('clients/{client}/weekly-schedule', [ClientWorkspaceController::class, 'updateSchedule'])->name('clients.weekly-schedule.update');
         Route::patch('clients/{client}/status', [ClientWorkspaceController::class, 'updateStatus'])->name('clients.status.update');
         Route::get('meta/callback', [ClientMetaController::class, 'callback'])
             ->name('clients.meta.callback')

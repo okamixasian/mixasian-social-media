@@ -38,7 +38,7 @@ versi bisnis kepada pengguna. Seluruh ID wajib berada dalam rantai kepemilikan y
 | POST V/preview                    | clients.reports.versions.preview   | Setelah validasi, berikan preview_id, render_id, page_count dan waktu kedaluwarsa.                                                                                  |
 | GET V/preview/{preview}           | clients.reports.versions.inline    | Validasi sesi pratinjau, lalu alirkan application/pdf inline dari disk privat.                                                                                      |
 | POST V/preview/{preview}/complete | clients.reports.versions.complete  | Setelah pratinjau inline dibuka, terima render_id dan pages persis 1…N tanpa duplikat. Cocokkan dengan jumlah halaman dari server. Simpan konfirmasi dan balas 204. |
-| POST V/download                   | clients.reports.versions.download  | preview_id dan render_id. Validasi ulang lalu balas application/pdf sebagai lampiran. Catat hasil penyajian.                                                        |
+| POST V/download                   | clients.reports.versions.download  | preview_id, render_id dan format wajib (pdf atau docx). Validasi ulang lalu kirim lampiran privat. Catat format dan hasil.                                          |
 | PATCH /users/{user}               | users.update                       | Admin mengubah data akun, role, is_active. Kirim hanya atribut diizinkan. Pertahankan PUT /users/{user}/clients untuk penugasan.                                    |
 
 Gunakan rute Laravel yang ada untuk status dan penyuntingan klien, perluas formulir
@@ -73,7 +73,7 @@ Tidak ada endpoint status yang menjalankan pekerjaan atau menghubungi penyedia.
   respons penyedia mentah. Bentuk narasi mengikuti [kontrak bukti](integrations.md).
 - **Riwayat** Satu entri per versi atau percobaan yang belum menghasilkan versi.
   Tampilkan klien, periode, status, nomor versi, waktu, pembuat, penyunting bila ada
-  dan hasil unduhan. Pengunduhan tidak menghasilkan status pengiriman WhatsApp.
+  serta format dan hasil unduhan. Pengunduhan tidak menghasilkan status pengiriman WhatsApp.
 
 ## Pratinjau, konflik dan kegagalan
 
@@ -91,15 +91,15 @@ Tidak ada endpoint status yang menjalankan pekerjaan atau menghubungi penyedia.
    Untuk pratinjau lama berikan akses baca selama belum kedaluwarsa. Endpoint complete
    dan download hanya menerima versi terkini. Tanda sesi tidak dapat dipakai di akun
    atau sesi lain. Periksa kembali izin, kepemilikan, usia, versi, render_id dan bukti
-   kelengkapan pada setiap unduhan. Izinkan unduh ulang selama bukti masih sah.
+   kelengkapan pada setiap unduhan PDF atau DOCX. Izinkan unduh ulang selama bukti masih sah.
 4. Ketika ada perubahan lokal, matikan unduh, peringatkan saat keluar. Batal memulihkan
    teks dan mengaktifkan lagi hanya jika bukti masih sah. Simpan memeriksa versi asal
    dan validitas bukti. Teks yang belum dikirim hanya diketahui browser. Server hanya
    menerbitkan isi tersimpan yang sudah ditinjau. Gunakan nama berkas aman
-   `Mixasian_Klien_2026-11-05_2026-11-12_v2.pdf`.
-5. Gunakan respons privat tanpa cache untuk halaman sensitif dan PDF, larang penyimpanan
+   `Mixasian_Klien_2026-11-05_2026-11-12_v2.pdf` atau nama yang sama dengan ekstensi `.docx`.
+5. Gunakan respons privat tanpa cache untuk halaman sensitif dan kedua format, larang penyimpanan
    di cache publik. Saat akses ditolak kosongkan data, lepaskan canvas dan URL objek.
-   Periksa kembali saat halaman dipulihkan dari riwayat browser. Jangan menyimpan PDF
+   Periksa kembali saat halaman dipulihkan dari riwayat browser. Jangan menyimpan PDF, DOCX
    atau narasi di localStorage.
 
 | Kondisi                                                                   | Respons dan tindakan                                                                                                                                        |
@@ -109,7 +109,20 @@ Tidak ada endpoint status yang menjalankan pekerjaan atau menghubungi penyedia.
 | Input salah, akun belum siap atau bukti lemah                             | Form Inertia kembali dengan errors per kolom. Permintaan JSON menerima 422. Jangan memulai pengambilan.                                                     |
 | Versi usang, halaman belum lengkap, tanda sesi usang atau keadaan berubah | 409 untuk kontrol JSON atau berkas. Pada formulir Inertia kembalikan kesalahan konflik. Tawarkan versi terbaru hanya untuk konflik revisi dengan akses sah. |
 | Terlalu sering                                                            | 429 dengan waktu tunggu. Batasi Generate baru dan coba AI per pengguna serta klien. Gabungkan klik ganda sebelum menghitung permintaan baru.                |
-| Gagal Meta, AI atau PDF                                                   | Tampilkan tahap, alasan aman dan tindakan yang tersedia. Pertahankan masukan serta bukti yang masih sah.                                                    |
+| Gagal Meta, AI, PDF atau DOCX                                             | Tampilkan tahap, alasan aman dan tindakan yang tersedia. Pertahankan masukan serta bukti yang masih sah.                                                    |
+
+### Pilihan format unduhan
+
+Tampilkan **Unduh PDF** dan **Unduh DOCX** setelah pratinjau PDF lengkap. Gunakan
+satu konfirmasi untuk keduanya. Tolak format kosong atau di luar daftar dengan 422.
+Server menentukan ekstensi dan Content-Type dari format yang divalidasi.
+
+- `pdf` mengirim byte pratinjau dengan `application/pdf`.
+- `docx` mengirim dokumen yang dapat disunting dengan
+  `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
+  Periksa ulang semua syarat sebelum mengirim byte pertama, termasuk bila versi
+  berubah selama ekspor. Jika pembuatan gagal, balas 500 tanpa lampiran, tampilkan
+  pesan aman dan tawarkan Coba lagi untuk DOCX. PDF tetap dapat diunduh.
 
 **Kriteria UI.** Keadaan memuat, kosong, gagal dan siap memiliki teks serta fokus jelas.
 Gunakan pesan kosong U02, label naik/turun/stabil, sumber di samping editor dan nomor versi.

@@ -25,14 +25,13 @@ class DevelopmentWorkspaceAccessTest extends TestCase
         $this->get(route('clients.meta.show', $client))->assertRedirect(route('login'));
 
         $this->actingAs($member)
-            ->get(route('clients.index'))
+            ->get(route('home'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('clients/index')
+                ->component('home')
                 ->where('auth.user.role', 'team')
                 ->where('auth.canManageWorkspace', true)
-                ->where('canManage', true)
-                ->where('clients.data.0.id', $client->id));
+                ->where('sidebarClients.0.id', $client->id));
 
         $this->get(route('users.index'))->assertOk();
         $this->get(route('clients.show', ['client' => $client, 'tab' => 'meta']))
@@ -62,11 +61,10 @@ class DevelopmentWorkspaceAccessTest extends TestCase
         Client::factory()->create();
 
         $this->actingAs($member)
-            ->get(route('clients.index'))
+            ->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.canManageWorkspace', false)
-                ->where('canManage', false)
-                ->has('clients.data', 0));
+                ->has('sidebarClients', 0));
         $this->get(route('users.index'))->assertForbidden();
     }
 

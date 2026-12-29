@@ -42,10 +42,10 @@ class TestContentBatch
     }
 
     /**
-     * @param  list<string>|null  $times
+     * @param  list<string>  $times
      * @return array<string, CarbonImmutable> WITA slot labels keyed to UTC timestamps.
      */
-    public function freeSlots(Client $client, string $start, string $end, ?array $times = null): array
+    public function freeSlots(Client $client, string $start, string $end, array $times): array
     {
         if (! $client->is_active) {
             throw ValidationException::withMessages(['items' => 'Activate this client before adding content.']);
@@ -63,7 +63,7 @@ class TestContentBatch
 
         $slots = [];
         for ($day = $first; $day->lessThan($after); $day = $day->addDay()) {
-            foreach ($times ?? $client->weeklyTimes($day) as $time) {
+            foreach ($times as $time) {
                 $key = $day->toDateString().' '.$time;
                 $slot = $day->setTimeFromTimeString($time);
                 if ($slot->isFuture() && ! $occupied->has($key)) {
@@ -123,10 +123,11 @@ class TestContentBatch
 
     /**
      * @param  list<array{format: string, target: string, slot?: string|null}>  $items
+     * @param  list<string>  $times
      * @param  array<string, UploadedFile>  $media
      * @return list<array{id: int, title: string, status: string, slot: string|null}>
      */
-    public function save(Client $client, User $user, string $start, ?string $end, array $items, array $media): array
+    public function save(Client $client, User $user, string $start, ?string $end, array $items, array $media, array $times): array
     {
         $directory = $client->contentStorageDirectory().'/'.Str::uuid();
         $titles = $this->titles(array_column($items, 'format'));
@@ -144,11 +145,11 @@ class TestContentBatch
                 $files[] = $this->files->store($source, $directory.'/'.$index);
             }
 
-            return DB::transaction(function () use ($client, $user, $start, $end, $items, $media, $titles, $files): array {
+            return DB::transaction(function () use ($client, $user, $start, $end, $items, $media, $times, $titles, $files): array {
                 $locked = Client::query()->whereKey($client->id)->lockForUpdate()->firstOrFail();
                 $available = $end === null
                     ? $this->availableProposals($locked, $start, array_column($items, 'slot'))
-                    : $this->freeSlots($locked, $start, $end);
+                    : $this->freeSlots($locked, $start, $end, $times);
                 $errors = [];
                 foreach ($items as $index => $item) {
                     $slot = $item['slot'] ?? null;

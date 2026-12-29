@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['media', 'cover', 'music'])]
 class ClientContentItem extends Model
 {
+    public const SHARED_SCHEDULE_STATUSES = ['scheduled', 'publishing', 'published', 'partially_published'];
+
     public const TIMEZONE = 'Asia/Makassar';
 
     /** @return BelongsTo<Client, $this> */

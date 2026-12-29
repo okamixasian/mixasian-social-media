@@ -31,7 +31,7 @@ class CronEndpointTest extends TestCase
             'services.meta.config_id' => '200',
             'services.meta.app_secret' => 'test-secret',
             'services.meta.graph_version' => 'v27.0',
-            'services.meta.media_base_url' => 'https://media.example.com',
+            'app.url' => 'https://media.example.com',
         ]);
     }
 

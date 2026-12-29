@@ -35,16 +35,16 @@ Semua kotak di bawah adalah pekerjaan mendatang.
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Tujuan** Pastikan lingkungan dapat membuat dan menampilkan PDF privat serta memiliki jalur pengambilan data yang layak.
+**Tujuan** Pastikan lingkungan dapat membuat dan menampilkan PDF privat, mengekspor DOCX serta memiliki jalur pengambilan data yang layak.
 
 - [ ] T001 Periksa versi paket, runner PHPUnit, ekstensi PHP, font, memori dan jalur eksekusi hosting terhadap `composer.json`, `package.json` dan `specs/001-generate-reports/research.md`. Catat profil pilot dan hasil awal CI pada catatan kerja tim.
-- [ ] T002 Setelah persetujuan paket, tambahkan dompdf/dompdf untuk cetak privat ke `composer.json` dan `composer.lock`, serta pdfjs-dist untuk penampil ke `package.json` dan `pnpm-lock.yaml`. Verifikasi build, dependensi produksi dan advisori sebelum lanjut.
-- [ ] T003 [P] Uji kelayakan dengan dokumen sintetis panjang di `tests/Feature/Reports/PdfCompatibilityTest.php`. Periksa Unicode, logo lokal, jumlah halaman, penggunaan memori, durasi dan penolakan sumber gambar jarak jauh di lingkungan target.
+- [ ] T002 Setelah persetujuan paket, tambahkan dompdf/dompdf untuk cetak privat dan phpoffice/phpword untuk DOCX ke `composer.json` dan `composer.lock`, serta pdfjs-dist untuk penampil ke `package.json` dan `pnpm-lock.yaml`. Verifikasi build, dependensi produksi dan advisori sebelum lanjut.
+- [ ] T003 [P] Uji kelayakan dengan dokumen sintetis panjang di `tests/Feature/Reports/PdfCompatibilityTest.php`. Periksa Unicode, logo lokal, jumlah halaman, penggunaan memori, durasi dan penolakan sumber gambar jarak jauh di lingkungan target. Uji juga kelayakan DOCX panjang, dukungan ZIP dan XML, serta keterbacaan teks dan tabel.
 - [ ] T004 [P] Cocokkan kemampuan sumber Meta dengan `docs/fitur-laporan/gpt/05-metrik-dan-validasi.xlsx` dan `specs/001-generate-reports/contracts/integrations.md`. Inventarisasi delapan pasangan metrik, izin, batas tanggal dan gap bukti dari hasil tersensor. Tanpa akses langsung. Simpan pembuktian pada akun pilot untuk T092.
 - [ ] T005 Definisikan sakelar, daftar REPORTS_CLIENT_IDS yang menolak konfigurasi kosong atau tidak sah, pilihan pemicu, anggaran waktu, model AI dan rahasia kosong di `.env.example` dan `config/services.php` sesuai kontrak integrasi. Fitur serta AI tetap mati secara bawaan. Pastikan variabel server tidak diekspor ke browser.
 - [ ] T006 Definisikan disk reports di `config/filesystems.php` dan uji `tests/Feature/Reports/ReportStorageTest.php` untuk gagal tulis, objek tanpa akses anonim dan pemisahan dari direktori publikasi. Verifikasi persistensi setelah deploy pada profil terpilih.
 
-**Checkpoint** Profil hosting, batas Meta dan dua dependensi PDF telah dinilai. Uji dasar tidak memakai data klien.
+**Checkpoint** Profil hosting, batas Meta dan tiga dependensi ekspor dan pratinjau telah dinilai. Uji dasar tidak memakai data klien.
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
@@ -161,29 +161,29 @@ Semua kotak di bawah adalah pekerjaan mendatang.
 
 **Tujuan** Pengguna meninjau halaman, memperbaiki narasi, mengunduh versi terkini dan menelusuri riwayat.
 
-**Uji mandiri** Gunakan versi sintetis valid, dua tab, dua pengguna dan dua periode. Uji U17–U23 serta U26 tanpa koneksi Meta atau AI. PDF harus cocok dengan pratinjau dan pengguna yang kehilangan akses tidak dapat mengunduh.
+**Uji mandiri** Gunakan versi sintetis valid, dua tab, dua pengguna dan dua periode. Uji U17–U23 serta U26 tanpa koneksi Meta atau AI. PDF harus identik dengan pratinjau, DOCX harus memuat isi yang sama dan dapat disunting dan pengguna yang kehilangan akses tidak dapat mengunduh.
 
 ### Tests for User Story 4
 
 - [ ] T069 [P] [US4] Uji U18–U21 dan U24 di `tests/Feature/Reports/ReportRevisionTest.php` untuk GET V dan POST versions.store, Batal, perubahan angka, konflik dua tab, Generate aktif, revisi lintas klien dan bukti yang tetap sama. Uji pula GET V untuk versi lama dan kepemilikan yang salah.
-- [ ] T070 [P] [US4] Uji U17–U23 di `tests/Feature/Reports/ReportPreviewTest.php` untuk POST preview, GET inline, POST complete dan download. Tolak halaman hilang, nomor palsu, sesi lain, akses dicabut dan versi lama. Bandingkan byte berkas yang sama. Uji konfirmasi sebelum membuka inline, render yang berganti, nomor ganda dan kedaluwarsa sesi.
-- [ ] T071 [P] [US4] Uji U22–U23 di `tests/Feature/Reports/ReportPdfTest.php` untuk dua rentang, versi sementara, urutan halaman, teks panjang, tautan khusus, gagal tulis, render macet dan POST retry-pdf tanpa Meta atau AI.
-- [ ] T072 [P] [US4] Uji FR-015 dan U24–U26 di `tests/Feature/Reports/ReportHistoryTest.php` untuk filter, paginasi, percobaan gagal, waktu, penyunting, akses versi lama, hasil unduhan dan ketiadaan status kirim.
+- [ ] T070 [P] [US4] Uji U17–U23 di `tests/Feature/Reports/ReportPreviewTest.php` untuk POST preview, GET inline, POST complete dan download. Tolak halaman hilang, nomor palsu, sesi lain, akses dicabut dan versi lama. Bandingkan byte berkas yang sama. Uji konfirmasi sebelum membuka inline, render yang berganti, nomor ganda dan kedaluwarsa sesi. Ulangi kontrol akses untuk pdf dan docx. Uji format kosong atau salah, MIME, nama lampiran, serta pencabutan dan revisi saat membuat DOCX.
+- [ ] T071 [P] [US4] Uji U22–U23 di `tests/Feature/Reports/ReportPdfTest.php` untuk dua rentang, versi sementara, urutan halaman, teks panjang, tautan khusus, gagal tulis, render macet dan POST retry-pdf tanpa Meta atau AI. Tambahkan `tests/Feature/Reports/ReportDocxTest.php` untuk U18 dan U21–U23. Periksa struktur, teks, tabel, tautan, label sementara, kesamaan isi, kegagalan ekspor terisolasi, percobaan ulang dan pembersihan.
+- [ ] T072 [P] [US4] Uji FR-015 dan U24–U26 di `tests/Feature/Reports/ReportHistoryTest.php` untuk filter, paginasi, percobaan gagal, waktu, penyunting, format unduhan, akses versi lama, hasil unduhan dan ketiadaan status kirim.
 
 ### Implementation for User Story 4
 
-- [ ] T073 [US4] Buat penyusun isi versi `app/Services/Reports/ReportDocument.php` untuk Blade dan tabel React. Ambil identitas, bukti, teks, waktu ukur dan urutan bagian dari satu versi tanpa membaca koneksi terkini atau memanggil penyedia.
+- [ ] T073 [US4] Buat penyusun isi versi `app/Services/Reports/ReportDocument.php` untuk Blade, DOCX dan tabel React. Ambil identitas, bukti, teks, waktu ukur dan urutan bagian dari satu versi tanpa membaca koneksi terkini atau memanggil penyedia.
 - [ ] T074 [US4] Implementasikan FR-010 dalam `resources/views/reports/pdf.blade.php` menggunakan merek resmi lokal, tabel cetak, nomor halaman dan label sementara di setiap halaman. Escape teks, sediakan deskripsi pengganti gambar dan tautan aman.
-- [ ] T075 [US4] Implementasikan `app/Services/Reports/ReportPdf.php` dengan Dompdf terisolasi, font lokal, batas direktori aset dan pemuatan jarak jauh nonaktif. Tulis objek baru per render, validasi ukuran serta jumlah halaman, terbitkan hanya referensi sukses.
+- [ ] T075 [US4] Implementasikan `app/Services/Reports/ReportPdf.php` dengan Dompdf terisolasi, font lokal, batas direktori aset dan pemuatan jarak jauh nonaktif. Tulis objek baru per render, validasi ukuran serta jumlah halaman, terbitkan hanya referensi sukses. Implementasikan `app/Services/Reports/ReportDocx.php` terpisah dengan PHPWord dan ReportDocument sesuai kontrak integrasi. Buat DOCX privat sesuai permintaan, periksa kelengkapan dan bersihkan berkas sementara.
 - [ ] T076 [US4] Hubungkan antrean cetak ke `app/Services/Reports/AdvanceReport.php`. Klaim versi pending dan tangani render gagal atau terlambat tanpa menimpa objek sah. Tambahkan retry-pdf di `app/Http/Controllers/ReportVersionController.php` dan `routes/web.php` untuk FR-019.
 - [ ] T077 [US4] Lengkapi GET V dan penyimpanan revisi FR-018 di `app/Http/Controllers/ReportVersionController.php`. Batasi versi lama ke mode baca, verifikasi bukti ulang, kembalikan konflik tanpa menimpa pekerjaan dan arahkan ke versi terbaru setelah berhasil.
 - [ ] T078 [US4] Terapkan bukti sesi di `app/Services/Reports/ReportPreview.php`. Ikat pengguna, sesi, versi, render dan kelengkapan halaman sesuai FR-012. Tolak tanda usang dan pastikan bukti tidak berpindah antarversi. Catat pembukaan inline dan cocokkan himpunan halaman dengan jumlah yang ditentukan server untuk unduhan resmi.
-- [ ] T079 [US4] Implementasikan empat rute preview, inline, complete dan download di `routes/web.php` serta `app/Http/Controllers/ReportFileController.php`. Periksa ulang hak dan masa simpan, gunakan header privat, nama berkas aman, respons konflik serta audit penyajian.
-- [ ] T080 [US4] Lengkapi riwayat di `app/Http/Controllers/ReportController.php` dan `resources/js/pages/reports/index.tsx` dengan filter berizin, hasil unduhan, versi dan percobaan gagal. Pisahkan hasil lama dari status proses baru.
+- [ ] T079 [US4] Implementasikan empat rute preview, inline, complete dan download di `routes/web.php` serta `app/Http/Controllers/ReportFileController.php`. Periksa ulang hak dan masa simpan, gunakan header privat, nama berkas aman, respons konflik serta audit penyajian per format. Validasi format, layani PDF tersimpan atau buat DOCX, periksa kembali izin, sesi dan versi sebelum mengirim lampiran. Tangani ekspor gagal tanpa mengirim berkas parsial.
+- [ ] T080 [US4] Lengkapi riwayat di `app/Http/Controllers/ReportController.php` dan `resources/js/pages/reports/index.tsx` dengan filter berizin, format dan hasil unduhan, versi dan percobaan gagal. Pisahkan hasil lama dari status proses baru.
 - [ ] T081 [P] [US4] Buat penampil `resources/js/components/report-pdf-viewer.tsx` dengan pdfjs-dist dan worker lokal. Hitung halaman sukses, lepaskan canvas tak terlihat, tampilkan lapisan teks, tautan dan navigasi keyboard. Bersihkan data saat ditolak.
-- [ ] T082 [P] [US4] Buat kontrol sesi di `resources/js/hooks/use-report-preview.ts` untuk permintaan CSRF, inisiasi, konfirmasi seluruh halaman dan unduhan biner. Batalkan permintaan lama dan tangani sesi berakhir, konflik dan akses dicabut.
-- [ ] T083 [US4] Integrasikan pratinjau, tabel, revisi, Batal, pemulihan cetak dan unduhan di `resources/js/pages/reports/preview.tsx`. Matikan unduhan selama edit. Setelah simpan wajibkan tinjauan baru. Kosongkan tampilan usang saat kembali dari riwayat browser.
-- [ ] T084 [US4] Jalankan tes US4 dan skenario dua pengguna pada `specs/001-generate-reports/quickstart.md` untuk SC-03 dan SC-05. Bandingkan seluruh halaman, unduh ulang tanpa layanan eksternal dan buktikan aplikasi hanya mencatat unduhan.
+- [ ] T082 [P] [US4] Buat kontrol sesi di `resources/js/hooks/use-report-preview.ts` untuk permintaan CSRF, inisiasi, konfirmasi seluruh halaman dan unduhan biner dengan pilihan pdf atau docx. Batalkan permintaan lama dan tangani sesi berakhir, konflik dan akses dicabut.
+- [ ] T083 [US4] Integrasikan pratinjau, tabel, revisi, Batal, pemulihan cetak dan unduhan di `resources/js/pages/reports/preview.tsx`. Sediakan Unduh PDF dan Unduh DOCX setelah pratinjau lengkap. Matikan keduanya selama edit. Tampilkan kegagalan DOCX dan coba ulang terpisah. Setelah simpan wajibkan tinjauan baru. Kosongkan tampilan usang saat kembali dari riwayat browser.
+- [ ] T084 [US4] Jalankan tes US4 dan skenario dua pengguna pada `specs/001-generate-reports/quickstart.md` untuk SC-03 dan SC-05. Bandingkan seluruh halaman PDF serta isi dan kemampuan sunting DOCX, unduh ulang tanpa layanan eksternal dan buktikan aplikasi hanya mencatat unduhan.
 
 **Checkpoint** Unduhan resmi berasal dari versi terkini yang sudah ditinjau.
 
@@ -192,11 +192,11 @@ Semua kotak di bawah adalah pekerjaan mendatang.
 **Tujuan** Buktikan retensi, stabilitas operasional, aksesibilitas dan kesiapan rilis terbatas.
 
 - [ ] T085 [P] Tulis tes waktu simulasi di `tests/Feature/Reports/ReportRetentionTest.php` untuk usia 12 bulan, tanggal kabisat, penghapusan dini, dua versi berbagi bukti, objek gagal dihapus, klien dihapus dan akses sesudah batas waktu. Uji batas usia draf gagal, dibatalkan dan menunggu teks, polling tanpa perpanjangan, serta permintaan dengan proses terhapus tetapi kunci audit masih ada.
-- [ ] T086 [P] Uji jalur lengkap U01–U26 di `tests/Feature/Reports/ReportJourneyTest.php` dengan respons tersensor. Periksa jumlah panggilan lintas tahap, data antar-klien, pembatasan dan tidak adanya data sensitif di log.
-- [ ] T087 Terapkan pembersihan idempoten di `app/Services/Reports/PurgeReports.php` dan `app/Console/Commands/PurgeReports.php`. Cabut akses tepat saat jatuh tempo, hapus objek sebelum metadata, pertahankan bukti yang dirujuk dan bersihkan objek yatim. Terapkan batas draf dan audit sesuai [retensi](data-model.md#retensi-dan-penghapusan), termasuk pemutusan referensi saat objek dihapus lebih awal.
+- [ ] T086 [P] Uji jalur lengkap U01–U26 di `tests/Feature/Reports/ReportJourneyTest.php` dengan respons tersensor. Periksa jumlah panggilan lintas tahap untuk kedua format, data antar-klien, pembatasan dan tidak adanya data sensitif di log.
+- [ ] T087 Terapkan pembersihan idempoten di `app/Services/Reports/PurgeReports.php` dan `app/Console/Commands/PurgeReports.php`. Cabut akses tepat saat jatuh tempo, hapus objek sebelum metadata, pertahankan bukti yang dirujuk dan bersihkan objek yatim termasuk DOCX sementara yang ditinggalkan proses mati. Terapkan batas draf dan audit sesuai [retensi](data-model.md#retensi-dan-penghapusan), termasuk pemutusan referensi saat objek dihapus lebih awal.
 - [ ] T088 Hubungkan laporan dengan `app/Http/Controllers/ClientController.php`, `routes/console.php` dan `app/Http/Controllers/ReportCronController.php` untuk penghapusan klien dan pembersihan harian kedua profil. Pertahankan pembersihan ketika modul dinonaktifkan. Jangan menghapus laporan saat hanya memutus Meta.
 - [ ] T089 Hubungkan profil pemicu terpilih sesuai `specs/001-generate-reports/contracts/integrations.md`. Untuk scheduler verifikasi `routes/console.php`. Untuk hosting HTTP, buat `scripts/report-cron-runner.mjs` dan `.github/workflows/cron-reports.yml` hanya bila diperlukan mengikuti pola runner yang ada. Pastikan satu pemicu aktif, tanda kesehatan, log aman dan alarm keterlambatan tanpa menghambat publikasi. Uji aktivasi satu klien, penarikan akses dan pembersihan saat modul mati.
-- [ ] T090 Selaraskan tujuan pemrosesan, batas privasi penyedia, penyimpanan PDF dan prosedur penghapusan pada `resources/js/pages/legal/privacy-policy.tsx` serta `resources/js/pages/legal/data-deletion.tsx` dengan persetujuan pemilik sebelum akun eksternal diaktifkan.
+- [ ] T090 Selaraskan tujuan pemrosesan, batas privasi penyedia, penyimpanan PDF dan ekspor DOCX sementara dan prosedur penghapusan pada `resources/js/pages/legal/privacy-policy.tsx` serta `resources/js/pages/legal/data-deletion.tsx` dengan persetujuan pemilik sebelum akun eksternal diaktifkan.
 - [ ] T091 Ukur SC-01, SC-06 dan SC-07 sesuai `specs/001-generate-reports/quickstart.md`. Catat dua pengguna, sepuluh klien, dua puluh pembukaan, waktu halaman pertama dan seluruh halaman, bukti keyboard serta biaya aktual AI. Perbaiki hambatan yang terukur.
 - [ ] T092 Validasi langsung U15, FR-016 dan SC-02 pada pilot internal berizin. Lengkapi delapan catatan atau alasan keterbatasan yang teramati di `docs/fitur-laporan/gpt/05-metrik-dan-validasi.xlsx`. Tahan rilis eksternal jika bukti belum ada. Verifikasi SC-03–SC-05, konkurensi, pemadaman dan regresi penerbitan sesuai `specs/001-generate-reports/quickstart.md`.
 - [ ] T093 Verifikasi `composer.json` dan `package.json` dengan Pint untuk PHP yang diubah, tes terdampak, `rtk composer ci:check` dan `rtk composer ci:check-local` di lingkungan uji yang diizinkan. Periksa diff, batas 500 baris, persetujuan produksi dan seluruh kriteria rilis sebelum membuka akses klien eksternal.
@@ -218,7 +218,7 @@ flowchart LR
   B --> C["US1 Akses T021–T033"]
   C --> D["US2 Generate T034–T052"]
   D --> E["US3 Bukti T053–T068"]
-  E --> F["US4 PDF T069–T084"]
+  E --> F["US4 PDF dan DOCX T069–T084"]
   F --> G["Validasi T085–T093"]
 ```
 
@@ -286,7 +286,7 @@ T001–T033 menghasilkan demo internal akses dan penugasan yang dapat dinilai se
 
 Utamakan perjalanan dengan data sintetis, lalu buktikan masukan Meta dan keluaran AI
 di pilot berizin. Jalur manual harus tetap bekerja jika AI tidak diaktifkan.
-Ulangi uji pencabutan setelah setiap penambahan endpoint dan bandingkan dua versi PDF
+Ulangi uji pencabutan setelah setiap penambahan endpoint dan bandingkan dua versi dalam kedua format
 sebelum aktivasi klien. Ruang lingkup berakhir pada unduhan, tanpa pengiriman otomatis.
 
 ### Parallel Team Strategy

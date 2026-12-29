@@ -23,10 +23,14 @@ export function CompactMonthCalendar({
     counts,
     countLabel,
     onDateChange,
+    onMonthChange = onDateChange,
+    range,
 }: {
     month: CalendarMonth;
     counts: Record<string, number>;
     countLabel?: string;
+    onMonthChange?: (date: string) => void;
+    range?: { start: string; end: string };
     onDateChange: (date: string) => void;
 }) {
     const days = calendarDates(month.start, month.end);
@@ -47,7 +51,7 @@ export function CompactMonthCalendar({
                         size="icon"
                         className="size-8"
                         aria-label="Bulan sebelumnya"
-                        onClick={() => onDateChange(month.previous)}
+                        onClick={() => onMonthChange(month.previous)}
                     >
                         <ChevronLeft aria-hidden="true" />
                     </Button>
@@ -55,7 +59,7 @@ export function CompactMonthCalendar({
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => onDateChange(month.today)}
+                        onClick={() => onMonthChange(month.today)}
                     >
                         Hari Ini
                     </Button>
@@ -65,7 +69,7 @@ export function CompactMonthCalendar({
                         size="icon"
                         className="size-8"
                         aria-label="Bulan berikutnya"
-                        onClick={() => onDateChange(month.next)}
+                        onClick={() => onMonthChange(month.next)}
                     >
                         <ChevronRight aria-hidden="true" />
                     </Button>
@@ -87,7 +91,11 @@ export function CompactMonthCalendar({
             >
                 {days.map((day) => {
                     const current = day.date === month.today;
-                    const selected = day.date === month.date;
+                    const selected = range
+                        ? day.date === range.start || day.date === range.end
+                        : day.date === month.date;
+                    const inRange =
+                        range && range.start < day.date && day.date < range.end;
                     const count = counts[day.date] ?? 0;
                     const description = countLabel
                         ? ', ' + count + ' ' + countLabel
@@ -109,6 +117,7 @@ export function CompactMonthCalendar({
                                 }
                                 className={cn(
                                     'grid h-10 w-full min-w-0 content-center justify-items-center gap-1 px-0.5 tabular-nums',
+                                    inRange && 'bg-primary/10 text-foreground',
                                     countLabel && 'h-12 gap-0.5 py-1 sm:h-14',
                                     !day.inPeriod &&
                                         !selected &&
@@ -119,11 +128,12 @@ export function CompactMonthCalendar({
                                     description
                                 }
                                 aria-current={current ? 'date' : undefined}
-                                aria-pressed={selected}
+                                aria-pressed={selected || !!inRange}
+                                disabled={!!range && day.date < month.today}
                                 onClick={() => onDateChange(day.date)}
                             >
                                 <time dateTime={day.date}>{day.number}</time>
-                                {countLabel ? (
+                                {range ? null : countLabel ? (
                                     <span
                                         aria-hidden="true"
                                         className={cn(

@@ -61,9 +61,6 @@ class ClearClientContentTest extends TestCase
     public function test_only_confirmed_client_content_is_removed_and_upload_activity_survives(): void
     {
         $client = $this->client;
-        $days = $client->scheduleDays();
-        $days[1] = ['enabled' => true, 'times' => ['08:30']];
-        $client->weekly_schedule = $days;
         $client->save();
         $client->metaConnection()->create([
             'facebook_page_id' => '120', 'facebook_page_name' => 'Test', 'instagram_account_id' => '230',
@@ -96,7 +93,6 @@ class ClearClientContentTest extends TestCase
         $this->assertSame(1, $other->publications()->count());
         Storage::disk('local')->assertExists($other->media[0]['path']);
         $this->assertSame([$unrelated], Storage::disk('local')->allFiles($client->contentStorageDirectory()));
-        $this->assertEquals($days, $client->refresh()->weekly_schedule);
         $this->assertSame('120', $client->metaConnection->facebook_page_id);
         (new PublishClientContent($pending->id, $item->id))->handle(app(ProcessClientContentPublication::class));
         Http::assertNothingSent();

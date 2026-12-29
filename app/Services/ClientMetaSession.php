@@ -16,7 +16,7 @@ class ClientMetaSession
 {
     public const KEY = 'client_meta_oauth';
 
-    /** @return array{client_id: ?int, state: ?string, attempt: ?string, choices: ?string}|null */
+    /** @return array{client_id: ?int, state: ?string, attempt: ?string, choices: ?string, return_tab: string}|null */
     public function flow(Request $request): ?array
     {
         $flow = $request->session()->get(self::KEY);
@@ -37,15 +37,23 @@ class ClientMetaSession
         $attempt = $flow['attempt'] ?? null;
         $choices = $flow['eligible_choices'] ?? null;
 
+        // Akun baru selalu dibuka ke tab Home (detail).
+        $returnTab = $clientId === null ? 'detail' : ($flow['return_tab'] ?? 'meta');
+        if (! is_string($returnTab) || ! in_array($returnTab, ['detail', 'settings', 'meta'], true)
+            || ($returnTab === 'settings' && ! $request->user()->can('manage-workspace'))) {
+            return null;
+        }
+
         return [
             'client_id' => $clientId,
+            'return_tab' => $returnTab,
             'state' => is_string($state) ? $state : null,
             'attempt' => is_string($attempt) ? $attempt : null,
             'choices' => is_string($choices) ? $choices : null,
         ];
     }
 
-    /** @return array{client_id: ?int}|null */
+    /** @return array{client_id: ?int, return_tab: string}|null */
     public function consumeState(Request $request, mixed $state): ?array
     {
         $flow = $this->flow($request);
@@ -58,10 +66,10 @@ class ClientMetaSession
 
         $request->session()->forget(self::KEY);
 
-        return ['client_id' => $flow['client_id']];
+        return ['client_id' => $flow['client_id'], 'return_tab' => $flow['return_tab']];
     }
 
-    /** @return array{pairs: list<PagePair>, attempt: ?string}|null */
+    /** @return array{pairs: list<PagePair>, attempt: ?string, return_tab: string}|null */
     public function selection(Request $request, ?Client $client): ?array
     {
         $flow = $this->flow($request);
@@ -116,7 +124,7 @@ class ClientMetaSession
             $pairs[] = $pair;
         }
 
-        return ['pairs' => $pairs, 'attempt' => $flow['attempt']];
+        return ['pairs' => $pairs, 'attempt' => $flow['attempt'], 'return_tab' => $flow['return_tab']];
     }
 
     /** @return list<array{
@@ -124,8 +132,14 @@ class ClientMetaSession
      *     facebook_profile_picture_url: ?string, instagram_profile_picture_url: ?string
      * }>
      */
-    public function publicChoices(Request $request, ?Client $client): array
+    public function publicChoices(Request $request, ?Client $client, string $returnTab = 'meta'): array
     {
+        $selection = $this->selection($request, $client);
+
+        if ($selection === null || ($client !== null && $selection['return_tab'] !== $returnTab)) {
+            return [];
+        }
+
         return array_map(
             fn (array $pair): array => [
                 'facebook_page_id' => $pair['facebook_page_id'],
@@ -135,7 +149,7 @@ class ClientMetaSession
                 'facebook_profile_picture_url' => $pair['pictures']['facebook_profile_picture_url'] ?? null,
                 'instagram_profile_picture_url' => $pair['pictures']['instagram_profile_picture_url'] ?? null,
             ],
-            $this->selection($request, $client)['pairs'] ?? [],
+            $selection['pairs'],
         );
     }
 }

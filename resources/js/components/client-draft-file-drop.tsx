@@ -1,26 +1,24 @@
+import { selectionError as validateSelection } from '@/lib/content-file-validation';
 import { Grip, Image, Plus, RefreshCw, UploadCloud, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { reorderFiles, targetIndex } from '@/lib/content-editor';
 import { cn } from '@/lib/utils';
 import type { ContentAsset } from '@/types/client-content';
 
 export type DraftFilePreview = ContentAsset & { file: File };
-
-const extensionsByMimeType: Record<string, string[]> = {
-    'image/jpeg': ['jpg', 'jpeg'],
-    'image/png': ['png'],
-    'image/webp': ['webp'],
-    'video/mp4': ['mp4'],
-};
 
 export function ClientDraftFileDrop({
     id,
     label,
     accept,
     multiple = false,
+    replaceInTile = false,
     required = false,
     disabled = false,
     files,
@@ -36,6 +34,7 @@ export function ClientDraftFileDrop({
     label: string;
     accept: string;
     multiple?: boolean;
+    replaceInTile?: boolean;
     required?: boolean;
     disabled?: boolean;
     files: readonly File[];
@@ -54,8 +53,15 @@ export function ClientDraftFileDrop({
     );
     const [reordering, setReordering] = useState<{
         from: number;
-        over: number | null;
+        pointerId: number;
+        handle: HTMLButtonElement;
+        startX: number;
+        startY: number;
+        bounds: DOMRect;
+        url: string;
     } | null>(null);
+    const [over, setOver] = useState<number | null>(null);
+    const overlay = useRef<HTMLDivElement>(null);
     const [orderMessage, setOrderMessage] = useState('');
     const input = useRef<HTMLInputElement>(null);
     const fileList = useRef<HTMLUListElement>(null);
@@ -64,79 +70,123 @@ export function ClientDraftFileDrop({
     const displayedFiles = showingSavedFiles ? savedFiles : files;
     const canReorder = multiple && files.length > 1;
     const canPick = !disabled && (!multiple || files.length < maxFiles);
-    const inlineReplacement = !multiple;
+    const inlineReplacement = !multiple && (replaceInTile || showingSavedFiles);
     const PickerIcon = showingSavedFiles ? RefreshCw : Plus;
     const previewByFile = new Map(
         previews.map((preview) => [preview.file, preview]),
     );
+    useEffect(() => {
+        if (!reordering) return;
 
+        const { handle, pointerId } = reordering;
+        function cancel() {
+            setReordering(null);
+        }
+        function escape(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
+        }
+
+        window.addEventListener('keydown', escape, true);
+        window.addEventListener('blur', cancel);
+        return () => {
+            window.removeEventListener('keydown', escape, true);
+            window.removeEventListener('blur', cancel);
+            if (handle.hasPointerCapture(pointerId)) {
+                handle.releasePointerCapture(pointerId);
+            }
+        };
+    }, [reordering]);
     function selectFiles(selection: FileList | null) {
         const selected = Array.from(selection ?? []);
         if (selected.length === 0) return;
-
         const next = multiple ? [...files, ...selected] : selected;
-        const limit = multiple ? maxFiles : 1;
-        if (next.length > limit) {
-            setSelectionError(
-                `Choose up to ${limit} ${limit === 1 ? 'file' : 'files'}.`,
-            );
+        const error = validateSelection(
+            selected,
+            next.length,
+            maxFiles,
+            accept,
+        );
+        if (error) {
+            setSelectionError(error);
             return;
         }
-
-        const acceptedTypes = accept.split(',').map((type) => type.trim());
-        for (const file of selected) {
-            const extension =
-                file.name.match(/\.([^.]+)$/)?.[1].toLowerCase() ?? '';
-            const matchingType = acceptedTypes.find((type) =>
-                extensionsByMimeType[type]?.includes(extension),
-            );
-            if (
-                !matchingType ||
-                (file.type &&
-                    file.type !== 'application/octet-stream' &&
-                    file.type !== matchingType)
-            ) {
-                setSelectionError('Choose a file in a supported format.');
-                return;
-            }
-
-            const maxMegabytes = matchingType === 'video/mp4' ? 48 : 8;
-            if (file.size > maxMegabytes * 1024 * 1024) {
-                setSelectionError(
-                    `Each selected file must be ${maxMegabytes} MB or smaller.`,
-                );
-                return;
-            }
-        }
-
         setSelectionError(undefined);
         setOrderMessage('');
         setFileKeys(new WeakMap(next.map((file, index) => [file, index])));
         onFilesChange(next);
     }
-
-    function targetIndex(x: number, y: number): number | null {
-        const tile = document
-            .elementFromPoint(x, y)
-            ?.closest<HTMLElement>('[data-file-index]');
-
-        return tile && fileList.current?.contains(tile)
-            ? Number(tile.dataset.fileIndex)
-            : null;
-    }
-
-    function moveFile(from: number, to: number) {
-        if (disabled || from === to || to < 0 || to >= files.length) return;
-
-        const next = [...files];
-        const [file] = next.splice(from, 1);
-        next.splice(to, 0, file);
+    function moveFile(from: number, to: number | null) {
+        if (disabled || to === null) return;
+        const next = reorderFiles(files, from, to);
+        if (!next) return;
         onFilesChange(next);
         setOrderMessage(
-            `${file.name} moved to position ${to + 1} of ${files.length}.`,
+            `${next[to].name} moved to position ${to + 1} of ${files.length}.`,
         );
     }
+    function startReorder(
+        event: PointerEvent<HTMLButtonElement>,
+        index: number,
+    ) {
+        if (reordering || !event.isPrimary || event.button !== 0) return;
+        const handle = event.currentTarget;
+        const tile = handle.closest<HTMLElement>('[data-file-index]');
+        const preview = previewByFile.get(files[index]);
+        if (!tile || !preview || preview.video) return;
 
+        handle.setPointerCapture(event.pointerId);
+        setOver(null);
+        setReordering({
+            from: index,
+            pointerId: event.pointerId,
+            handle,
+            startX: event.clientX,
+            startY: event.clientY,
+            bounds: tile.getBoundingClientRect(),
+            url: preview.url,
+        });
+    }
+    function dragFile(event: PointerEvent<HTMLButtonElement>) {
+        if (
+            event.pointerId !== reordering?.pointerId ||
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+        )
+            return;
+
+        // Move just the overlay between target changes, keeping the grab point fixed.
+        if (overlay.current) {
+            const x = event.clientX - reordering.startX;
+            const y = event.clientY - reordering.startY;
+            overlay.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        }
+        const target = targetIndex(
+            fileList.current,
+            event.clientX,
+            event.clientY,
+        );
+        setOver(target === reordering.from ? null : target);
+    }
+    function dropFile(event: PointerEvent<HTMLButtonElement>) {
+        if (
+            event.pointerId !== reordering?.pointerId ||
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+        )
+            return;
+
+        const target = targetIndex(
+            fileList.current,
+            event.clientX,
+            event.clientY,
+        );
+        setReordering(null);
+        moveFile(reordering.from, target);
+    }
+    function cancelReorder(event: PointerEvent<HTMLButtonElement>) {
+        if (event.pointerId === reordering?.pointerId) setReordering(null);
+    }
     return (
         <div className="grid min-w-0 gap-2">
             <Input
@@ -167,7 +217,8 @@ export function ClientDraftFileDrop({
                         canPick &&
                         'hover:border-ring hover:bg-hover-surface',
                     dragging && canPick && 'border-ring bg-hover-surface',
-                    message && 'border-destructive',
+                    message &&
+                        'border-error dark:peer-focus-visible:ring-error/50 dark:hover:border-error',
                 )}
                 onDragOver={(event) => {
                     if (!event.dataTransfer.types.includes('Files')) return;
@@ -228,9 +279,7 @@ export function ClientDraftFileDrop({
                                 ? file
                                 : previewByFile.get(file);
                             const remove = saved
-                                ? onRemoveSaved
-                                    ? () => onRemoveSaved(index)
-                                    : undefined
+                                ? onRemoveSaved && (() => onRemoveSaved(index))
                                 : () =>
                                       onFilesChange(
                                           files.filter(
@@ -246,17 +295,17 @@ export function ClientDraftFileDrop({
                                             ? file.url
                                             : (fileKeys.get(file) ?? index)
                                     }
-                                    data-file-index={index}
                                     className="min-w-0"
                                 >
                                     <div
+                                        data-file-index={index}
                                         className={cn(
                                             'relative grid aspect-square place-items-center overflow-hidden rounded-lg border bg-muted',
                                             reordering?.from === index &&
-                                                'opacity-50',
-                                            reordering?.over === index &&
-                                                reordering.from !== index &&
-                                                'ring-2 ring-primary',
+                                                'opacity-30',
+                                            reordering &&
+                                                over === index &&
+                                                'border-2 border-dashed border-primary bg-transparent [&>*]:invisible',
                                         )}
                                     >
                                         {preview?.video ? (
@@ -290,60 +339,17 @@ export function ClientDraftFileDrop({
                                                 aria-describedby={`${id}-order-help`}
                                                 className="absolute bottom-1.5 left-1.5 size-7 cursor-grab touch-none rounded-full active:cursor-grabbing"
                                                 disabled={disabled}
-                                                onPointerDown={(event) => {
-                                                    if (
-                                                        !event.isPrimary ||
-                                                        event.button !== 0
-                                                    )
-                                                        return;
-                                                    event.currentTarget.setPointerCapture(
-                                                        event.pointerId,
-                                                    );
-                                                    setReordering({
-                                                        from: index,
-                                                        over: index,
-                                                    });
-                                                }}
-                                                onPointerMove={(event) => {
-                                                    if (
-                                                        !event.currentTarget.hasPointerCapture(
-                                                            event.pointerId,
-                                                        )
-                                                    )
-                                                        return;
-                                                    const over = targetIndex(
-                                                        event.clientX,
-                                                        event.clientY,
-                                                    );
-                                                    setReordering((current) =>
-                                                        current &&
-                                                        current.over !== over
-                                                            ? {
-                                                                  ...current,
-                                                                  over,
-                                                              }
-                                                            : current,
-                                                    );
-                                                }}
-                                                onPointerUp={(event) => {
-                                                    if (
-                                                        !event.currentTarget.hasPointerCapture(
-                                                            event.pointerId,
-                                                        )
-                                                    )
-                                                        return;
-                                                    const over = targetIndex(
-                                                        event.clientX,
-                                                        event.clientY,
-                                                    );
-                                                    if (over !== null)
-                                                        moveFile(index, over);
-                                                    setReordering(null);
-                                                }}
-                                                onLostPointerCapture={() =>
-                                                    setReordering(null)
+                                                onPointerDown={(event) =>
+                                                    startReorder(event, index)
+                                                }
+                                                onPointerMove={dragFile}
+                                                onPointerUp={dropFile}
+                                                onPointerCancel={cancelReorder}
+                                                onLostPointerCapture={
+                                                    cancelReorder
                                                 }
                                                 onKeyDown={(event) => {
+                                                    if (reordering) return;
                                                     if (
                                                         event.key !==
                                                             'ArrowLeft' &&
@@ -443,6 +449,28 @@ export function ClientDraftFileDrop({
                     </ul>
                 )}
             </div>
+            {reordering &&
+                createPortal(
+                    <div
+                        ref={overlay}
+                        aria-hidden="true"
+                        className="pointer-events-none fixed z-[60] select-none"
+                        style={{
+                            left: reordering.bounds.left,
+                            top: reordering.bounds.top,
+                            width: reordering.bounds.width,
+                            height: reordering.bounds.height,
+                        }}
+                    >
+                        <img
+                            src={reordering.url}
+                            alt=""
+                            draggable={false}
+                            className="size-full rounded-lg object-cover opacity-90 shadow-lg motion-safe:scale-105 motion-safe:rotate-2 motion-safe:animate-in motion-safe:duration-150 motion-safe:zoom-in-95"
+                        />
+                    </div>,
+                    document.body,
+                )}
             <p id={`${id}-help`} className="text-xs text-muted-foreground">
                 {help}
                 {showingSavedFiles &&

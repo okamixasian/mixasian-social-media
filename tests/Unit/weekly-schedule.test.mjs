@@ -1,41 +1,109 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addWeeklyTime } from '../../resources/js/lib/weekly-schedule.ts';
+import {
+    scheduleCalendarDays,
+    weekHourRows,
+} from '../../resources/js/lib/calendar.ts';
 
-function week() {
-    return Array.from({ length: 7 }, (_, index) => ({
-        enabled: index === 0,
-        times: index === 0 ? ['08:00', '12:00', '17:00'] : ['17:00', '08:00'],
-    }));
+function day(date, times) {
+    return {
+        date,
+        slots: times.map((time) => ({
+            slot: date + ' ' + time,
+            time,
+            content: { id: date + time, platforms: ['facebook', 'instagram'] },
+            available: false,
+        })),
+    };
 }
 
-void test('adds a sorted time once even on disabled days and preserves switches', () => {
-    const days = week();
-    const result = addWeeklyTime(days, '12:00', false);
-    assert.deepEqual(result.fullDays, []);
-    for (const [index, day] of result.days.entries()) {
-        assert.deepEqual(day.times, ['08:00', '12:00', '17:00']);
-        assert.equal(day.enabled, days[index].enabled);
+function week(days) {
+    return weekHourRows(
+        scheduleCalendarDays({ start: '2026-12-28', end: '2027-01-03', days }),
+    );
+}
+
+void test('empty weeks keep seven aligned cells and the default hour range', () => {
+    const rows = week([]);
+    assert.equal(rows[0].hour, 8);
+    assert.equal(rows.at(-1).hour, 17);
+    for (const row of rows) {
+        assert.equal(row.cells.length, 7);
+        assert.ok(row.cells.every(({ slots }) => !slots.length));
     }
-    assert.deepEqual(days[1].times, ['17:00', '08:00']);
 });
 
-void test('blocks all edits when any day would exceed 22, but allows existing times and enabling all days', () => {
-    const days = week();
-    const full = Array.from(
-        { length: 22 },
+void test('nearby posts share an hour row without collapsing times or duplicating platforms', () => {
+    const monday = day('2026-12-28', [
+        '10:55',
+        '10:05',
+        '11:05',
+        '10:10',
+        '10:00',
+        '11:00',
+        '10:45',
+    ]);
+    const rows = week([
+        monday,
+        day('2026-12-29', ['10:30']),
+        day('2026-12-30', ['10:01', '10:45']),
+    ]);
+    const ten = rows.find(({ hour }) => hour === 10);
+    const eleven = rows.find(({ hour }) => hour === 11);
+    assert.deepEqual(
+        ten.cells.map(({ slots }) => slots.length),
+        [5, 1, 2, 0, 0, 0, 0],
+    );
+    assert.deepEqual(
+        ten.cells[0].slots.map(({ time }) => time),
+        ['10:00', '10:05', '10:10', '10:45', '10:55'],
+    );
+    assert.deepEqual(
+        eleven.cells[0].slots.map(({ time }) => time),
+        ['11:00', '11:05'],
+    );
+    assert.equal(ten.cells[0].slots[0].content, monday.slots[4].content);
+    assert.equal(
+        rows.flatMap((row) => row.cells.flatMap((cell) => cell.slots)).length,
+        10,
+    );
+});
+
+void test('WITA midnight stays on the correct day across the year boundary', () => {
+    const rows = week([
+        day('2026-12-31', ['23:59', '23:45']),
+        day('2027-01-01', ['00:15', '00:00']),
+    ]);
+    assert.equal(rows.length, 24);
+    assert.deepEqual(
+        rows[0].cells[4].slots.map(({ slot }) => slot),
+        ['2027-01-01 00:00', '2027-01-01 00:15'],
+    );
+    assert.deepEqual(
+        rows[23].cells[3].slots.map(({ slot }) => slot),
+        ['2026-12-31 23:45', '2026-12-31 23:59'],
+    );
+});
+
+void test('a full month preserves all twenty posts and adjacent dates in calendar order', () => {
+    const times = Array.from(
+        { length: 20 },
         (_, i) => String(i).padStart(2, '0') + ':00',
     );
-    days[2].times = full;
-    days[6].times = full;
-    const original = structuredClone(days);
-    const blocked = addWeeklyTime(days, '22:00', true);
-    assert.deepEqual(blocked.fullDays, [2, 6]);
-    assert.deepEqual(blocked.days, original);
-    const allowed = addWeeklyTime(days, '21:00', true);
-    assert.deepEqual(allowed.fullDays, []);
-    assert.ok(
-        allowed.days.every((day) => day.enabled && day.times.includes('21:00')),
+    const days = scheduleCalendarDays({
+        start: '2026-12-01',
+        end: '2026-12-31',
+        days: [
+            day('2026-12-16', [...times].reverse()),
+            day('2027-01-01', ['00:00']),
+        ],
+    });
+    assert.equal(days.length % 7, 0);
+    assert.deepEqual(
+        days.find((d) => d.date === '2026-12-16').slots.map((s) => s.time),
+        times,
     );
-    assert.equal(allowed.days[2].times.length, 22);
+    const next = days.find((d) => d.date === '2027-01-01');
+    assert.equal(next.inPeriod, false);
+    assert.equal(next.slots.length, 1);
 });

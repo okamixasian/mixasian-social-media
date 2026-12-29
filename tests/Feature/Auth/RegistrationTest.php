@@ -30,7 +30,9 @@ class RegistrationTest extends TestCase
     {
         Notification::fake();
 
+        $this->startSession();
         $response = $this->post(route('register.store'), [
+            '_token' => csrf_token(),
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -38,7 +40,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $response->assertRedirect(route('login'))
-            ->assertSessionHas('status', 'Account created. Sign in to continue.');
+            ->assertSessionHas('status', __('Account created. Sign in to continue.'));
 
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
@@ -49,6 +51,7 @@ class RegistrationTest extends TestCase
 
         $this->get(route('login'))->assertOk();
         $this->post(route('login.store'), [
+            '_token' => csrf_token(),
             'email' => 'test@example.com',
             'password' => 'password',
         ])->assertRedirect(route('dashboard', absolute: false));

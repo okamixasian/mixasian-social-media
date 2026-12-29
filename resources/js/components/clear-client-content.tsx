@@ -96,8 +96,7 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-xl text-sm text-muted-foreground">
                     Hapus seluruh konten klien ini secara permanen. Akun klien,
-                    koneksi Meta, Weekly schedule, dan Upload Activity tetap
-                    tersimpan.
+                    koneksi Meta dan Upload Activity tetap tersimpan.
                 </p>
                 <Dialog
                     open={open}

@@ -26,7 +26,7 @@ export type TestPreview = {
     items: TestRow[];
 };
 
-const dateFormat = new Intl.DateTimeFormat('id-ID', {
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -120,8 +120,8 @@ export function TestContentPreview({
             </div>
             {!start && unassigned > 0 && (
                 <p className="rounded-md bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
-                    {!slots.length &&
-                        'No free slots in this range. Change the dates or check Weekly schedule in Detail Account. '}
+                    {unassigned > free.length &&
+                        'Not enough free times. Add more times or extend the date range. '}
                     {unassigned}{' '}
                     {unassigned === 1 ? 'draft will' : 'drafts will'} be saved
                     without scheduling.

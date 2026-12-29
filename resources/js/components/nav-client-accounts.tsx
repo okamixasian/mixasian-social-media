@@ -1,184 +1,302 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ChevronDown, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import {
+    CalendarDays,
+    ChartNoAxesColumn,
+    Check,
+    ChevronDown,
+    House,
+    Search,
+    Settings,
+    UsersRound,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { AddAccountButton } from '@/components/add-account-button';
 import { ClientAccountAvatars } from '@/components/client-account-avatars';
 import {
     clientScheduleHref,
     useClientScheduleNavigation,
 } from '@/components/client-schedule-navigation';
-import { Button } from '@/components/ui/button';
+import { NavMain } from '@/components/nav-main';
 import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import {
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarMenu,
-    SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
-    useSidebar,
-} from '@/components/ui/sidebar';
+    createSidebarSearch,
+    filterSidebarClients,
+} from '@/lib/sidebar-client';
+import { cn } from '@/lib/utils';
 import { show } from '@/routes/clients';
+import type { NavItem } from '@/types';
+import type { ClientTab, SidebarClient } from '@/types/client-content';
 
-export function NavClientAccounts() {
+function ClientAvatars({ client }: { client: SidebarClient }) {
+    return (
+        <ClientAccountAvatars
+            compact
+            clientId={client.id}
+            clientName={client.name}
+            connection={client.meta_connection}
+        />
+    );
+}
+
+function ClientPicker({
+    clients,
+    selected,
+}: {
+    clients: SidebarClient[];
+    selected?: SidebarClient;
+}) {
+    const { isMobile, setOpenMobile } = useSidebar();
     const {
-        props: { sidebarClients },
         url,
+        props: { auth },
     } = usePage();
-    const { isMobile, setOpen, setOpenMobile, state } = useSidebar();
-    const { schedules } = useClientScheduleNavigation();
-    const [expandedAccounts, setExpandedAccounts] = useState<
-        Record<number, boolean>
-    >({});
-    const collapsed = !isMobile && state === 'collapsed';
-    const currentUrl = new URL(url, 'http://localhost');
-    const tab = currentUrl.searchParams.get('tab') ?? 'publish';
+    const canAdd = auth.canManageWorkspace;
+    const searchInput = useRef<HTMLInputElement>(null);
+    const results = useRef<HTMLDivElement>(null);
+    const [pendingSearch, setPendingSearch] = useState<string | null>(null);
+    const [appliedSearch, setAppliedSearch] = useState('');
+    const [filter] = useState(() =>
+        createSidebarSearch((query) => {
+            setAppliedSearch(query);
+            setPendingSearch(null);
+            results.current?.scrollTo(0, 0);
+        }),
+    );
+    const filtered = useMemo(
+        () => filterSidebarClients(clients, appliedSearch),
+        [clients, appliedSearch],
+    );
+    const search = pendingSearch ?? appliedSearch;
+    const pending = pendingSearch !== null;
+    const empty = clients.length === 0;
+    const label = selected?.name ?? 'Pilih akun';
+
+    useEffect(() => {
+        filter.update('');
+        return filter.cancel;
+    }, [url, filter]);
+
+    function updateSearch(value: string) {
+        setPendingSearch(value);
+        filter.update(value);
+    }
+
+    function handleSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+        if (event.key === 'Escape') return;
+
+        event.stopPropagation();
+        if (event.nativeEvent.isComposing) return;
+        if (!['ArrowDown', 'ArrowUp', 'Tab'].includes(event.key)) return;
+
+        event.preventDefault();
+        const items = event.currentTarget
+            .closest('[role="menu"]')
+            ?.querySelectorAll<HTMLElement>(
+                '[role="menuitem"]:not([aria-disabled="true"])',
+            );
+        if (!items?.length) return;
+
+        const last =
+            event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey);
+        items[last ? items.length - 1 : 0].focus();
+    }
+
+    function handleMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+        if (
+            event.key === 'Tab' ||
+            (event.key === 'ArrowUp' &&
+                event.target ===
+                    event.currentTarget.querySelector('[role="menuitem"]'))
+        ) {
+            event.preventDefault();
+            searchInput.current?.focus();
+        } else if (
+            event.key.length === 1 &&
+            event.key !== ' ' &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.nativeEvent.isComposing
+        ) {
+            event.preventDefault();
+            searchInput.current?.focus();
+            updateSearch(search + event.key);
+        }
+    }
 
     return (
-        <SidebarGroup className="mt-8 p-0 group-data-[collapsible=icon]:mt-5">
-            <SidebarGroupLabel
-                asChild
-                className="mb-2.5 h-auto px-0 text-xs leading-[1.45] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden"
-            >
-                <h2 id="sidebar-client-accounts">Account</h2>
-            </SidebarGroupLabel>
-            {sidebarClients.length === 0 ? (
-                <p className="px-2 text-xs leading-[1.45] text-muted-foreground group-data-[collapsible=icon]:hidden">
-                    No client accounts
-                </p>
-            ) : (
-                <SidebarMenu
-                    aria-labelledby="sidebar-client-accounts"
-                    className="gap-1"
+        <DropdownMenu
+            onOpenChange={(open) => {
+                if (!open) updateSearch('');
+            }}
+        >
+            <DropdownMenuTrigger asChild disabled={empty && !canAdd}>
+                <SidebarMenuButton
+                    size="lg"
+                    tooltip={label}
+                    aria-label={
+                        selected ? 'Pilih akun, akun aktif: ' + label : label
+                    }
+                    className="mb-2 h-12 gap-2 rounded-lg bg-sidebar-accent px-2 text-[13px] font-semibold text-sidebar-accent-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-[52px]! group-data-[collapsible=icon]:justify-center"
                 >
-                    {sidebarClients.map((client) => {
-                        const thisClient =
-                            currentUrl.pathname === show.url(client.id);
-                        const scheduleActive = thisClient && tab === 'publish';
-                        const detailActive = thisClient && tab === 'detail';
-                        const expanded =
-                            !collapsed &&
-                            (expandedAccounts[client.id] ??
-                                (scheduleActive || detailActive));
-
+                    {selected ? (
+                        <ClientAvatars client={selected} />
+                    ) : (
+                        <UsersRound aria-hidden="true" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">
+                        {label}
+                    </span>
+                    {(!empty || canAdd) && (
+                        <ChevronDown
+                            aria-hidden="true"
+                            className="group-data-[collapsible=icon]:hidden"
+                        />
+                    )}
+                </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                align="start"
+                side="right"
+                sideOffset={isMobile ? 0 : 8}
+                collisionPadding={12}
+                onKeyDown={handleMenuKey}
+                className={cn(
+                    'flex max-h-[min(22rem,var(--radix-dropdown-menu-content-available-height))] w-72 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg',
+                    isMobile &&
+                        'data-[side=left]:translate-x-full data-[side=right]:-translate-x-full',
+                )}
+            >
+                <div className="relative mb-1 shrink-0 border-b p-2">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        ref={searchInput}
+                        autoFocus
+                        autoComplete="off"
+                        aria-label="Cari klien"
+                        placeholder="Cari klien"
+                        className="pl-9"
+                        value={search}
+                        onChange={(event) =>
+                            updateSearch(event.currentTarget.value)
+                        }
+                        onKeyDown={handleSearchKey}
+                    />
+                </div>
+                <div
+                    ref={results}
+                    aria-busy={pending}
+                    className="min-h-0 overflow-y-auto overscroll-contain"
+                >
+                    {!pending && filtered.length === 0 && (
+                        <p
+                            role="status"
+                            className="px-3 py-4 text-center text-sm text-muted-foreground"
+                        >
+                            Klien tidak ditemukan.
+                        </p>
+                    )}
+                    {filtered.map((client) => {
+                        const current = selected?.id === client.id;
                         return (
-                            <Collapsible
+                            <DropdownMenuItem
                                 key={client.id}
                                 asChild
-                                open={expanded}
-                                onOpenChange={(next) => {
-                                    if (collapsed && next) setOpen(true);
-                                    setExpandedAccounts((accounts) => ({
-                                        ...accounts,
-                                        [client.id]: next,
-                                    }));
-                                }}
+                                textValue={client.name}
                             >
-                                <SidebarMenuItem className="min-w-0">
-                                    <CollapsibleTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            aria-label={
-                                                'Account menu for ' +
-                                                client.name
-                                            }
-                                            title={
-                                                collapsed
-                                                    ? client.name
-                                                    : undefined
-                                            }
-                                            className="group/account-trigger h-auto min-h-10 w-full justify-start gap-2 rounded-lg px-1 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 data-[state=open]:bg-hover-surface data-[state=open]:text-hover-foreground"
-                                        >
-                                            <ClientAccountAvatars
-                                                compact
-                                                clientId={client.id}
-                                                clientName={client.name}
-                                                connection={
-                                                    client.meta_connection
-                                                }
-                                            />
-                                            <span
-                                                className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden"
-                                                title={client.name}
-                                            >
-                                                {client.name}
-                                            </span>
-                                            <ChevronDown
-                                                aria-hidden="true"
-                                                className="text-muted-foreground transition-transform group-data-[collapsible=icon]:hidden group-data-[state=open]/account-trigger:rotate-180 motion-reduce:transition-none"
-                                            />
-                                        </Button>
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent asChild>
-                                        <SidebarMenuSub>
-                                            <SidebarMenuSubItem>
-                                                <SidebarMenuSubButton
-                                                    asChild
-                                                    isActive={scheduleActive}
-                                                    className="h-10 min-[821px]:h-8"
-                                                >
-                                                    <Link
-                                                        prefetch
-                                                        href={clientScheduleHref(
-                                                            client.id,
-                                                            schedules[
-                                                                client.id
-                                                            ],
-                                                        )}
-                                                        aria-current={
-                                                            scheduleActive
-                                                                ? 'page'
-                                                                : undefined
-                                                        }
-                                                        onClick={() =>
-                                                            setOpenMobile(false)
-                                                        }
-                                                    >
-                                                        <CalendarDays aria-hidden="true" />
-                                                        Schedule
-                                                    </Link>
-                                                </SidebarMenuSubButton>
-                                            </SidebarMenuSubItem>
-                                            <SidebarMenuSubItem>
-                                                <SidebarMenuSubButton
-                                                    asChild
-                                                    isActive={detailActive}
-                                                    className="h-10 min-[821px]:h-8"
-                                                >
-                                                    <Link
-                                                        prefetch
-                                                        href={show(client.id, {
-                                                            query: {
-                                                                tab: 'detail',
-                                                            },
-                                                        })}
-                                                        aria-current={
-                                                            detailActive
-                                                                ? 'page'
-                                                                : undefined
-                                                        }
-                                                        onClick={() =>
-                                                            setOpenMobile(false)
-                                                        }
-                                                    >
-                                                        <UserRound aria-hidden="true" />
-                                                        Detail Account
-                                                    </Link>
-                                                </SidebarMenuSubButton>
-                                            </SidebarMenuSubItem>
-                                        </SidebarMenuSub>
-                                    </CollapsibleContent>
-                                </SidebarMenuItem>
-                            </Collapsible>
+                                <Link
+                                    href={show(client.id, {
+                                        query: { tab: 'detail' },
+                                    })}
+                                    aria-current={current ? 'true' : undefined}
+                                    className="min-h-11 aria-current:font-semibold"
+                                    onSuccess={() => setOpenMobile(false)}
+                                >
+                                    <ClientAvatars client={client} />
+                                    <span className="min-w-0 flex-1 wrap-anywhere">
+                                        {client.name}
+                                    </span>
+                                    {current && (
+                                        <Check
+                                            aria-hidden="true"
+                                            className="size-4 text-primary"
+                                        />
+                                    )}
+                                </Link>
+                            </DropdownMenuItem>
                         );
                     })}
-                </SidebarMenu>
-            )}
-        </SidebarGroup>
+                </div>
+                {canAdd && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <AddAccountButton />
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+export function NavClientAccounts({
+    client,
+    tab,
+}: {
+    client?: SidebarClient;
+    tab?: ClientTab;
+}) {
+    const { sidebarClients, auth } = usePage().props;
+    const { schedules } = useClientScheduleNavigation();
+    const items: (NavItem & { isActive?: boolean })[] = client
+        ? [
+              {
+                  title: 'Home',
+                  href: show(client.id, { query: { tab: 'detail' } }),
+                  icon: House,
+                  isActive: tab === 'detail' || tab === 'meta',
+              },
+              {
+                  title: 'Schedule',
+                  href: clientScheduleHref(client.id, schedules[client.id]),
+                  icon: CalendarDays,
+                  isActive: tab === 'publish' || tab === 'content',
+              },
+              {
+                  title: 'Insight',
+                  href: show(client.id, { query: { tab: 'insight' } }),
+                  icon: ChartNoAxesColumn,
+                  isActive: tab === 'insight',
+              },
+              ...(auth.canManageWorkspace
+                  ? [
+                        {
+                            title: 'Setting Account',
+                            href: show(client.id, {
+                                query: { tab: 'settings' },
+                            }),
+                            icon: Settings,
+                            isActive: tab === 'settings',
+                        },
+                    ]
+                  : []),
+          ]
+        : [];
+
+    return (
+        <NavMain label="Client" items={items}>
+            <ClientPicker clients={sidebarClients} selected={client} />
+        </NavMain>
     );
 }

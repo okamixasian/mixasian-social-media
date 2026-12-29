@@ -13,20 +13,17 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { calendarDate, fullDate } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 import type { ClientAgenda } from '@/types/client-content';
 
-const monthLabel = new Intl.DateTimeFormat('id-ID', {
+const monthLabel = new Intl.DateTimeFormat('en-GB', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
 });
-const weekdayLabel = new Intl.DateTimeFormat('id-ID', {
+const weekdayLabel = new Intl.DateTimeFormat('en-GB', {
     weekday: 'short',
-    timeZone: 'UTC',
-});
-const dateLabel = new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'full',
     timeZone: 'UTC',
 });
 
@@ -57,12 +54,10 @@ export function ClientMobileAgendaNavigation({
     const [pickerOpen, setPickerOpen] = useState(false);
     const [jumpDate, setJumpDate] = useState(date);
     const swipeStart = useRef<{ x: number; y: number } | null>(null);
-    const selectedDate = new Date(date + 'T00:00:00Z');
+    const selectedDate = calendarDate(date);
     const monday = addDays(selectedDate, -((selectedDate.getUTCDay() + 6) % 7));
     const daysWithContent = new Set(
-        days
-            .filter((day) => day.slots.some((slot) => slot.content))
-            .map((day) => day.date),
+        days.filter((day) => day.slots.length > 0).map((day) => day.date),
     );
     function moveWeek(direction: -1 | 1) {
         onDateChange(isoDate(addDays(selectedDate, direction * 7)));
@@ -111,7 +106,7 @@ export function ClientMobileAgendaNavigation({
                             variant="ghost"
                             aria-label={
                                 monthLabel.format(selectedDate) +
-                                ', pilih tanggal'
+                                ', choose date'
                             }
                             className="min-w-0 justify-start whitespace-normal"
                         >
@@ -121,9 +116,9 @@ export function ClientMobileAgendaNavigation({
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Pilih tanggal</DialogTitle>
+                            <DialogTitle>Choose date</DialogTitle>
                             <DialogDescription>
-                                Buka agenda pada tanggal yang dipilih.
+                                View the agenda for the selected date.
                             </DialogDescription>
                         </DialogHeader>
                         <form
@@ -136,9 +131,7 @@ export function ClientMobileAgendaNavigation({
                             }}
                         >
                             <div className="grid gap-2">
-                                <Label htmlFor="mobile-agenda-date">
-                                    Tanggal
-                                </Label>
+                                <Label htmlFor="mobile-agenda-date">Date</Label>
                                 <Input
                                     id="mobile-agenda-date"
                                     type="date"
@@ -150,7 +143,7 @@ export function ClientMobileAgendaNavigation({
                                 />
                             </div>
                             <DialogFooter>
-                                <Button type="submit">Buka tanggal</Button>
+                                <Button type="submit">Go to date</Button>
                             </DialogFooter>
                         </form>
                     </DialogContent>
@@ -160,7 +153,7 @@ export function ClientMobileAgendaNavigation({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Minggu sebelumnya"
+                        aria-label="Previous week"
                         className="size-8"
                         onClick={() => moveWeek(-1)}
                     >
@@ -172,13 +165,13 @@ export function ClientMobileAgendaNavigation({
                         size="sm"
                         onClick={() => onDateChange(today)}
                     >
-                        Hari Ini
+                        Today
                     </Button>
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Minggu berikutnya"
+                        aria-label="Next week"
                         className="size-8"
                         onClick={() => moveWeek(1)}
                     >
@@ -187,7 +180,7 @@ export function ClientMobileAgendaNavigation({
                 </div>
             </div>
             <ol
-                aria-label="Tanggal dalam minggu aktif"
+                aria-label="Dates in the selected week"
                 className="grid touch-pan-y grid-cols-7 gap-0.5 border-t pt-2"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
@@ -205,8 +198,8 @@ export function ClientMobileAgendaNavigation({
                             <button
                                 type="button"
                                 aria-label={
-                                    dateLabel.format(day) +
-                                    (hasContent ? ', ada konten' : '')
+                                    fullDate.format(day) +
+                                    (hasContent ? ', has content' : '')
                                 }
                                 aria-current={
                                     value === today ? 'date' : undefined

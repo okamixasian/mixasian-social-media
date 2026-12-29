@@ -1,13 +1,9 @@
+import { ClientScheduleActions } from '@/components/client-schedule-actions';
 import { Link, router, usePoll } from '@inertiajs/react';
-import {
-    CalendarDays,
-    ChevronLeft,
-    ChevronRight,
-    List,
-    Plus,
-} from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, List } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { ClientAgendaList } from '@/components/client-agenda-list';
+import { ClientContentCard } from '@/components/client-content-card';
 import { ClientMobileAgendaNavigation } from '@/components/client-mobile-agenda';
 import {
     ClientMobileScheduleCalendar,
@@ -21,7 +17,6 @@ import type {
     ClientDraft,
     ClientScheduleContext,
     ClientScheduleLayout,
-    DraftChoice,
     MetaSummary,
 } from '@/types/client-content';
 
@@ -32,6 +27,8 @@ const layouts = [
 
 export function ClientAgendaView({
     clientId,
+    clientName,
+    canShareSchedule = false,
     agenda,
     connection,
     active,
@@ -39,22 +36,20 @@ export function ClientAgendaView({
     hrefForDate,
     selectedDraft,
     draftUnavailable,
-    hasUnscheduledDrafts,
     onAdd,
-    onChoose,
     onPreview,
 }: {
     clientId: number;
+    clientName: string;
+    canShareSchedule?: boolean;
     agenda: ClientAgenda;
     connection: MetaSummary | null;
     active: boolean;
     readOnly?: boolean;
     hrefForDate?: (context: ClientScheduleContext) => string;
-    selectedDraft: DraftChoice | null;
+    selectedDraft: ClientDraft | null;
     draftUnavailable: boolean;
-    hasUnscheduledDrafts: boolean;
-    onAdd: (slot: string | null) => void;
-    onChoose: (slot: string) => void;
+    onAdd?: () => void;
     onPreview: (draft: ClientDraft) => void;
 }) {
     const schedule = useRef<HTMLElement>(null);
@@ -92,8 +87,7 @@ export function ClientAgendaView({
     const isMobile = useIsMobile();
     const layout = agenda.layout ?? (isMobile ? 'list' : 'schedule');
     const canSchedule = active && !readOnly;
-    const choosingDraft = selectedDraft !== null || hasUnscheduledDrafts;
-    const period = agenda.view === 'month' ? 'Bulan' : 'Minggu';
+    const period = agenda.view;
     const context = {
         date: agenda.date,
         view: agenda.view,
@@ -121,35 +115,13 @@ export function ClientAgendaView({
         }
     }, [monthHref]);
 
-    const hasActivePublication =
-        !readOnly &&
-        agenda.days.some((day) =>
-            day.slots.some(
-                ({ content }) =>
-                    content?.status === 'scheduled' ||
-                    content?.status === 'publishing',
-            ),
-        );
-    const { start, stop } = usePoll(
-        15000,
+    usePoll(
+        10000,
         {
-            only: [
-                'agenda',
-                'selectedDraft',
-                'draftUnavailable',
-                'unscheduledDrafts',
-            ],
+            only: ['agenda', 'selectedDraft', 'draftUnavailable'],
         },
-        { autoStart: false },
+        { autoStart: !readOnly },
     );
-
-    useEffect(() => {
-        if (hasActivePublication) {
-            start();
-        } else {
-            stop();
-        }
-    }, [hasActivePublication, start, stop]);
 
     function changeLayout(next: ClientScheduleLayout) {
         if (layout === next) return;
@@ -176,34 +148,25 @@ export function ClientAgendaView({
         router.get(href({ ...context, date, view }), {}, navigation);
     }
 
-    function activateSlot(slot: string) {
-        if (!canSchedule) return;
-        if (choosingDraft) {
-            onChoose(slot);
-        } else {
-            onAdd(slot);
-        }
-    }
-
     return (
         <section
             ref={schedule}
-            aria-label="Jadwal klien"
+            aria-label="Client schedule"
             className="grid min-w-0 content-start gap-4"
         >
-            <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 sm:gap-3 sm:p-4">
+            <header className="@container flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 sm:gap-3 sm:p-4">
                 {!isMobile && (
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                         {(
                             [
                                 {
                                     date: agenda.previous,
-                                    label: period + ' sebelumnya',
+                                    label: 'Previous ' + period,
                                     Icon: ChevronLeft,
                                 },
                                 {
                                     date: agenda.next,
-                                    label: period + ' berikutnya',
+                                    label: 'Next ' + period,
                                     Icon: ChevronRight,
                                 },
                             ] as const
@@ -228,7 +191,7 @@ export function ClientAgendaView({
                                 {...navigation}
                                 href={href({ ...context, date: agenda.today })}
                             >
-                                Hari Ini
+                                Today
                             </Link>
                         </Button>
                         <h2 className="mx-1 text-base font-semibold">
@@ -236,10 +199,10 @@ export function ClientAgendaView({
                         </h2>
                     </div>
                 )}
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 max-[821px]:w-full max-[821px]:justify-between">
                     <div
                         role="group"
-                        aria-label="Pilihan tampilan jadwal"
+                        aria-label="Schedule view"
                         className="flex gap-1 rounded-md bg-muted p-1"
                     >
                         {layouts.map(({ value, label, Icon }) => (
@@ -251,14 +214,18 @@ export function ClientAgendaView({
                                 aria-pressed={layout === value}
                                 onClick={() => changeLayout(value)}
                             >
-                                <Icon aria-hidden="true" /> {label}
+                                <Icon
+                                    aria-hidden="true"
+                                    className="@max-[17rem]:hidden"
+                                />{' '}
+                                {label}
                             </Button>
                         ))}
                     </div>
                     {!isMobile && (
                         <div
                             role="group"
-                            aria-label="Periode jadwal"
+                            aria-label="Schedule period"
                             className="flex gap-1 rounded-md bg-muted p-1"
                         >
                             {(['week', 'month'] as const).map((view) => (
@@ -281,21 +248,21 @@ export function ClientAgendaView({
                                                 : undefined
                                         }
                                     >
-                                        {view === 'week' ? 'Minggu' : 'Bulan'}
+                                        {view === 'week' ? 'Week' : 'Month'}
                                     </Link>
                                 </Button>
                             ))}
                         </div>
                     )}
-                    {canSchedule && !selectedDraft && (
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onAdd(null)}
-                        >
-                            <Plus aria-hidden="true" /> Tambah konten
-                        </Button>
+                    {!readOnly && (
+                        <ClientScheduleActions
+                            key={clientId}
+                            clientId={clientId}
+                            clientName={clientName}
+                            canShare={canShareSchedule}
+                            context={{ ...context, layout }}
+                            onAdd={canSchedule ? onAdd : undefined}
+                        />
                     )}
                 </div>
             </header>
@@ -305,20 +272,33 @@ export function ClientAgendaView({
                     role="status"
                     className="rounded-md border bg-muted p-3 text-sm"
                 >
-                    Konten ini sudah tidak bisa dijadwalkan ulang.
+                    This content can no longer be rescheduled.
                 </p>
             )}
             {canSchedule && selectedDraft && (
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border border-ring/40 bg-primary/10 p-3">
-                    <p className="min-w-0 text-sm wrap-anywhere">
-                        Pilih slot tersedia untuk{' '}
-                        <strong>{selectedDraft.title}</strong>.
-                    </p>
-                    <Button asChild size="sm" variant="ghost">
-                        <Link {...navigation} href={href(context, false)}>
-                            Batal memilih
-                        </Link>
-                    </Button>
+                <div className="@container min-w-0">
+                    <ClientContentCard
+                        variant="content"
+                        item={selectedDraft}
+                        connection={connection}
+                        onPreview={() => onPreview(selectedDraft)}
+                        header={
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                <p className="min-w-0 text-sm wrap-anywhere">
+                                    Open details to edit the publishing time for{' '}
+                                    <strong>{selectedDraft.title}</strong>.
+                                </p>
+                                <Button asChild size="sm" variant="ghost">
+                                    <Link
+                                        {...navigation}
+                                        href={href(context, false)}
+                                    >
+                                        Cancel selection
+                                    </Link>
+                                </Button>
+                            </div>
+                        }
+                    />
                 </div>
             )}
 
@@ -337,7 +317,7 @@ export function ClientAgendaView({
                         role="status"
                         className="rounded-lg border bg-card p-3 text-sm text-muted-foreground"
                     >
-                        Memuat kalender bulanan…
+                        Loading monthly calendar…
                     </p>
                 ) : (
                     <ClientMobileScheduleCalendar
@@ -351,21 +331,15 @@ export function ClientAgendaView({
                     agenda={agenda}
                     selectedDateOnly={isMobile}
                     connection={connection}
-                    canSchedule={canSchedule}
-                    choosingDraft={choosingDraft}
                     readOnly={readOnly}
-                    onSlot={activateSlot}
                     onPreview={onPreview}
                 />
             ) : (
                 <ClientScheduleCalendar
                     agenda={agenda}
                     connection={connection}
-                    canSchedule={canSchedule}
-                    choosingDraft={choosingDraft}
                     readOnly={readOnly}
                     onDateChange={changeDate}
-                    onSlot={activateSlot}
                     onPreview={onPreview}
                 />
             )}

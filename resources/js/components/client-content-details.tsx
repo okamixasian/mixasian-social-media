@@ -1,10 +1,10 @@
 import { Form, Link } from '@inertiajs/react';
 import {
-    CalendarDays,
     ChartNoAxesColumn,
     Facebook,
     Instagram,
-    Music,
+    Pencil,
+    Trash2,
 } from 'lucide-react';
 import { ClientContentMedia } from '@/components/client-content-preview';
 import { ClientContentStatusBadge } from '@/components/client-content-status-badge';
@@ -46,18 +46,20 @@ export function ClientContentDetails({
     connection,
     item,
     scheduleContext,
-    rescheduleHref,
     bottomSheet = false,
     readOnly = false,
+    onEdit,
+    onDelete,
     onClose,
 }: {
     clientId: number;
     connection: MetaSummary | null;
     item: ClientDraft;
     scheduleContext?: ClientScheduleContext;
-    rescheduleHref?: string;
     bottomSheet?: boolean;
     readOnly?: boolean;
+    onEdit?: () => void;
+    onDelete?: () => void;
     onClose: () => void;
 }) {
     const Header = bottomSheet ? SheetHeader : DialogHeader;
@@ -71,37 +73,60 @@ export function ClientContentDetails({
         item.canPublish ||
         item.status === 'scheduled' ||
         item.status === 'failed';
+    const editAction =
+        item.status === 'draft' || item.canEditScheduled ? onEdit : undefined;
+    const deleteAction =
+        item.status === 'draft' ||
+        item.status === 'scheduled' ||
+        item.status === 'failed'
+            ? onDelete
+            : undefined;
     const hasActions =
         !readOnly &&
-        Boolean(rescheduleHref || item.insightUrl || showPublicationAction);
+        Boolean(
+            editAction ||
+            deleteAction ||
+            item.insightUrl ||
+            showPublicationAction,
+        );
 
     const body = (
         <>
             <Header className="shrink-0 gap-0 border-b px-4 py-3.5 pr-16 text-left">
                 <span aria-hidden="true" className="text-sm font-semibold">
-                    Detail konten
+                    Content details
                 </span>
                 <Title className="sr-only">{item.title}</Title>
                 <Description className="sr-only">
-                    Media, informasi konten, dan hasil publikasi.
+                    Media, content details and publication results.
                 </Description>
             </Header>
 
-            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+            <div
+                className={cn(
+                    'min-h-0 min-w-0',
+                    bottomSheet
+                        ? 'flex-auto overflow-x-hidden overflow-y-auto overscroll-contain'
+                        : 'flex-1 overflow-clip',
+                )}
+            >
                 <div
                     className={cn(
-                        'grid min-w-0 items-start gap-5 p-4',
+                        'grid min-w-0',
                         bottomSheet
-                            ? !hasActions &&
-                                  'pb-[max(1rem,env(safe-area-inset-bottom))]'
-                            : 'grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 p-6',
+                            ? 'grid-cols-1 gap-5 p-4'
+                            : 'h-full min-h-0 grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] grid-rows-1 gap-6 p-6',
+                        bottomSheet &&
+                            !hasActions &&
+                            'pb-[max(1rem,env(safe-area-inset-bottom))]',
                     )}
                 >
                     <section
-                        aria-label="Pratinjau media"
+                        aria-label="Media preview"
                         className={cn(
                             'min-w-0',
-                            !bottomSheet && 'sticky top-0',
+                            !bottomSheet &&
+                                'grid min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)_auto]',
                         )}
                     >
                         <ClientContentMedia
@@ -114,13 +139,18 @@ export function ClientContentDetails({
                     </section>
 
                     <section
-                        aria-label="Informasi konten"
-                        className="grid min-w-0 gap-5"
+                        aria-label="Content information"
+                        tabIndex={bottomSheet ? undefined : 0}
+                        className={cn(
+                            'grid min-w-0 auto-rows-max grid-cols-1 content-start gap-5',
+                            !bottomSheet &&
+                                'min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain pr-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                        )}
                     >
                         <div className="grid min-w-0 gap-2">
                             {targets.length ? (
                                 <ul
-                                    aria-label="Akun tujuan"
+                                    aria-label="Publishing accounts"
                                     className="flex min-w-0 flex-wrap gap-2"
                                 >
                                     {targets.map(({ key, label, name }) => {
@@ -177,48 +207,23 @@ export function ClientContentDetails({
                         </div>
 
                         <div className="grid min-w-0 gap-3">
-                            <h2 className="text-lg leading-snug font-bold wrap-anywhere">
-                                <span className="text-sm font-medium text-muted-foreground">
-                                    Judul:{' '}
+                            <h2 className="grid min-w-0 gap-1.5">
+                                <span className="text-[11px] font-semibold tracking-wide uppercase">
+                                    Title
                                 </span>
-                                {item.title}
+                                <span className="text-lg leading-snug font-bold wrap-anywhere">
+                                    {item.title}
+                                </span>
                             </h2>
                             <div className="grid min-w-0 gap-1.5">
                                 <h3 className="text-[11px] font-semibold tracking-wide uppercase">
                                     Caption
                                 </h3>
-                                <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                                <p className="min-w-0 text-justify text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
                                     {caption || 'No caption'}
                                 </p>
                             </div>
                         </div>
-
-                        {item.music && (
-                            <div className="grid min-w-0 gap-1.5">
-                                <h3 className="text-[11px] font-semibold tracking-wide uppercase">
-                                    Audio
-                                </h3>
-                                <div className="grid min-w-0 gap-2 rounded-md border bg-muted/30 p-2.5">
-                                    <p className="flex min-w-0 items-center gap-1.5 text-sm wrap-anywhere">
-                                        <Music
-                                            className="size-4 shrink-0 text-muted-foreground"
-                                            aria-hidden="true"
-                                        />
-                                        <span className="min-w-0">
-                                            {item.music.name}
-                                        </span>
-                                    </p>
-                                    <audio
-                                        key={item.music.url}
-                                        src={item.music.url}
-                                        controls
-                                        preload="metadata"
-                                        aria-label={item.music.name}
-                                        className="w-full"
-                                    />
-                                </div>
-                            </div>
-                        )}
 
                         {item.publications.length > 0 && (
                             <ClientPublicationResults
@@ -238,18 +243,31 @@ export function ClientContentDetails({
 
             {hasActions && (
                 <footer className="flex shrink-0 flex-wrap items-start justify-end gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                    {rescheduleHref && (
-                        <Button asChild variant="outline">
-                            <Link href={rescheduleHref}>
-                                <CalendarDays aria-hidden="true" /> Ubah Jadwal
-                            </Link>
+                    {deleteAction && (
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            className="mr-auto"
+                            onClick={deleteAction}
+                            aria-haspopup="dialog"
+                        >
+                            <Trash2 aria-hidden="true" /> Hapus
+                        </Button>
+                    )}
+                    {editAction && (
+                        <Button
+                            type="button"
+                            onClick={editAction}
+                            aria-haspopup="dialog"
+                        >
+                            <Pencil aria-hidden="true" /> Edit
                         </Button>
                     )}
                     {item.insightUrl && (
                         <Button asChild variant="outline">
                             <Link href={item.insightUrl}>
-                                <ChartNoAxesColumn aria-hidden="true" /> Lihat
-                                Insight
+                                <ChartNoAxesColumn aria-hidden="true" /> View
+                                insights
                             </Link>
                         </Button>
                     )}
@@ -308,7 +326,7 @@ export function ClientContentDetails({
         </Sheet>
     ) : (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-clip p-0 sm:max-w-[min(72rem,calc(100vw-2rem))]">
+            <DialogContent className="flex h-[min(90dvh,48rem)] flex-col gap-0 overflow-clip p-0 sm:max-w-[min(72rem,calc(100vw-2rem))]">
                 {body}
             </DialogContent>
         </Dialog>
@@ -324,10 +342,10 @@ function ClientPublicationResults({
 }) {
     return (
         <section
-            aria-label="Hasil Publikasi"
+            aria-label="Publication results"
             className="grid min-w-0 gap-2.5 border-t pt-4"
         >
-            <h3 className="text-sm font-semibold">Hasil Publikasi</h3>
+            <h3 className="text-sm font-semibold">Publication results</h3>
             <ul className="min-w-0 divide-y rounded-lg border text-sm">
                 {publications.map(({ platform, status, error, postId }) => {
                     const label =
@@ -355,7 +373,7 @@ function ClientPublicationResults({
                                 />
                             </div>
                             {!readOnly && error && (
-                                <p className="text-xs wrap-anywhere text-destructive">
+                                <p className="text-error text-xs wrap-anywhere">
                                     {error}
                                 </p>
                             )}

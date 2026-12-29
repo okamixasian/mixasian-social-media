@@ -114,9 +114,6 @@ class UploadActivityTest extends TestCase
             'services.meta.app_id' => '100', 'services.meta.config_id' => '200', 'services.meta.app_secret' => 'secret',
         ]);
         $client = Client::factory()->create();
-        $days = $client->scheduleDays();
-        $days[0] = ['enabled' => true, 'times' => ['09:30']];
-        $client->weekly_schedule = $days;
         $client->save();
         $client->metaConnection()->create([
             'facebook_page_id' => '120', 'facebook_page_name' => 'Test Page',
@@ -177,9 +174,6 @@ class UploadActivityTest extends TestCase
         Storage::fake('local');
         $this->travelTo(CarbonImmutable::parse('2026-12-13 00:00:00 UTC'));
         $client = Client::factory()->create();
-        $days = $client->scheduleDays();
-        $days[0] = ['enabled' => true, 'times' => ['09:30']];
-        $client->weekly_schedule = $days;
         $client->save();
 
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))

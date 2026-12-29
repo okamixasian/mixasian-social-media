@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Jobs\PublishClientContent;
-use App\Models\Client;
-use App\Models\ClientContentItem;
 use App\Models\User;
+use App\Services\MetaContentPublisher;
+use App\Services\MetaPublicationException;
 use App\UserRole;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -22,6 +22,7 @@ use Tests\TestCase;
 
 class ClientContentPublicationTest extends TestCase
 {
+    use CreatesPublicationFixtures;
     use LazilyRefreshDatabase;
 
     public function test_a_draft_queues_automatically_when_scheduled_and_only_publishes_when_due(): void
@@ -42,9 +43,6 @@ class ClientContentPublicationTest extends TestCase
         ]);
 
         $item->update(['proposed_at' => null]);
-        $days = $client->scheduleDays();
-        $days[0] = ['enabled' => true, 'times' => ['09:30']];
-        $client->forceFill(['weekly_schedule' => $days])->save();
         $this->runScheduler();
         $this->assertDatabaseCount('client_content_publications', 0);
 
@@ -86,6 +84,8 @@ class ClientContentPublicationTest extends TestCase
         Http::preventStrayRequests();
         Http::fake([
             'graph.facebook.com/*/230/media?*' => Http::sequence()->push(['id' => '701'])->push(['id' => '702'])->push(['id' => '703']),
+            'graph.facebook.com/*/701?*' => Http::response(['status_code' => 'FINISHED']),
+            'graph.facebook.com/*/702?*' => Http::response(['status_code' => 'FINISHED']),
             'graph.facebook.com/*/703?*' => Http::sequence()->push(['status_code' => 'IN_PROGRESS'])->push(['status_code' => 'FINISHED']),
             'graph.facebook.com/*/230/media_publish*' => Http::response(['id' => '704']),
         ]);
@@ -95,9 +95,9 @@ class ClientContentPublicationTest extends TestCase
         $this->travel(30)->minutes();
         $this->runScheduler();
         $this->assertSame('publishing', $item->refresh()->status);
-        $this->assertSame(['703'], $item->publications()->sole()->remote_ids);
+        $this->assertSame('703', $item->publications()->sole()->remote_ids['parent']);
         $this->runScheduler();
-        Http::assertSentCount(4);
+        Http::assertSentCount(6);
         Http::assertSent(fn (Request $request): bool => isset($request['children']) && $request['children'] === '701,702');
 
         $this->travel(1)->minute();
@@ -105,7 +105,7 @@ class ClientContentPublicationTest extends TestCase
         $this->runScheduler();
         $this->assertSame('published', $item->refresh()->status);
         $this->assertSame('704', $item->publications()->sole()->post_id);
-        Http::assertSentCount(6);
+        Http::assertSentCount(8);
         Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'media_publish')
             && $request['creation_id'] === '703');
     }
@@ -426,13 +426,71 @@ class ClientContentPublicationTest extends TestCase
 
         $this->actingAs(User::factory()->create())->post($route)->assertNotFound();
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
-        config(['services.meta.media_base_url' => null, 'app.url' => 'http://localhost']);
+        config(['services.meta.media_base_url' => 'https://worker.example.com', 'app.url' => 'http://localhost']);
         $this->post($route)->assertSessionHasErrors(['publication' => 'Set a public HTTPS media URL before scheduling Instagram content.']);
-        config(['services.meta.media_base_url' => 'https://media.example.com']);
+        config(['app.url' => 'https://media.example.com']);
         $this->post($route)->assertSessionHasErrors(['publication' => 'Use JPEG for Instagram photos and Reel covers.']);
         $this->travel(31)->minutes();
         $this->post($route)->assertSessionHasErrors(['publication' => 'An active client and a future agenda slot are required to schedule a draft.']);
         $this->assertDatabaseCount('client_content_publications', 0);
+    }
+
+    public function test_media_base_url_uses_app_url_for_local_disk_and_r2_public_url_for_r2_disk(): void
+    {
+        $publisher = app(MetaContentPublisher::class);
+
+        config([
+            'filesystems.media_disk' => 'local',
+            'app.url' => 'https://tunnel.example.com',
+            'services.meta.media_base_url' => 'https://worker.example.com',
+            'filesystems.disks.r2.url' => 'https://r2.example.com',
+        ]);
+        $this->assertSame('https://tunnel.example.com', $publisher->mediaBaseUrl());
+
+        config([
+            'filesystems.media_disk' => 'r2',
+            'app.url' => 'https://tunnel.example.com',
+            'services.meta.media_base_url' => 'https://worker.example.com',
+            'filesystems.disks.r2.url' => 'https://r2.example.com',
+        ]);
+        $this->assertSame('https://r2.example.com', $publisher->mediaBaseUrl());
+
+        config(['filesystems.disks.r2.url' => null]);
+        $this->assertNull($publisher->mediaBaseUrl());
+    }
+
+    public function test_instagram_error_messages_include_specific_meta_details_safely(): void
+    {
+        [$client, $item] = $this->draftForPublishing(['instagram']);
+        $publication = $item->publications()->create([
+            'platform' => 'instagram',
+            'account_id' => $client->metaConnection->instagram_account_id,
+            'status' => 'sending',
+            'available_at' => now(),
+        ]);
+        Http::fake([
+            'graph.facebook.com/*' => Http::sequence()
+                ->push(['error' => ['code' => 36003, 'error_subcode' => 2207009, 'message' => 'Aspect ratio not supported']], 400)
+                ->push(['error' => ['code' => 9007, 'error_subcode' => 2207099, 'message' => 'Bad media URL https://x.test?access_token=secret123']], 400),
+        ]);
+
+        $publisher = app(MetaContentPublisher::class);
+
+        try {
+            $publisher->prepare($publication, $item, 'fake');
+            $this->fail('Expected MetaPublicationException for aspect ratio.');
+        } catch (MetaPublicationException $e) {
+            $this->assertSame('Meta rejected the image aspect ratio. Instagram Feed supports 4:5 to 1.91:1.', $e->getMessage());
+        }
+
+        try {
+            $publisher->prepare($publication, $item, 'fake');
+            $this->fail('Expected MetaPublicationException for redacted fallback.');
+        } catch (MetaPublicationException $e) {
+            $this->assertStringContainsString('access_token=[redacted]', $e->getMessage());
+            $this->assertStringNotContainsString('secret123', $e->getMessage());
+            $this->assertStringContainsString('(code 9007/2207099)', $e->getMessage());
+        }
     }
 
     public function test_guest_can_fetch_only_the_media_in_a_valid_unexpired_signed_url(): void
@@ -459,65 +517,6 @@ class ClientContentPublicationTest extends TestCase
         $this->assertDatabaseCount('client_content_publications', 0);
     }
 
-    /** @param list<string> $platforms
-     * @param  list<string>  $media
-     * @return array{Client, ClientContentItem}
-     */
-    private function draftForPublishing(array $platforms, string $format = 'feed', array $media = ['image/jpeg']): array
-    {
-        Storage::fake('local');
-        config([
-            'services.meta.app_id' => '100',
-            'services.meta.config_id' => '200',
-            'services.meta.app_secret' => 'test-secret',
-            'services.meta.graph_version' => 'v27.0',
-            'services.meta.media_base_url' => 'https://media.example.com',
-            'queue.default' => 'sync',
-            'inertia.ssr.enabled' => false,
-        ]);
-        $this->travelTo(CarbonImmutable::parse('2026-12-14 09:00', 'Asia/Makassar'));
-        $client = Client::factory()->create();
-        $client->metaConnection()->create([
-            'facebook_page_id' => '120',
-            'facebook_page_name' => 'Test Page',
-            'instagram_account_id' => '230',
-            'instagram_username' => 'test_profile',
-            'access_token' => 'test-page-token',
-            'checked_at' => now(),
-            'needs_reconnect' => false,
-        ]);
-        $user = User::factory()->create();
-        $user->assignedClients()->attach($client);
-        $this->actingAs($user);
-        $item = $client->contentItems()->create([
-            'user_id' => $user->id,
-            'title' => 'Scheduled content',
-            'format' => $format,
-            'caption' => 'Scheduled caption',
-            'platforms' => $platforms,
-            'media' => array_map(fn (string $mime, int $index): array => $this->mediaFile((string) $index, $mime), $media, array_keys($media)),
-            'proposed_at' => CarbonImmutable::parse('2026-12-14 09:30', 'Asia/Makassar')->utc(),
-        ]);
-
-        return [$client, $item];
-    }
-
-    /** @return array{path: string, name: string, mime: string} */
-    private function mediaFile(string $stem, string $mime): array
-    {
-        $extension = match ($mime) {
-            'video/mp4' => 'mp4',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => 'jpg',
-        };
-        $name = "$stem.$extension";
-        $path = "client-content/test/$name";
-        Storage::disk('local')->put($path, 'Test media bytes');
-
-        return ['path' => $path, 'name' => $name, 'mime' => $mime];
-    }
-
     private function musicTrack(): UploadedFile
     {
         $samples = str_repeat("\0", 16000);
@@ -526,13 +525,6 @@ class ClientContentPublicationTest extends TestCase
             .'data'.pack('V', strlen($samples)).$samples;
 
         return UploadedFile::fake()->createWithContent('theme.wav', $wave);
-    }
-
-    private function schedulePublication(Client $client, ClientContentItem $item): void
-    {
-        $this->post(route('clients.content.publication.store', [$client, $item]))
-            ->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'content']))
-            ->assertSessionHasNoErrors();
     }
 
     private function runScheduler(): void

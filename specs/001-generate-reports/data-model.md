@@ -88,6 +88,8 @@ erDiagram
 - `pdf_state`, `file_key` privat unik nullable, `page_count`, `file_size`,
   `render_id` UUID, `render_until`, `error_code`, `created_at` waktu pembuatan UTC wajib. Indeks (pdf_state, created_at).
   Hanya metadata pembuatan berkas yang dapat berubah. Isi versi bersifat tetap.
+  Kolom berkas, jumlah halaman dan status render hanya merujuk PDF. DOCX dibuat dari
+  versi yang sama saat diunduh. Tidak ada status, nomor versi atau berkas permanen baru.
 - Setiap penulisan sukses menetapkan nomor berikutnya dan memperbarui penunjuk laporan
   dalam satu transaksi. Bila cetak gagal, versi tetap terkini. Jangan kembali ke PDF lama.
 
@@ -102,7 +104,8 @@ erDiagram
   Ikat pelaku, laporan dan proses saat pembuatan. Jika proses dihapus lebih dahulu,
   kosongkan referensinya tanpa menghapus jejak permintaan sebelum masa audit berakhir.
 - Catat perubahan akses, Generate, percobaan layanan, revisi, pratinjau, penolakan dan
-  penyajian unduhan. Jangan menyimpan narasi, kredensial, kursor, isi respons atau URL
+  penyajian unduhan. Untuk unduhan simpan format terverifikasi (pdf atau docx) dalam
+  context dan hasil dalam outcome. Jangan menyimpan narasi, kredensial, kursor, isi respons atau URL
   privat di log. Penghapusan pengguna mengosongkan FK pelaku tanpa menghapus laporan.
 
 ## Transisi dan konsistensi
@@ -145,6 +148,7 @@ erDiagram
 5. Simpan tanda pratinjau sementara dalam sesi server per pengguna, versi dan render_id.
    Setiap percobaan memiliki pengenal acak, jumlah halaman dari server dan waktu kedaluwarsa
    30 menit. Pembaruan versi atau berkas membatalkan hak unduh berdasarkan tanda lama.
+   Tanda yang sah berlaku untuk kedua format. Kegagalan DOCX tidak mengubah tanda.
 
 Pembatalan manual, percobaan AI dan penyimpanan draf memperebutkan status awaiting_text.
 Hanya satu perubahan bersyarat yang boleh berhasil. Tolak tindakan lain dari tampilan
@@ -167,6 +171,8 @@ usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
 
 - Hitung expires_at tepat 12 bulan kalender sejak versi dibuat dalam zona yang dibekukan.
   Jepit tanggal ke akhir bulan bila diperlukan, simpan hasil UTC. Unduhan tidak menggeser batas.
+  Terapkan batas yang sama untuk kedua format. Hapus DOCX sementara setelah respons
+  selesai, gagal atau terputus. Sapu sisa proses yang terhenti saat membersihkan objek yatim.
 - Pembersihan harian mengambil versi kedaluwarsa bertahap. Putus akses, hapus objek,
   lalu hapus versi. Jika objek belum berhasil dihapus, pertahankan penanda dan coba lagi.
   Hapus bukti, item dan proses ketika tidak lagi dirujuk. Jangan menghapus bukti v2

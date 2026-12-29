@@ -6,12 +6,12 @@
 ## Summary
 
 Bangun modul laporan di aplikasi Mixasian yang sudah berjalan. Gunakan sumber uji
-untuk membangun dan memeriksa seluruh alur hingga PDF. Kode pembaca Meta dan pemanggil
+untuk membangun dan memeriksa seluruh alur hingga PDF dan DOCX. Kode pembaca Meta dan pemanggil
 AI dapat diuji dengan respons sintetis sebelum layanan diaktifkan. Validasi langsung
 berjalan pada pilot internal berizin dan tidak menghalangi pengembangan lokal.
 
 **Keputusan utama.** Gunakan satu proses pengambilan per klien dan tanggal, satu
-kumpulan bukti yang dapat dipakai oleh banyak revisi, serta satu PDF privat per versi.
+kumpulan bukti yang dapat dipakai oleh banyak revisi, serta satu PDF privat per versi. Buat DOCX saat diminta.
 Hanya Generate yang memulai pembacaan data laporan dari Meta. Perubahan teks,
 kunjungan ulang dan unduhan tidak memicu biaya pengambilan atau analisis tambahan.
 
@@ -35,6 +35,9 @@ flowchart TD
     Preview -->|Revisi teks| Verify
     Preview -->|Semua halaman tampil| Download["Cek ulang akses dan versi"]
     Download -->|Berkas yang sama| User["Unduh PDF"]
+    Download -->|DOCX| Word["ReportDocx dari isi versi yang sama"]
+    Version --> Word
+    Word --> Doc["Periksa ulang akses lalu kirim DOCX"]
 ```
 
 ### Batas tahap awal
@@ -56,7 +59,7 @@ flowchart TD
 | Frontend                  | Inertia React 3.12, Tailwind 4.3, Vite Plus, komponen lokal. Props untuk data halaman dan state lokal untuk editor. Polling parsial saat proses aktif.                                  |
 | Penyimpanan               | MySQL 8.4 di CI, PostgreSQL 17 di Docker, SQLite untuk uji cepat. Disk laporan privat persisten atau R2 privat terpisah bila perlu.                                                     |
 | Integrasi                 | Graph API memakai versi konfigurasi proyek, default v27.0. Usulan OpenAI Responses dengan GPT-5.4 mini dan keluaran terstruktur.                                                        |
-| Paket baru yang diusulkan | Composer dompdf/dompdf untuk PDF server, pnpm pdfjs-dist untuk preview per halaman. Keduanya memerlukan persetujuan sebelum dipasang.                                                   |
+| Paket baru yang diusulkan | Composer dompdf/dompdf untuk PDF server dan phpoffice/phpword untuk DOCX, pnpm pdfjs-dist untuk preview per halaman. Ketiganya memerlukan persetujuan sebelum dipasang.                 |
 | Pengujian                 | PHPUnit 12.5.47, tes Feature dan Unit, isolasi HTTP, waktu dan disk. PHPStan, Pint, TypeScript, lint, build dan pengujian browser.                                                      |
 | Target                    | Aplikasi web pada Linux dengan scheduler atau shared hosting tanpa daemon. Pengembangan Windows/Laragon.                                                                                |
 | Skala dan kinerja         | Pilot 10 klien, halaman pertama tampil dalam 3 detik pada 19/20 pembukaan laporan siap, 2 pengguna masing-masing maksimal 10 menit aktif, 8 kombinasi metrik.                           |
@@ -94,7 +97,7 @@ memberi izin menjalankan perubahan tersebut.
 | [research.md](research.md)                               | Pertimbangan teknis dan alternatif                     |
 | [data-model.md](data-model.md)                           | Kolom, relasi, transaksi, transisi dan penghapusan     |
 | [contracts/web.md](contracts/web.md)                     | Rute, formulir, status, pratinjau dan kesalahan        |
-| [contracts/integrations.md](contracts/integrations.md)   | Pemicu, definisi angka, sumber Meta, AI dan PDF        |
+| [contracts/integrations.md](contracts/integrations.md)   | Pemicu, definisi angka, sumber Meta, AI, PDF dan DOCX  |
 | [quickstart.md](quickstart.md)                           | Panduan validasi serta matriks U01–U26 dan SC-01–SC-07 |
 | [checklists/requirements.md](checklists/requirements.md) | Mutu spesifikasi asal                                  |
 
@@ -110,7 +113,7 @@ app/
   Models/                  Report, ReportRun, ReportItem, ReportVersion, ReportEvent
   Policies/                ReportPolicy
   Services/Reports/        ReportPeriod, StartReport, AdvanceReport, MetaReportReader
-                           ReportMetrics, ReportNarrative, SaveReportVersion, ReportPdf
+                           ReportMetrics, ReportNarrative, SaveReportVersion, ReportDocument, ReportPdf, ReportDocx
   Console/Commands/        pemicu CLI dan pembersihan
 config/                    services.php, filesystems.php, pengaturan fitur
 database/migrations/       perubahan aditif dan indeks
@@ -128,7 +131,8 @@ dan memberi respons. ReportPeriod menentukan kedua rentang. StartReport menangan
 kunci dan permintaan ganda. AdvanceReport menjalankan satu langkah dan menyimpan posisi.
 MetaReportReader hanya membaca serta menormalisasi sumber. ReportMetrics menghitung
 secara deterministik. ReportNarrative memeriksa bukti baik dari AI maupun pengguna.
-SaveReportVersion menangani konflik dan penyimpanan. ReportPdf membuat satu artefak
+SaveReportVersion menangani konflik dan penyimpanan. ReportDocument menyusun isi bersama untuk tampilan dan kedua ekspor. ReportDocx
+membuat salinan sementara tanpa menyentuh status PDF. ReportPdf membuat satu PDF
 per versi. Pisahkan pemanggil AI dari pemeriksa narasi jika logika jaringan berkembang.
 
 Gunakan relasi Eloquent langsung. Hindari repository generik, pembungkus HTTP berlapis,
@@ -150,9 +154,9 @@ duplikasi rumus di React dan abstraksi untuk penyedia kedua yang belum diperluka
 
 | Tahap                           | Lingkup terkecil yang bisa didemonstrasikan                                                                                      | Pemeriksaan keluar                                                                                                   |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 1. Bukti kelayakan              | Gunakan contoh tersensor, satu PDF panjang dan uji pemicu di lingkungan uji.                                                     | Inventarisasi 8 metrik, izin yang diperlukan, font, memori, waktu render dan privasi disk tanpa akses Meta langsung. |
+| 1. Bukti kelayakan              | Gunakan contoh tersensor, PDF dan DOCX panjang dan uji pemicu di lingkungan uji.                                                 | Inventarisasi 8 metrik, izin yang diperlukan, font, memori, waktu render dan privasi disk tanpa akses Meta langsung. |
 | 2. Akses dan periode            | Hubungkan halaman laporan ke pengguna dan klien, validasi waktu, status dan penggabungan klik.                                   | U01–U08. Dua pengguna membuka proses sama. Daftar dan avatar aman saat cache kosong.                                 |
-| 3. Alur lengkap dengan data uji | Gunakan respons HTTP palsu dalam tes, hitung bukti, simpan narasi manual, tampilkan PDF dan uji revisi.                          | U11–U14, U17–U23. Satu perhitungan, satu berkas, tidak ada data sintetis di produksi.                                |
+| 3. Alur lengkap dengan data uji | Gunakan respons HTTP palsu dalam tes, hitung bukti, simpan narasi manual, tampilkan PDF, unduh kedua format dan uji revisi.      | U11–U14, U17–U23. Satu perhitungan, dua format, tidak ada data sintetis di produksi.                                 |
 | 4. Validasi langsung            | Jalankan pilot Mixasian setelah izin akun dan pengolahan data siap. Gunakan bukti U15 untuk delapan kombinasi dan uji pemulihan. | T092 wajib sebelum rilis eksternal. Uji lokal US4 dapat selesai sebelum persetujuan Meta.                            |
 | 5. Pilot dan rilis terbatas     | Verifikasi usia data, riwayat, uji aksesibilitas, beban, audit dan regresi penerbitan.                                           | U01–U26, SC-01–SC-07, CI dan persetujuan penggunaan layanan eksternal.                                               |
 

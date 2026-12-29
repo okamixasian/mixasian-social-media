@@ -11,7 +11,7 @@ Dokumen ini tidak memberi izin untuk migrasi, penghapusan data atau panggilan ek
 1. Ikuti [panduan instalasi proyek](../../docs/PANDUAN-INSTALASI-MIXASIAN.md).
    Gunakan PHP 8.5, Composer, Node dan pnpm sesuai proyek. Pastikan dom, mbstring,
    gd, pdo_sqlite, direktori privat yang dapat ditulis dan font Unicode lokal tersedia.
-   Paket PDF harus sudah disetujui serta masuk lockfile sebelum digunakan.
+   Paket PDF dan DOCX harus sudah disetujui serta masuk lockfile sebelum digunakan.
 2. Periksa versi dan perintah dari akar proyek. Jika paket belum dipasang, ikuti
    prosedur persetujuan dependensi proyek. Jangan mengganti versi untuk menjalankan demo.
 
@@ -85,8 +85,8 @@ baru harus tetap nol. Validasi penghapusan memakai waktu simulasi dalam tes teri
 | U11–U13       | Uji 0 sah, pembanding 0, data terbatas, daftar lengkap kosong, album dan duplikasi. 80 ke 100 memberi +25,0%. Posisi 1.200 ke 1.170 memberi −30 dan −2,5%. Reel 120, 0, N/A memberi rata-rata 60 dengan sampel 2/3.                                                                                                                                                            |
 | U14–U15       | Uji 0–4 kandidat dan seri. Masukkan organik 90 dan 70 pada awal dan +30 menit, nilai lebih tinggi pada +30 menit 1 detik, total 400 dan iklan 900. Hanya 90 dan 70 lolos. Tolak tautan palsu, konten tak dapat dibaca dan waktu tidak diketahui. Gunakan contoh tersensor untuk delapan kombinasi lokal.                                                                       |
 | U16           | Simulasikan AI mati, lambat, perintah di caption, dua saran dan angka keliru. Uji kedua peran, penulisan manual, percobaan ulang dan pembatalan draf. Saat batal dan coba lagi bersamaan, hanya satu menang. Tolak hasil terlambat tanpa mengubah versi terdahulu.                                                                                                             |
-| U17–U20       | Tolak unduhan resmi tanpa pembukaan inline, halaman hilang atau ganda, sesi asing, render berubah, konfirmasi kedaluwarsa dan tab usang. Pastikan tombol mati selama perubahan lokal, Batal memulihkan teks dan v2 memerlukan konfirmasi baru. Uji render gagal di browser.                                                                                                    |
-| U21–U23       | Paksa kegagalan penyimpanan PDF lalu ulangi. Bandingkan byte pratinjau dan unduhan satu versi, semua halaman dua rentang, teks, tautan, urutan, font dan nomor. Pastikan tidak ada panggilan Meta atau AI tambahan.                                                                                                                                                            |
+| U17–U20       | Tolak unduhan PDF dan DOCX tanpa pembukaan inline, halaman hilang atau ganda, sesi asing, render berubah, konfirmasi kedaluwarsa dan tab usang. Pastikan tombol mati selama perubahan lokal, Batal memulihkan teks dan v2 memerlukan konfirmasi baru. Uji render gagal di browser.                                                                                             |
+| U21–U23       | Paksa kegagalan penyimpanan PDF lalu ulangi. Bandingkan byte pratinjau dan unduhan PDF satu versi, semua halaman dua rentang, teks, tautan, urutan, font dan nomor. Pastikan tidak ada panggilan Meta atau AI tambahan.                                                                                                                                                        |
 | U24–U26       | Generate ulang dan ganti klien saat berjalan. Versi lama dapat ditelusuri, hasil tidak berpindah klien. Simulasikan v1 habis, v2 masih berlaku, kemudian keduanya habis. Periksa akses, objek privat dan bukti bersama. Riwayat hanya menyatakan unduhan.                                                                                                                      |
 
 ### Batas masa simpan
@@ -107,7 +107,7 @@ usia setiap versi. Keluarkan klien dari pilot dan pastikan pembersihan tetap ber
   Sertakan keterbatasan yang benar-benar teramati. Tanpa izin, tandai validasi langsung
   tertunda dan tahan rilis eksternal. Jangan menyimpan rahasia dalam bukti.
 - **SC-03** Periksa dua rentang dan seluruh halaman, termasuk narasi sesudah revisi.
-  Catat perbedaan sekecil apa pun antara berkas pratinjau dan hasil unduhan.
+  Pastikan PDF identik dengan pratinjau dan lakukan pemeriksaan DOCX di bawah.
 - **SC-04** Catat nol pembacaan data laporan di luar Generate dan satu proses aktif
   untuk permintaan serentak. Pisahkan aktivitas penerbitan yang sudah berjalan.
 - **SC-05** Seluruh percobaan lintas klien, setelah pencabutan, sebelum pratinjau
@@ -122,3 +122,17 @@ usia setiap versi. Keluarkan klien dari pilot dan pastikan pembersihan tetap ber
 - Jalankan `rtk composer ci:check` dan `rtk composer ci:check-local` dalam lingkungan
   uji yang telah disetujui. Perintah kedua dapat memformat berkas. Periksa perubahan Git.
   Cantumkan versi perangkat lunak, hasil, jumlah dilewati dan kegagalan yang tersisa.
+
+## Uji dua format per versi (U17–U26 dan SC-03)
+
+1. Selesaikan satu pratinjau PDF, unduh PDF dan DOCX. Cek nama, ekstensi, tipe media,
+   format di riwayat dan nol panggilan tambahan ke Meta atau AI. Tolak format kosong
+   atau tidak dikenal dengan 422.
+2. Buka DOCX di editor dokumen. Bandingkan seluruh bagian, angka, tiga saran, tautan
+   dan label sementara di setiap halaman dengan PDF. Jumlah halaman boleh berbeda.
+   Sunting teks dan tabel, simpan lokal dan pastikan unduhan baru tetap memakai isi asli.
+3. Paksa penulisan DOCX gagal. Pastikan tidak ada lampiran parsial, PDF tetap tersedia
+   dan percobaan ulang DOCX berhasil tanpa versi baru. Periksa pembersihan berkas
+   sementara setelah sukses, gagal dan koneksi terputus.
+4. Cabut akses, simpan revisi lain atau majukan jam melewati batas sesi dan retensi
+   saat DOCX disusun. Uji tiap kondisi terpisah. Pastikan tidak ada byte yang dikirim.

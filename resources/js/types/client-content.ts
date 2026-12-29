@@ -1,3 +1,4 @@
+import type { BulkDraftSummary } from '@/lib/bulk-schedule';
 import type { PageData } from '@/components/workspace-page';
 
 export const weekdays = [
@@ -34,7 +35,13 @@ export const formats = {
 };
 
 export type ContentFormat = keyof typeof formats;
-export type ClientTab = 'publish' | 'content' | 'detail' | 'meta' | 'insight';
+export type ClientTab =
+    | 'publish'
+    | 'content'
+    | 'detail'
+    | 'settings'
+    | 'meta'
+    | 'insight';
 export type ClientPlatform = 'facebook' | 'instagram';
 export type ClientSummary = { id: number; name: string; is_active: boolean };
 export type MetaSummary = {
@@ -49,6 +56,7 @@ export type ClientAccountSummary = Pick<ClientSummary, 'id' | 'name'> & {
     > | null;
 };
 export type SidebarClient = ClientAccountSummary & {
+    can_restore: boolean;
     avatar_key: string | null;
     avatar_revision: string | null;
 };
@@ -77,12 +85,14 @@ export type MetaPairChoice = Pick<
     | 'instagram_profile_picture_url'
 >;
 
-export type MetaManagement = {
+export type MetaActionSettings = {
     configured: boolean;
     choices: MetaPairChoice[];
+};
+
+export type MetaManagement = MetaActionSettings & {
     connection: MetaAccountDetails | null;
 };
-export type ScheduleDay = { enabled: boolean; times: string[] };
 export type ContentAsset = { name: string; url: string; video: boolean };
 export type ClientDraft = {
     id: number;
@@ -97,6 +107,7 @@ export type ClientDraft = {
     proposedAtIso: string | null;
     canPublish: boolean;
     canReschedule: boolean;
+    canEditScheduled: boolean;
     insightUrl?: string | null;
     publications: {
         platform: ClientPlatform;
@@ -109,13 +120,12 @@ export type ClientDraft = {
     coverUrl: string | null;
     music: Pick<ContentAsset, 'name' | 'url'> | null;
 };
-export type DraftChoice = Pick<ClientDraft, 'id' | 'title' | 'format'>;
 
 export type Slot = {
     time: string;
     slot: string;
     available: boolean;
-    content: ClientDraft | null;
+    content: ClientDraft;
 };
 export type ClientScheduleLayout = 'list' | 'schedule';
 export type ClientScheduleContext = {
@@ -190,18 +200,19 @@ export type ClientWorkspace = {
     testGenerator: TestGeneratorSettings | null;
     client: ClientSummary;
     canManage: boolean;
-    directMediaUpload?: boolean;
+    canShareSchedule: boolean;
+    directMediaUpload: boolean;
     tab: ClientTab;
     insights?: ClientInsights | null;
     connection: MetaSummary | null;
     publishAccountPictures?: MetaProfilePictures | null;
     metaManagement: MetaManagement | null;
-    weeklySchedule: ScheduleDay[] | null;
-    selectedDraft: DraftChoice | null;
+    metaActions: MetaActionSettings | null;
+    selectedDraft: ClientDraft | null;
     draftUnavailable: boolean;
     selectedPreview: ClientDraft | null;
-    unscheduledDrafts: DraftChoice[];
     agenda: ClientAgenda | null;
+    bulkDraftSummary: BulkDraftSummary | null;
     contents: PageData<ClientDraft> | null;
 };
 
