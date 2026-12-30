@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\ClientContentPublication;
 use App\Services\ConfirmInstagramPublicationAction;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,6 +27,6 @@ class ConfirmInstagramPublication implements ShouldBeUnique, ShouldQueue
 
     public function handle(ConfirmInstagramPublicationAction $action): void
     {
-        $action->handle($this->publicationId);
+        ClientContentPublication::confirmationLock($this->publicationId)->get(fn () => $action->handle($this->publicationId));
     }
 }

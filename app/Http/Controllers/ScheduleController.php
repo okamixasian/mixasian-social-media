@@ -40,13 +40,13 @@ class ScheduleController extends Controller
             ->when($platform !== 'all', fn (Builder $items) => $items->whereJsonContains('platforms', $platform))
             ->orderBy('proposed_at')
             ->orderBy('id')
-            ->get(['id', 'client_id', 'title', 'proposed_at', 'format', 'platforms', 'status'])
+            ->get(['id', 'client_id', 'caption', 'proposed_at', 'format', 'platforms', 'status'])
             ->mapToGroups(function (ClientContentItem $item) use ($clients): array {
                 $localTime = $item->proposed_at->copy()->timezone(ClientContentItem::TIMEZONE);
 
                 return [$localTime->toDateString() => [
                     'id' => $item->id,
-                    'title' => $item->title,
+                    'caption' => $item->caption,
                     'format' => $item->format,
                     'status' => $item->status,
                     'platforms' => $item->platforms,

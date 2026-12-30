@@ -58,7 +58,7 @@ class ClientBulkScheduleTest extends TestCase
     /** @return array<string,mixed> */
     private function row(int $index, string $slot = '2026-12-16 10:00'): array
     {
-        return ['title' => "Story $index", 'format' => 'story', 'media' => [$index], 'platforms' => ['instagram'], 'slot' => $slot, 'link_label' => 'Visit us'];
+        return ['caption' => "Story $index", 'format' => 'story', 'media' => [$index], 'platforms' => ['instagram'], 'slot' => $slot, 'link_label' => 'Visit us'];
     }
 
     public function test_seven_stories_match_the_review_and_redirect_to_the_requested_calendar(): void
@@ -77,7 +77,7 @@ class ClientBulkScheduleTest extends TestCase
         $this->assertDatabaseCount('client_content_items', 7);
         $this->assertDatabaseCount('client_content_publications', 7);
         foreach ($this->client->contentItems()->orderBy('id')->get() as $index => $item) {
-            $this->assertSame("Story $index", $item->title);
+            $this->assertNull($item->caption);
             $this->assertSame('scheduled', $item->status);
             $this->assertSame($this->user->id, $item->user_id);
             $this->assertSame('Visit us', $item->link_label);
@@ -86,7 +86,7 @@ class ClientBulkScheduleTest extends TestCase
             $this->assertDatabaseHas('client_content_publications', ['client_content_item_id' => $item->id, 'status' => 'pending', 'account_id' => '230', 'platform' => 'instagram', 'available_at' => $item->proposed_at]);
         }
         $this->get($redirect)->assertInertia(fn (Assert $page) => $page->where('agenda.layout', 'list')->where('agenda.view', 'month')
-            ->where('agenda.days.0.date', self::START)->where('agenda.days.0.slots.0.content.title', 'Story 0'));
+            ->where('agenda.days.0.date', self::START)->where('agenda.days.0.slots.0.content.caption', null));
         $this->get(route('clients.show', ['client' => $this->client, 'tab' => 'content']))->assertInertia(fn (Assert $page) => $page->has('contents.data', 7));
         Http::assertNothingSent();
     }
@@ -109,11 +109,11 @@ class ClientBulkScheduleTest extends TestCase
         Storage::disk('local')->assertExists($reel->cover['path']);
         $this->assertDatabaseHas('client_content_publications', ['client_content_item_id' => $story->id, 'available_at' => '2026-12-16 16:15:00', 'account_id' => '120']);
         $this->assertNotSame($story->media[0]['path'], $reel->media[0]['path']);
-        $this->post($this->url, $payload)->assertSessionHasErrors(['items.0.slot', 'items.1.slot', 'items.2.slot']);
-        $this->assertDatabaseCount('client_content_items', 3);
-        $this->assertDatabaseCount('client_content_publications', 4);
-        $this->assertDatabaseCount('video_uploads', 1);
-        $this->assertCount(5, Storage::disk('local')->allFiles());
+        $this->post($this->url, $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('client_content_items', 6);
+        $this->assertDatabaseCount('client_content_publications', 8);
+        $this->assertDatabaseCount('video_uploads', 2);
+        $this->assertCount(10, Storage::disk('local')->allFiles());
         $this->delete(route('clients.content.publication.destroy', [$this->client, $story]))->assertSessionHasNoErrors();
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
         $this->delete(route('clients.content.destroy', [$this->client, $story]))->assertSessionHasNoErrors();
@@ -122,39 +122,31 @@ class ClientBulkScheduleTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_invalid_media_required_fields_and_duplicate_slots_are_indexed(): void
+    public function test_invalid_media_and_platforms_are_indexed_while_duplicate_slots_are_allowed(): void
     {
-        $this->post($this->url, ['items' => [$this->row(0), $this->row(1)], 'uploads' => [$this->photo(), $this->photo(1)]])
-            ->assertSessionHasErrors([
-                'items.0.slot' => 'This time slot is already booked. Choose another one.',
-                'items.1.slot' => 'This time slot is already booked. Choose another one.',
-            ]);
         $this->post($this->url, [
             'items' => [
-                [...$this->row(0), 'title' => '', 'platforms' => ['facebook', 'facebook'], 'media' => [0, 1]],
+                [...$this->row(0), 'platforms' => ['facebook', 'facebook'], 'media' => [0, 1]],
                 [...$this->row(1, '2026-12-17 10:00'), 'format' => 'reels', 'cover' => 8],
                 [...$this->row(2, '2026-12-18 10:00'), 'format' => 'feed'],
                 [...$this->row(2, '2026-12-19 10:00'), 'music' => 3],
             ],
             'uploads' => [$this->photo(), $this->photo(1), UploadedFile::fake()->create('large.mp4', 49152, 'video/mp4'), UploadedFile::fake()->create('sound.mp3', 100, 'audio/mpeg')],
-        ])->assertSessionHasErrors(['items.0.title', 'items.0.platforms.0', 'items.0.media', 'items.1.media.0', 'items.1.cover', 'items.2.media.0', 'items.3.media']);
+        ])->assertSessionHasErrors(['items.0.platforms.0', 'items.0.media', 'items.1.media.0', 'items.1.cover', 'items.2.media.0', 'items.3.media']);
         $this->assertClean();
     }
 
-    public function test_rechecks_changed_calendar_past_and_occupied_slots_on_save(): void
+    public function test_rechecks_past_slots_on_save_and_allows_shared_publish_times(): void
     {
         $this->get($this->url)->assertOk();
-        $this->client->contentItems()->create(['title' => 'Taken', 'format' => 'feed', 'platforms' => ['facebook'], 'media' => [], 'proposed_at' => '2026-12-16 02:00:00']);
+        $this->client->contentItems()->create(['caption' => 'Taken', 'format' => 'feed', 'platforms' => ['facebook'], 'media' => [], 'proposed_at' => '2026-12-16 02:00:00']);
         $this->post($this->url, ['items' => [
             $this->row(0), $this->row(0, '2026-12-17 10:00'), $this->row(0, '2026-12-16 00:15'), $this->row(0, '2026-12-18 10:01'),
-        ], 'uploads' => [$this->photo()]])->assertSessionHasErrors([
-            'items.0.slot' => 'This time slot is already booked. Choose another one.',
-            'items.2.slot',
-        ]);
+        ], 'uploads' => [$this->photo()]])->assertSessionHasErrors(['items.2.slot']);
         $this->assertDatabaseCount('client_content_items', 1);
         Storage::disk('local')->assertDirectoryEmpty('/');
         $this->post(route('clients.bulk-schedule.store', $this->client), ['items' => [
-            $this->row(0, '2026-12-19 10:01'), $this->row(0, '2026-12-20 10:01'),
+            $this->row(0, '2026-12-16 10:00'), $this->row(0, '2026-12-16 10:00'),
         ], 'uploads' => [$this->photo()]])->assertSessionHasNoErrors()->assertRedirect(route('clients.show', ['client' => $this->client, 'tab' => 'content']));
         $this->assertSame(2, $this->client->contentItems()->where('status', 'scheduled')->count());
     }

@@ -63,7 +63,7 @@ class ScheduledContentEditTest extends TestCase
 
         $url = route('clients.content.update', [$client, $item]);
         $data = [
-            'title' => 'Revised Reel', 'caption' => 'New caption', 'format' => 'reels',
+            'caption' => 'New caption', 'format' => 'reels',
             'platforms' => $item->platforms, 'slot' => '2026-12-07 09:30',
         ];
         $this->travel(1)->minute();
@@ -100,12 +100,12 @@ class ScheduledContentEditTest extends TestCase
 
         $context = ['date' => '2026-12-07', 'view' => 'month', 'layout' => 'list'];
         $this->post($url.'?'.http_build_query(['_method' => 'PATCH', 'from_schedule' => 1, ...$context]), [
-            ...$data, 'title' => 'Moved Reel', 'slot' => '2026-12-14 09:30', 'remove_music' => true,
+            ...$data, 'caption' => 'Moved Reel', 'slot' => '2026-12-14 09:30', 'remove_music' => true,
         ])->assertSessionHasNoErrors()->assertRedirect(route('clients.show', [
             'client' => $client, 'tab' => 'publish', ...$context, 'date' => '2026-12-14',
         ]));
         $this->assertSame('scheduled', $item->refresh()->status);
-        $this->assertSame('Moved Reel', $item->title);
+        $this->assertSame('Moved Reel', $item->caption);
         $this->assertSame('2026-12-14 01:30:00', $item->proposed_at->toDateTimeString());
         $this->assertNull($item->music);
         Storage::disk('local')->assertMissing($music['path']);
@@ -118,7 +118,7 @@ class ScheduledContentEditTest extends TestCase
             ]);
         }
         $this->get(route('clients.show', ['client' => $client, 'date' => '2026-12-14']))
-            ->assertInertia(fn (Assert $page) => $page->where('agenda.days.0.slots.0.content.title', 'Moved Reel'));
+            ->assertInertia(fn (Assert $page) => $page->where('agenda.days.0.slots.0.content.caption', 'Moved Reel'));
 
         $this->travelTo(now('Asia/Makassar')->setDate(2026, 12, 7)->setTime(9, 30));
         $this->assertSame(0, $item->publications()->due()->count());
@@ -133,7 +133,7 @@ class ScheduledContentEditTest extends TestCase
         $url = route('clients.content.update', [$client, $item]);
         $before = Storage::disk('local')->allFiles();
         $data = [
-            'title' => 'Rejected', 'format' => 'reels', 'platforms' => $item->platforms,
+            'caption' => 'Rejected', 'format' => 'reels', 'platforms' => $item->platforms,
             'slot' => '2026-12-14 09:30', 'media' => [UploadedFile::fake()->create('new.mp4', 10, 'video/mp4')],
         ];
         $this->patch($url, [...$data, 'media' => [$this->image('invalid.png')]])->assertSessionHasErrors('media.0');
@@ -142,17 +142,12 @@ class ScheduledContentEditTest extends TestCase
         $this->patch($url, [...$data, 'slot' => '2026-12-07 07:00'])->assertSessionHasErrors('slot');
         $this->patch($url, [...$data, 'slot' => '2026-12-08 24:30'])->assertSessionHasErrors('slot');
 
-        $client->contentItems()->create([
-            'title' => 'Other item', 'format' => 'feed', 'media' => [], 'platforms' => ['facebook'],
-            'proposed_at' => '2026-12-14 01:30:00',
-        ]);
-        $this->patch($url, $data)->assertSessionHasErrors(['slot' => 'This time slot is already booked. Choose another one.']);
         $client->metaConnection()->update(['instagram_account_id' => '999']);
         $this->patch($url, [...$data, 'slot' => '2026-12-07 09:30'])->assertSessionHasErrors('slot');
 
         $this->assertSame($before, Storage::disk('local')->allFiles());
         $this->assertDatabaseCount('video_uploads', 1);
-        $this->assertSame('Original Reel', $item->refresh()->title);
+        $this->assertSame('Original Reel', $item->refresh()->caption);
         $this->assertSame('scheduled', $item->status);
         $this->assertSame('2026-12-07 01:30:00', $item->proposed_at->toDateTimeString());
         $this->assertSame(2, $item->publications()->where('available_at', '2026-12-07 01:30:00')->count());
@@ -168,7 +163,7 @@ class ScheduledContentEditTest extends TestCase
         $this->get(route('clients.show', $client))->assertInertia(fn (Assert $page) => $page
             ->where('agenda.days.0.slots.0.content.canEditScheduled', false));
         $data = [
-            'title' => 'Too late', 'format' => 'reels', 'platforms' => $item->platforms,
+            'caption' => 'Too late', 'format' => 'reels', 'platforms' => $item->platforms,
             'slot' => '2026-12-14 09:30', 'media' => [UploadedFile::fake()->create('late.mp4', 10, 'video/mp4')],
         ];
         $url = route('clients.content.update', [$client, $item]);
@@ -177,7 +172,7 @@ class ScheduledContentEditTest extends TestCase
         $target->update(['status' => 'processing']);
         $item->forceFill(['status' => 'publishing'])->save();
         $this->patch($url, $data)->assertSessionHasErrors(['slot' => 'Publishing has already started. This content can no longer be edited.']);
-        $this->assertSame('Original Reel', $item->refresh()->title);
+        $this->assertSame('Original Reel', $item->refresh()->caption);
         $this->assertSame('publishing', $item->status);
         $this->assertSame('2026-12-07 01:30:00', $item->proposed_at->toDateTimeString());
         $this->assertSame(2, $item->publications()->where('available_at', '2026-12-07 01:30:00')->count());
@@ -193,14 +188,14 @@ class ScheduledContentEditTest extends TestCase
         $other = Client::factory()->create();
         $user->assignedClients()->attach($other);
         $url = route('clients.content.update', [$client, $item]);
-        $data = ['title' => 'Stale edit', 'format' => 'reels', 'platforms' => $item->platforms, 'slot' => '2026-12-07 09:30'];
+        $data = ['caption' => 'Stale edit', 'format' => 'reels', 'platforms' => $item->platforms, 'slot' => '2026-12-07 09:30'];
         $this->patch(route('clients.content.update', [$other, $item]), $data)->assertNotFound();
         $this->actingAs(User::factory()->create())->patch($url, $data)->assertNotFound();
         $this->actingAs($user)->delete(route('clients.content.publication.destroy', [$client, $item]))->assertSessionHasNoErrors();
         $this->patch($url, [...$data, 'expected_status' => 'scheduled'])->assertSessionHasErrors('slot');
         $this->assertSame('draft', $item->refresh()->status);
         $this->assertNull($item->proposed_at);
-        $this->assertSame('Original Reel', $item->title);
+        $this->assertSame('Original Reel', $item->caption);
         $this->assertDatabaseCount('client_content_publications', 0);
     }
 
@@ -211,7 +206,7 @@ class ScheduledContentEditTest extends TestCase
         $user = User::factory()->create();
         $user->assignedClients()->attach($client);
         $this->actingAs($user)->post(route('clients.content.store', $client), [
-            'title' => 'Original Reel', 'format' => 'reels', 'platforms' => ['facebook', 'instagram'],
+            'caption' => 'Original Reel', 'format' => 'reels', 'platforms' => ['facebook', 'instagram'],
             'media' => [UploadedFile::fake()->create('original.mp4', 10, 'video/mp4')],
             'cover' => UploadedFile::fake()->createWithContent('cover.jpg', file_get_contents(resource_path('test-content/story.jpg'))),
             'music' => UploadedFile::fake()->create('track.mp3', 10, 'audio/mpeg'),

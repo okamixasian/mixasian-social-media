@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ClientContentItem;
 use App\Models\ClientContentPublication;
+use Closure;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -41,8 +42,11 @@ class MetaContentPublisher
         return $url;
     }
 
-    /** @return non-empty-list<string> */
-    public function prepare(ClientContentPublication $target, ClientContentItem $item, string $token, int $timeout = 35): array
+    /**
+     * @param  (Closure(string): bool)|null  $beforeReelUpload
+     * @return non-empty-list<string>
+     */
+    public function prepare(ClientContentPublication $target, ClientContentItem $item, string $token, int $timeout = 35, ?Closure $beforeReelUpload = null): array
     {
         $files = $item->mediaForPublication();
         if ($files === []) {
@@ -57,8 +61,20 @@ class MetaContentPublisher
 
         if ($files[0]['mime'] === 'video/mp4') {
             $endpoint = $this->facebookVideoEndpoint($target, $item);
-            $videoId = $this->id($this->send('POST', $endpoint, $token, ['upload_phase' => 'start']), 'video_id');
-            $this->uploadFacebookVideo($videoId, $files[0]['path'], $token);
+            $session = $this->send('POST', $endpoint, $token, ['upload_phase' => 'start']);
+            $videoId = $this->id($session, 'video_id');
+            $base = 'https://rupload.facebook.com/video-upload/';
+            $url = $base.$videoId;
+            if ($item->format === 'reels' && $beforeReelUpload !== null) {
+                $url = $session['upload_url'] ?? $url;
+                if (! ctype_digit($videoId) || ! in_array($url, [$base.$videoId, $base.config('services.meta.graph_version').'/'.$videoId], true)) {
+                    throw new MetaPublicationException('Facebook returned an invalid Reel upload destination. No video was sent.');
+                }
+                if (! $beforeReelUpload($videoId)) {
+                    throw new MetaPublicationException('This Facebook Reel is no longer available for upload.');
+                }
+            }
+            $this->uploadFacebookVideo($url, $files[0]['path'], $token);
 
             return [$videoId];
         }
@@ -101,19 +117,48 @@ class MetaContentPublisher
         };
     }
 
+    public function instagramMediaPublished(ClientContentPublication $target, string $token): bool
+    {
+        $id = $target->post_id;
+        if ($id === null || ! ctype_digit($id)) {
+            return false;
+        }
+
+        $data = $this->send('GET', $id, $token, ['fields' => 'id,owner,media_product_type']);
+
+        $owner = data_get($data, 'owner.id');
+
+        return $this->id($data, uncertain: true) === $id
+            && (is_string($owner) || is_int($owner)) && (string) $owner === $target->account_id
+            && ($data['media_product_type'] ?? null) === strtoupper($target->contentItem->format);
+    }
+
     public function instagramStatus(ClientContentPublication $target, string $token): ?string
     {
         $containerId = $target->remote_ids[0] ?? null;
+        if (isset($target->remote_ids['parent'])) {
+            $item = $target->contentItem;
+            $connection = $item?->client?->metaConnection;
+            if (! $item || ! $connection || $target->platform !== 'instagram') {
+                return null;
+            }
+            $carousel = new InstagramCarousel($target, $item);
+            $carousel->verifyConnection($connection);
+            $containerId = $target->remote_ids['parent'];
+        }
         if (! is_string($containerId) || ! ctype_digit($containerId)) {
             return null;
         }
         $data = $this->send('GET', $containerId, $token, ['fields' => 'status_code']);
+        if (isset($data['id']) && $this->id($data, uncertain: true) !== $containerId) {
+            throw new MetaPublicationException('Instagram returned a different container. Check the publication results.', uncertain: true);
+        }
         $status = $data['status_code'] ?? null;
 
         return is_string($status) ? $status : null;
     }
 
-    public function publish(ClientContentPublication $target, ClientContentItem $item, string $token): string
+    public function publish(ClientContentPublication $target, ClientContentItem $item, string $token, ?int $facebookTime = null): string
     {
         $uploads = $target->remote_ids;
         if ($uploads === null || $uploads === [] || ! array_is_list($uploads)) {
@@ -139,8 +184,13 @@ class MetaContentPublisher
             return $this->id($result, uncertain: true);
         }
 
+        if (count($ids) !== count($item->mediaForPublication()) || count(array_unique($ids)) !== count($ids)) {
+            throw new MetaPublicationException('Facebook upload IDs do not match the selected media. Check the files and try again.');
+        }
+
         if ($item->format === 'feed') {
             $result = $this->send('POST', $target->account_id.'/feed', $token, [
+                ...($facebookTime === null ? [] : ['published' => 'false', 'scheduled_publish_time' => $facebookTime]),
                 'message' => $item->caption ?? '',
                 'attached_media' => json_encode(array_map(fn (string $id): array => ['media_fbid' => $id], $ids), JSON_THROW_ON_ERROR),
             ]);
@@ -156,7 +206,10 @@ class MetaContentPublisher
 
         $fields = ['video_id' => $ids[0], 'upload_phase' => 'finish'];
         if ($item->format === 'reels') {
-            $fields += ['video_state' => 'PUBLISHED', 'description' => $item->caption ?? '', 'title' => $item->title];
+            $fields['description'] = $item->caption ?? '';
+            $fields += $facebookTime === null
+                ? ['video_state' => 'PUBLISHED']
+                : ['video_state' => 'SCHEDULED', 'scheduled_publish_time' => $facebookTime];
         }
 
         $result = $this->send('POST', $this->facebookVideoEndpoint($target, $item), $token, $fields);
@@ -193,6 +246,9 @@ class MetaContentPublisher
     public function carouselStatus(string $id, string $token, string $subject): string
     {
         $data = $this->send('GET', $id, $token, ['fields' => 'status_code,status'], timeout: InstagramCarousel::STATUS_TIMEOUT);
+        if (isset($data['id']) && $this->id($data, uncertain: true) !== $id) {
+            throw new MetaPublicationException('Instagram returned a different container. Check the publication results.', uncertain: true);
+        }
         $status = $data['status_code'] ?? null;
         if ($status === 'ERROR') {
             throw new MetaPublicationException('Instagram could not process '.$subject.'. Check the image format and media URL.', diagnostics: [
@@ -268,12 +324,142 @@ class MetaContentPublisher
         return $base.'/'.$encodedPath;
     }
 
+    /** @return array{id: string, published: bool, time: int|null} */
+    public function facebookStatus(ClientContentPublication $target, bool $reel, string $token): array
+    {
+        $id = $target->facebook_schedule_id;
+        if ($reel) {
+            $uploads = $target->uploadIds();
+            $id ??= $uploads[0] ?? null;
+            if (! is_string($id) || ! ctype_digit($id) || ($uploads !== null && $uploads !== [$id])) {
+                throw new MetaPublicationException('The saved Reel ID does not match the Facebook upload. Check the Page.', uncertain: true);
+            }
+        } else {
+            $id ??= $this->findFacebookFeedPost($target, $token);
+            if ($id === null || ! preg_match('/^\d+(?:_\d+)?$/D', $id)
+                || (str_contains($id, '_') && ! str_starts_with($id, $target->account_id.'_'))) {
+                throw new MetaPublicationException('Could not identify the scheduled post on the connected Facebook Page.', uncertain: true);
+            }
+        }
+
+        $result = $this->send('GET', $id, $token, [
+            'fields' => $reel ? 'id,status' : 'id,is_published,scheduled_publish_time',
+        ]);
+        if ($this->id($result, uncertain: true) !== $id) {
+            throw new MetaPublicationException('Facebook returned a different object ID. Check the Page before making changes.', uncertain: true);
+        }
+
+        if ($reel) {
+            $phase = data_get($result, 'status.publishing_phase');
+            $state = $phase['publish_status'] ?? null;
+            if (! in_array($state, ['published', 'scheduled'], true) || ($phase['status'] ?? null) === 'error' || isset($phase['error'])) {
+                throw new MetaPublicationException('Facebook did not confirm whether the Reel is scheduled or published. Check its status on the Page.', uncertain: true);
+            }
+            $published = $state === 'published';
+            $time = $phase['publish_time'] ?? null;
+        } else {
+            $published = $result['is_published'] ?? null;
+            if (! is_bool($published)) {
+                throw new MetaPublicationException('Facebook did not confirm whether the Feed post is published. Check its status on the Page.', uncertain: true);
+            }
+            $time = $result['scheduled_publish_time'] ?? null;
+        }
+
+        $timestamp = $this->facebookTimestamp($time);
+        if (! $published && $time !== null && $timestamp === null) {
+            throw new MetaPublicationException('Facebook returned an invalid publish time. Check the scheduled time on the Page.', uncertain: true);
+        }
+
+        return ['id' => $id, 'published' => $published, 'time' => $timestamp];
+    }
+
+    private function facebookTimestamp(mixed $value): ?int
+    {
+        // Accept whole Unix seconds or exact millisecond equivalents. Never round a different time.
+        if (is_float($value) && is_finite($value) && floor($value) === $value) {
+            $value = (int) $value;
+        }
+        if ((is_int($value) || is_string($value)) && preg_match('/^([1-9]\d{9})(?:000)?(?:\.0+)?$/D', (string) $value, $matches)) {
+            return (int) $matches[1];
+        }
+
+        return null;
+    }
+
+    private function findFacebookFeedPost(ClientContentPublication $target, string $token): ?string
+    {
+        $uploads = $target->remote_ids;
+        if (! $uploads || ! array_is_list($uploads)) {
+            return null;
+        }
+
+        // A lost POST response must never lead to a second POST. Match the exact uploaded assets, not a caption or time alone.
+        $edge = $target->contentItem?->proposed_at?->isFuture() ? 'scheduled_posts' : 'feed';
+        $result = $this->send('GET', $target->account_id.'/'.$edge, $token, [
+            'fields' => 'id,attachments{target,subattachments{target}}', 'limit' => 100,
+        ]);
+        $match = null;
+        foreach ($result['data'] ?? [] as $post) {
+            $ids = [];
+            foreach (data_get($post, 'attachments.data', []) as $attachment) {
+                foreach (data_get($attachment, 'subattachments.data', [$attachment]) as $photo) {
+                    $ids[] = (string) data_get($photo, 'target.id');
+                }
+            }
+            if ($ids === $uploads) {
+                if ($match !== null) {
+                    return null;
+                }
+                $match = $this->id($post);
+            }
+        }
+
+        return $match;
+    }
+
+    /** @param array{path:string,name:string,mime:string} $cover */
+    public function uploadFacebookCover(string $videoId, string $token, array $cover): void
+    {
+        $file = $this->openMedia($cover['path']);
+        try {
+            $result = $this->send('POST', $videoId.'/thumbnails', $token, ['is_preferred' => 'true'],
+                [$file, 'cover.'.($cover['mime'] === 'image/png' ? 'png' : 'jpg'), $cover['mime']], 12);
+            if (($result['success'] ?? null) !== true) {
+                throw new MetaPublicationException('Facebook did not confirm the cover.', uncertain: true);
+            }
+        } finally {
+            if (is_resource($file)) {
+                fclose($file);
+            }
+        }
+    }
+
+    public function hasPreferredThumbnail(string $videoId, string $token): bool
+    {
+        $result = $this->send('GET', $videoId.'/thumbnails', $token, ['fields' => 'id,is_preferred']);
+        foreach ((array) ($result['data'] ?? []) as $thumbnail) {
+            if (($thumbnail['is_preferred'] ?? false) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function cancelFacebookSchedule(string $id, string $token): void
+    {
+        $result = $this->send('DELETE', $id, $token, []);
+        if (($result['success'] ?? null) !== true) {
+            throw new MetaPublicationException('Facebook did not confirm cancellation. Check the Page and try again.', uncertain: true);
+        }
+    }
+
     private function facebookVideoEndpoint(ClientContentPublication $target, ClientContentItem $item): string
     {
         return $target->account_id.($item->format === 'story' ? '/video_stories' : '/video_reels');
     }
 
-    private function uploadFacebookVideo(string $videoId, string $path, string $token): void
+    private function uploadFacebookVideo(string $url, string $path, string $token): void
     {
         if ($this->files->isRemote()) {
             try {
@@ -282,7 +468,7 @@ class MetaContentPublisher
                         'Authorization' => 'OAuth '.$token,
                         'file_url' => $this->remoteFileUrl($path),
                     ])
-                    ->post('https://rupload.facebook.com/video-upload/'.$videoId);
+                    ->post($url);
             } catch (ConnectionException) {
                 throw new MetaPublicationException('Meta video upload is temporarily unavailable.', retryable: true);
             }
@@ -303,7 +489,7 @@ class MetaContentPublisher
                     'file_size' => (string) $this->files->disk()->size($path),
                 ])
                 ->withBody(Utils::streamFor($stream), 'application/octet-stream')
-                ->post('https://rupload.facebook.com/video-upload/'.$videoId);
+                ->post($url);
         } catch (ConnectionException) {
             throw new MetaPublicationException('Meta video upload is temporarily unavailable.', retryable: true);
         } finally {
@@ -329,7 +515,7 @@ class MetaContentPublisher
     }
 
     /**
-     * @param  array<string, string>  $fields
+     * @param  array<string, string|int>  $fields
      * @param  array{resource, string, string}|null  $upload
      * @return array<string, mixed>
      */
@@ -342,7 +528,11 @@ class MetaContentPublisher
         }
 
         try {
-            $response = $method === 'GET' ? $request->get($path, $fields) : $request->post($path, $fields);
+            $response = match ($method) {
+                'GET' => $request->get($path, $fields),
+                'DELETE' => $request->delete($path),
+                default => $request->post($path, $fields),
+            };
         } catch (ConnectionException) {
             throw new MetaPublicationException('Meta did not respond. Check the connection.', retryable: true, uncertain: true, diagnostics: ['transport' => 'connection']);
         }
@@ -356,12 +546,12 @@ class MetaContentPublisher
         $subcode = (int) data_get($data, 'error.error_subcode', 0);
         $rateLimit = $response->status() === 429 || in_array($code, [4, 17, 32, 613], true);
         $errorType = data_get($data, 'error.type');
-        $message = $this->errorMessage($response->serverError(), $code, $subcode, $rateLimit, $data);
+        $message = $this->errorMessage($method, $response->status(), $response->serverError(), $code, $subcode, $rateLimit, $data);
 
         throw new MetaPublicationException(
             $message,
             retryable: $response->status() === 408 || $rateLimit || $response->serverError() || data_get($data, 'error.is_transient') === true,
-            uncertain: $response->status() === 408 || $response->serverError() || $response->successful() && ! isset($data['error']),
+            uncertain: $response->status() === 408 || $response->serverError() || ! isset($data['error']),
             diagnostics: [
                 'http_status' => $response->status(),
                 'graph_code' => $code,
@@ -373,7 +563,7 @@ class MetaContentPublisher
         );
     }
 
-    private function errorMessage(bool $serverError, int $code, int $subcode, bool $rateLimit, mixed $data): string
+    private function errorMessage(string $method, int $status, bool $serverError, int $code, int $subcode, bool $rateLimit, mixed $data): string
     {
         if ($serverError) {
             return 'Meta is temporarily unavailable.';
@@ -383,6 +573,9 @@ class MetaContentPublisher
         }
         if ($rateLimit) {
             return 'Meta reached its publishing limit. Try again later.';
+        }
+        if ($method !== 'POST' && ($status === 404 || $code === 100)) {
+            return 'Meta could not verify the object or your access to it. Check the connected account. This does not confirm cancellation.';
         }
         if (in_array($code, [10, 200], true)) {
             return 'Meta denied publishing permission for this account.';

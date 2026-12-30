@@ -96,7 +96,6 @@ export type MetaManagement = MetaActionSettings & {
 export type ContentAsset = { name: string; url: string; video: boolean };
 export type ClientDraft = {
     id: number;
-    title: string;
     format: ContentFormat;
     status: string;
     platforms: ClientPlatform[];
@@ -105,6 +104,11 @@ export type ClientDraft = {
     author: string | null;
     proposedAt: string | null;
     proposedAtIso: string | null;
+    cancellation?: {
+        scope: 'all' | ClientPlatform | null;
+        reason: string | null;
+        version: string;
+    } | null;
     canPublish: boolean;
     canReschedule: boolean;
     canEditScheduled: boolean;
@@ -114,11 +118,14 @@ export type ClientDraft = {
         accountName: string | null;
         status: string;
         postId: string | null;
+        refreshId?: number | null;
+        coverMessage?: string | null;
         error: string | null;
     }[];
     media: ContentAsset[];
     coverUrl: string | null;
     music: Pick<ContentAsset, 'name' | 'url'> | null;
+    musicVideoReady?: boolean;
 };
 
 export type Slot = {
@@ -158,7 +165,7 @@ export type InsightStatus =
 type InsightMetric = 'reach' | 'views' | 'interactions';
 export type InsightPost = {
     id: number;
-    title: string;
+    caption: string | null;
     format: ContentFormat;
     platform: ClientPlatform;
     publishedAt: string | null;
@@ -183,21 +190,13 @@ export type ClientInsights = {
         top: InsightPost[];
     }[];
     detail:
-        | (Pick<InsightPost, 'id' | 'title' | 'format'> & {
+        | (Pick<InsightPost, 'id' | 'caption' | 'format'> & {
               publications: InsightPost[];
           })
         | null;
 };
 
-export type TestGeneratorSettings = {
-    today: string;
-    end: string;
-    maxItems: number;
-    maxDays: number;
-};
-
 export type ClientWorkspace = {
-    testGenerator: TestGeneratorSettings | null;
     client: ClientSummary;
     canManage: boolean;
     canShareSchedule: boolean;

@@ -34,6 +34,9 @@ return [
         'config_id' => env('META_CONFIG_ID'),
         'redirect_uri' => env('META_REDIRECT_URI'),
         'graph_version' => env('META_GRAPH_VERSION', 'v27.0'),
+        'facebook_schedule_feed' => env('META_FACEBOOK_SCHEDULE_FEED', true),
+        'facebook_schedule_reels' => env('META_FACEBOOK_SCHEDULE_REELS', false),
+        'facebook_reel_covers' => env('META_FACEBOOK_REEL_COVERS', false),
         'media_base_url' => env('META_MEDIA_BASE_URL'),
     ],
 

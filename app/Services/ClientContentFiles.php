@@ -4,15 +4,18 @@ namespace App\Services;
 
 use App\Http\Requests\StoreClientContentRequest;
 use App\Models\Client;
+use App\Models\ClientContentItem;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 class ClientContentFiles
 {
@@ -230,6 +233,56 @@ class ClientContentFiles
             'name' => Str::limit($meta['name'], 180, ''),
             'mime' => $actualMime,
         ];
+    }
+
+    /** @param list<string> $paths */
+    public function removeUnused(Client $client, array $paths, bool $includingBulkDrafts = false): int
+    {
+        $failed = 0;
+        if ($paths === []) {
+            return 0;
+        }
+        $paths = array_fill_keys($paths, true);
+        // Match both escaped and unescaped JSON slashes. Only exact paths below protect files.
+        $pattern = '%'.str_replace('/', '%/', $client->contentStorageDirectory().'/').'%';
+        try {
+            $references = ClientContentItem::query()->select(['id', 'media', 'cover', 'music'])
+                ->where(function ($query) use ($pattern): void {
+                    foreach (['media', 'cover', 'music'] as $key) {
+                        $query->orWhere($key, 'like', $pattern);
+                    }
+                });
+            foreach ($references->lazyById(200) as $remaining) {
+                foreach (array_filter([...$remaining->media, $remaining->cover, $remaining->music, $remaining->musicVideo()]) as $file) {
+                    unset($paths[$file['path']]);
+                }
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Unable to verify remaining client media references. Files retained.', [
+                'client_id' => $client->id, 'exception_type' => $exception::class, 'count' => count($paths),
+            ]);
+
+            return count($paths);
+        }
+
+        $bulkPrefix = $client->contentStorageDirectory().'/bulk-drafts/';
+        foreach (array_keys($paths) as $path) {
+            try {
+                $isBulkDraft = str_starts_with($path, $bulkPrefix);
+                if (str_starts_with($path, $client->contentStorageDirectory().'/')
+                    && ($includingBulkDrafts || ! $isBulkDraft)
+                    && ! str_contains($path, '..') && ! str_contains($path, '\\')
+                    && ($isBulkDraft ? Storage::disk('local')->delete($path) : $this->disk()->delete($path))) {
+                    continue;
+                }
+            } catch (Throwable $exception) {
+                Log::warning('Client storage unavailable.', ['client_id' => $client->id, 'exception_type' => $exception::class]);
+            }
+            $failed++;
+            Log::warning('Client content file cleanup failed.', ['client_id' => $client->id, 'file_reference' => hash('sha256', $path)]);
+        }
+
+        return $failed;
     }
 
     /** @param list<string> $paths */

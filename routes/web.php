@@ -7,7 +7,6 @@ use App\Http\Controllers\ClientContentPublicationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientMetaController;
 use App\Http\Controllers\ClientScheduleShareController;
-use App\Http\Controllers\ClientTestContentController;
 use App\Http\Controllers\ClientWorkspaceController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
@@ -61,10 +60,6 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('clients/{client}')->name('clients.')->middleware('can:view-client,client')->scopeBindings()->group(function () {
         Route::get('/', [ClientWorkspaceController::class, 'show'])->name('show');
-        Route::prefix('test-content')->name('test-content.')->middleware('can:generate-test-content')->group(function () {
-            Route::get('preview', [ClientTestContentController::class, 'preview'])->name('preview');
-            Route::post('/', [ClientTestContentController::class, 'store'])->name('store');
-        });
         Route::middleware('can:share-client-schedule')->group(function () {
             Route::get('schedule-share', [ClientScheduleShareController::class, 'index'])->name('schedule-share.index');
             Route::post('schedule-share', [ClientScheduleShareController::class, 'store'])->name('schedule-share.store');
@@ -77,6 +72,7 @@ Route::middleware('auth')->group(function () {
         });
         Route::get('bulk-schedule', [ClientBulkScheduleController::class, 'create'])->name('bulk-schedule.create');
         Route::post('bulk-schedule/draft', [ClientBulkScheduleController::class, 'saveDraft'])->name('bulk-schedule.saveDraft');
+        Route::delete('bulk-schedule/draft', [ClientBulkScheduleController::class, 'destroyDraft'])->name('bulk-schedule.destroyDraft');
         Route::get('bulk-schedule/draft/media/{asset}', [ClientBulkScheduleController::class, 'media'])->whereUuid('asset')->name('bulk-schedule.media');
         Route::post('bulk-schedule/presign', [ClientContentController::class, 'presignMedia'])
             ->middleware('throttle:90,1')->name('bulk-schedule.presign');
@@ -90,6 +86,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('content/{contentItem}', [ClientContentController::class, 'update'])->name('content.update');
         Route::put('content/{contentItem}/schedule', [ClientContentController::class, 'schedule'])->name('content.schedule');
         Route::post('content/{contentItem}/publication', [ClientContentPublicationController::class, 'store'])->name('content.publication.store');
+        Route::post('content/{contentItem}/publication/{publication}/refresh', [ClientContentPublicationController::class, 'refresh'])
+            ->middleware('throttle:30,1')->name('content.publication.refresh');
         Route::delete('content/{contentItem}/publication', [ClientContentPublicationController::class, 'destroy'])->name('content.publication.destroy');
         Route::delete('content/{contentItem}', [ClientContentController::class, 'destroy'])
             ->middleware('can:manage-workspace')->name('content.destroy');

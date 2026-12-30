@@ -52,37 +52,67 @@ async function sourceFile(input: File | string, signal: AbortSignal) {
     return response.blob();
 }
 
+// FFmpeg handles worker errors, but a failed structured clone fires messageerror instead.
+class MusicProcessor extends FFmpeg {
+    private worker?: Worker;
+
+    shutdown() {
+        this.worker?.removeEventListener('messageerror', this.terminate);
+        this.worker = undefined;
+        this.terminate();
+    }
+
+    protected override createWorker(url?: string) {
+        const worker = super.createWorker(url);
+        this.worker = worker;
+        worker.addEventListener('messageerror', this.terminate, { once: true });
+        return worker;
+    }
+}
+
 export async function openRenderer(signal: AbortSignal) {
-    const engine = new FFmpeg();
-    const close = () => {
-        signal.removeEventListener('abort', close);
-        engine.terminate();
-    };
     signal.throwIfAborted();
+    const engine = new MusicProcessor();
+    let closed = false;
+    let shim: string | null = null;
+    const releaseShim = () => {
+        if (shim) URL.revokeObjectURL(shim);
+        shim = null;
+    };
+    const close = () => {
+        if (closed) return;
+        closed = true;
+        releaseShim();
+        signal.removeEventListener('abort', close);
+        engine.shutdown();
+    };
     signal.addEventListener('abort', close, { once: true });
     // Origin dev server bisa berbeda dari origin halaman Laravel.
-    const worker = new URL(workerUrl, import.meta.url);
-    const shim =
-        worker.origin === location.origin
-            ? null
-            : URL.createObjectURL(
-                  new Blob(['import ' + JSON.stringify(worker.href)], {
-                      type: 'text/javascript',
-                  }),
-              );
     try {
-        await engine.load({
-            classWorkerURL: shim ?? worker.href,
-            coreURL: new URL(coreUrl, import.meta.url).href,
-            wasmURL: new URL(wasmUrl, import.meta.url).href,
-            threads: 1,
-        });
-        await engine.createDir('/inputs');
+        const worker = new URL(workerUrl, import.meta.url);
+        shim =
+            worker.origin === location.origin
+                ? null
+                : URL.createObjectURL(
+                      new Blob(['import ' + JSON.stringify(worker.href)], {
+                          type: 'text/javascript',
+                      }),
+                  );
+        await engine.load(
+            {
+                classWorkerURL: shim ?? worker.href,
+                coreURL: new URL(coreUrl, import.meta.url).href,
+                wasmURL: new URL(wasmUrl, import.meta.url).href,
+                threads: 1,
+            },
+            { signal },
+        );
+        await engine.createDir('/inputs', { signal });
     } catch (error) {
         close();
         throw error;
     } finally {
-        if (shim) URL.revokeObjectURL(shim);
+        releaseShim();
     }
 
     return {
@@ -104,7 +134,9 @@ export async function openRenderer(signal: AbortSignal) {
                     : /\.wav$/i.test(music.name);
             const imageName = photo ? 'still.png' : 'source.mp4';
             const audioName = wav ? 'track.wav' : 'track.mp3';
-            await engine.mount(
+            // One sequential job per worker. WORKERFS reads the inputs without duplicating both files in MEMFS.
+            if (!source.size || !audio.size) throw new Error('Empty media');
+            const mounted = await engine.mount(
                 FFFSType.WORKERFS,
                 {
                     blobs: [
@@ -114,6 +146,8 @@ export async function openRenderer(signal: AbortSignal) {
                 },
                 '/inputs',
             );
+            if (!mounted) throw new Error('Media mount failed');
+            signal.throwIfAborted();
             const output = await encodeMusicVideo(
                 engine,
                 '/inputs/' + imageName,
@@ -121,8 +155,9 @@ export async function openRenderer(signal: AbortSignal) {
                 photo,
                 wav,
                 stage,
+                signal,
             );
-            await engine.deleteFile('ready.mp4');
+            await engine.deleteFile('ready.mp4', { signal });
             await engine.unmount('/inputs');
             return output;
         },

@@ -1,4 +1,5 @@
 import { ClientContentCard } from '@/components/client-content-card';
+import { contentLabel } from '@/lib/content-label';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { calendarDate, fullDate } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
@@ -120,7 +121,7 @@ export function ClientAgendaRows({
                         onPreview={() => onPreview(content)}
                         previewLabel={
                             'View details for ' +
-                            content.title +
+                            contentLabel(content) +
                             ' · ' +
                             time +
                             ' WITA'

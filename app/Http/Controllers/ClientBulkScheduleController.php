@@ -11,6 +11,7 @@ use App\Services\BulkScheduleDrafts;
 use App\Services\ClientContentFiles;
 use App\Services\MetaGraph;
 use App\Services\ScheduleContentBatch;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -53,8 +54,6 @@ class ClientBulkScheduleController extends Controller
                 ? $meta->profilePictures($connection) : null),
             'context' => $context?->toArray(),
             'now' => $now->format('Y-m-d H:i:s'),
-            'occupied' => $client->contentItems()->where('proposed_at', '>', $now->copy()->utc())->pluck('proposed_at')
-                ->map(fn ($slot) => $slot->timezone(ClientContentItem::TIMEZONE)->format('Y-m-d H:i')),
             'directMediaUpload' => $direct,
             'draftLimits' => $draftLimits,
             'limits' => $direct ? [
@@ -76,6 +75,14 @@ class ClientBulkScheduleController extends Controller
             'client' => $client, 'draft' => 1,
             ...($context ? ['from_schedule' => 1, ...$context->toArray()] : []),
         ]);
+    }
+
+    public function destroyDraft(Request $request, Client $client): JsonResponse
+    {
+        $data = $request->validate(['draft_version' => ['required', 'uuid']]);
+        $this->drafts->delete($client, $request->user(), $data['draft_version']);
+
+        return response()->json(['deleted' => true]);
     }
 
     public function media(Request $request, Client $client, string $asset): BinaryFileResponse

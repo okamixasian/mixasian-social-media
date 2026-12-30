@@ -125,7 +125,7 @@ class ClientScheduleShareController extends Controller
         $media = $item->mediaForPublication();
 
         return [
-            ...$item->only(['id', 'title', 'caption', 'format', 'platforms', 'status']),
+            ...$item->only(['id', 'caption', 'format', 'platforms', 'status']),
             'proposedAt' => $time?->format('d M Y, H:i'),
             'proposedAtIso' => $time?->toIso8601String(),
             'media' => array_map(fn (array $file, int $index): array => [
@@ -137,6 +137,7 @@ class ClientScheduleShareController extends Controller
             'author' => null,
             'link_label' => null,
             'music' => null,
+            'musicVideoReady' => false,
             'publications' => [],
             'canEditScheduled' => false,
             'canPublish' => false,

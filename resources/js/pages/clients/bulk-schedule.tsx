@@ -1,6 +1,6 @@
 import { useBulkDraft } from '@/hooks/use-bulk-draft';
 import { remainingErrors } from '@/lib/bulk-schedule-errors';
-import { BulkDraftCard } from '@/components/bulk-draft-card';
+import { BulkDraftCard, DeleteBulkDraft } from '@/components/bulk-draft-card';
 import { useLeaveConfirmation, useWitaMinute } from '@/hooks/use-bulk-schedule';
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, CalendarPlus, Plus, Save, Upload } from 'lucide-react';
@@ -33,6 +33,7 @@ import {
     primaryIssue,
     mb,
     newRow,
+    reviewContentCount,
     uploadProblem,
 } from '@/lib/bulk-schedule';
 import type {
@@ -61,7 +62,6 @@ type Props = {
     directMediaUpload: boolean;
     destination: string | null;
     publishAccountPictures?: MetaProfilePictures | null;
-    occupied: string[];
     now: string;
     limits: Limits;
     draftLimits: Limits;
@@ -76,7 +76,6 @@ export default function BulkSchedule({
     directMediaUpload,
     destination,
     publishAccountPictures,
-    occupied,
     now: serverTime,
     limits: normalLimits,
     draftLimits,
@@ -110,18 +109,9 @@ export default function BulkSchedule({
     const [editorDirty, setEditorDirty] = useState(false);
     const [selected, setSelected] = useState<BatchRow | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
-    const taken = new Set(occupied);
-    // Skip rejected times when assigning new rows without treating every server error as a booking.
-    const excluded = new Set(taken);
-    for (const row of rows) {
-        if (row.content.slot && errors[row.id]?.slot)
-            excluded.add(row.content.slot);
-    }
     const publishTime = defaults.time;
-    const slots = availableSlots(defaults.range, publishTime, excluded, now);
-    const problems = rows.map((row) =>
-        issues(row, rows, taken, now, !!publishTime),
-    );
+    const slots = availableSlots(defaults.range, publishTime, now);
+    const problems = rows.map((row) => issues(row, now, !!publishTime));
     const ready = problems.filter(
         (list, i) => !list.length && !errors[rows[i].id],
     ).length;
@@ -166,7 +156,7 @@ export default function BulkSchedule({
     }
     function changeSchedule(range: BatchDateRange, time: string) {
         setDefaults({ ...defaults, range, time });
-        change(assignSlots(rows, availableSlots(range, time, excluded, now)));
+        change(assignSlots(rows, availableSlots(range, time, now)));
     }
     function changePlatforms(platforms: Defaults['platforms']) {
         setDefaults({ ...defaults, platforms });
@@ -232,9 +222,26 @@ export default function BulkSchedule({
         (sum, file) => sum + file.size,
         0,
     );
+    const draftVersion = snapshot.version ?? bulkDraft?.version;
+    const deleteAction = draftVersion && client.is_active && (
+        <DeleteBulkDraft
+            clientId={client.id}
+            version={draftVersion}
+            disabled={busy || loading === 'loading'}
+            onDeleted={() => {
+                location.href = show.url(client.id, {
+                    query: { tab: 'content', content_view: 'bulk' },
+                });
+            }}
+        />
+    );
     if (loading)
         return (
-            <WorkspacePage title="Jadwal massal" subtitle={client.name}>
+            <WorkspacePage
+                title="Jadwal massal"
+                subtitle={client.name}
+                action={deleteAction}
+            >
                 {loading === 'loading' ? (
                     <p role="status">Memuat media draf…</p>
                 ) : (
@@ -252,17 +259,23 @@ export default function BulkSchedule({
             title="Jadwal massal"
             subtitle={client.name}
             action={
-                <Button asChild variant="outline">
-                    <Link
-                        href={
-                            context
-                                ? clientScheduleHref(client.id, context)
-                                : show(client.id, { query: { tab: 'content' } })
-                        }
-                    >
-                        <ArrowLeft /> Kembali ke {context ? 'Jadwal' : 'Konten'}
-                    </Link>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild variant="outline">
+                        <Link
+                            href={
+                                context
+                                    ? clientScheduleHref(client.id, context)
+                                    : show(client.id, {
+                                          query: { tab: 'content' },
+                                      })
+                            }
+                        >
+                            <ArrowLeft /> Kembali ke{' '}
+                            {context ? 'Jadwal' : 'Konten'}
+                        </Link>
+                    </Button>
+                    {deleteAction}
+                </div>
             }
         >
             <div className="grid min-w-0 gap-4">
@@ -289,7 +302,8 @@ export default function BulkSchedule({
                 <section className="@container min-w-0 rounded-lg border bg-card">
                     <header className="grid min-w-0 items-center gap-3 border-b p-4 sm:p-5 @min-[49rem]:grid-cols-[minmax(0,1fr)_auto]">
                         <h2 className="font-semibold">
-                            Tinjau konten · {rows.length}
+                            Tinjau konten ·{' '}
+                            {reviewContentCount(rows, defaults.range)}
                         </h2>
                         <div className="grid min-w-0 grid-cols-2 items-center gap-2 @min-[35rem]:flex">
                             <div className="col-span-2 flex items-center justify-between gap-2 @min-[35rem]:mr-auto @min-[49rem]:mr-1">

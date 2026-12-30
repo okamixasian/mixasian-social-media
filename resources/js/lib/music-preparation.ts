@@ -21,6 +21,7 @@ async function browserRenderer(signal: AbortSignal, needsPhoto: boolean) {
         );
     }
     const { openRenderer } = await import('./music-renderer');
+    signal.throwIfAborted();
     return openRenderer(signal);
 }
 
@@ -32,7 +33,8 @@ export function resolveMusicInput(
     const saved = draft?.format === data.format ? draft : undefined;
     const music =
         data.music ?? (data.remove_music ? undefined : saved?.music?.url);
-    if (!music) return null;
+    if (!music || (!data.music && !data.media.length && saved?.musicVideoReady))
+        return null;
     const media = data.media[0] ?? saved?.media[0]?.url;
     if (!media) {
         throw new PreparationError(
@@ -46,6 +48,9 @@ export function resolveMusicInput(
             data.music.size > 8 * 1024 * 1024)
     ) {
         throw new PreparationError('Pilih file MP3 atau WAV maksimal 8 MB.');
+    }
+    if (typeof media !== 'string' && !media.size) {
+        throw new PreparationError('Pilih foto atau video yang tidak kosong.');
     }
     const photo =
         typeof media === 'string'
@@ -62,8 +67,8 @@ export function resolveMusicInput(
             'Gunakan video MP4 atau foto Story maksimal 8 MB.',
         );
     }
-    if (!photo && typeof media !== 'string' && !media.size) {
-        throw new PreparationError('Pilih video MP4 yang valid.');
+    if (!photo && typeof media !== 'string' && media.size > 48 * 1024 * 1024) {
+        throw new PreparationError('Pilih video MP4 maksimal 48 MB.');
     }
     return { media, music, photo };
 }
@@ -72,7 +77,37 @@ function matches(a: Input, b: Input) {
     return a.media === b.media && a.music === b.music && a.photo === b.photo;
 }
 
-export type SubmitPrepared = (outputs: (File | null)[]) => string | void;
+export type SubmitPrepared = (
+    outputs: (File | null)[],
+    finish: () => void,
+) => string | void;
+
+function failureMessage(stage: string, timedOut: boolean) {
+    switch (stage) {
+        case 'Memuat pemroses video…':
+            return 'Gagal memuat pemroses video. Silakan coba lagi.';
+        case 'Memeriksa video…':
+            if (timedOut) return 'Pemeriksaan video terlalu lama. Coba lagi.';
+            return 'Gagal membaca video. Pilih MP4 H.264 atau HEVC yang valid.';
+        case 'Memeriksa musik…':
+            if (timedOut) return 'Pemeriksaan musik terlalu lama. Coba lagi.';
+            return 'Gagal membaca musik. Pilih file MP3 atau WAV yang valid.';
+        case 'Menambahkan musik…':
+            return timedOut
+                ? 'Penambahan musik terlalu lama. Coba file media yang lebih kecil.'
+                : 'Gagal menambahkan musik. Periksa file video dan audio.';
+        case 'Menyelesaikan video…':
+            return 'Gagal menyelesaikan video. Periksa media dan coba lagi.';
+        case 'Mengunggah…':
+            return 'Gagal memulai unggahan. Silakan coba lagi.';
+        default:
+            return timedOut
+                ? 'Pemrosesan terlalu lama. Coba file yang lebih kecil atau perangkat lain.'
+                : 'Gagal menyiapkan video bermusik di browser. Periksa file atau gunakan fallback server.';
+    }
+}
+
+const preparationLimit = 5 * 60 * 1000;
 
 export function musicPreparation(open = browserRenderer) {
     let cache: Result[] = [];
@@ -108,24 +143,25 @@ export function musicPreparation(open = browserRenderer) {
         const { signal } = controller;
         let session: RenderSession | undefined;
         let prefix = '';
-        let timeout: ReturnType<typeof setTimeout> | undefined;
+        let phase = 'Menyiapkan media…';
+        const finish = () => {
+            if (active === controller) active = null;
+        };
+        const update = (label: string) => {
+            if (active !== controller || signal.aborted) return;
+            phase = label;
+            stage(prefix + label);
+        };
+        const itemPrefix = (index: number) =>
+            rows.length > 1
+                ? 'Item ' + (index + 1) + ' dari ' + rows.length + ': '
+                : '';
 
         try {
             const requests = rows.map((data, index) => {
-                prefix =
-                    rows.length > 1
-                        ? 'Item ' + (index + 1) + ' dari ' + rows.length + ': '
-                        : '';
-                try {
-                    return resolveMusicInput(data, draft);
-                } catch (error) {
-                    if (error instanceof PreparationError) {
-                        throw new PreparationError(prefix + error.message);
-                    }
-                    throw error;
-                }
+                prefix = itemPrefix(index);
+                return resolveMusicInput(data, draft);
             });
-
             const outputs: (File | null)[] = [];
             for (const [index, request] of requests.entries()) {
                 if (!request) {
@@ -137,56 +173,80 @@ export function musicPreparation(open = browserRenderer) {
                     outputs.push(cached.output);
                     continue;
                 }
-                prefix =
-                    rows.length > 1
-                        ? 'Item ' + (index + 1) + ' dari ' + rows.length + ': '
-                        : '';
-                const update = (label: string) => {
-                    if (!signal.aborted) stage(prefix + label);
-                };
+
+                prefix = itemPrefix(index);
                 update('Menyiapkan media…');
-                timeout = setTimeout(
+                const run = async () => {
+                    if (!session) {
+                        update('Memuat pemroses video…');
+                        const opened = await open(
+                            signal,
+                            requests.some((entry) => entry?.photo),
+                        );
+                        if (signal.aborted) {
+                            opened.close();
+                            signal.throwIfAborted();
+                        }
+                        session = opened;
+                    }
+                    update('Menyiapkan media…');
+                    return session.render(
+                        request.media,
+                        request.music,
+                        request.photo,
+                        update,
+                    );
+                };
+                let stop!: () => void;
+                const interrupted = new Promise<never>((_, reject) => {
+                    stop = () => reject(signal.reason);
+                    signal.addEventListener('abort', stop, { once: true });
+                });
+                const timeout = setTimeout(
                     () => controller.abort('timeout'),
-                    5 * 60 * 1000,
+                    preparationLimit,
                 );
-                session ??= await open(
-                    signal,
-                    requests.some((entry) => entry?.photo),
-                );
-                signal.throwIfAborted();
-                const output = await session.render(
-                    request.media,
-                    request.music,
-                    request.photo,
-                    update,
-                );
-                clearTimeout(timeout);
-                signal.throwIfAborted();
-                if (!output.size || output.type !== 'video/mp4') {
-                    throw new Error();
+                try {
+                    const output = await Promise.race([run(), interrupted]);
+                    signal.throwIfAborted();
+                    if (!output.size || output.type !== 'video/mp4') {
+                        throw new Error('Invalid output');
+                    }
+                    cache.push({ ...request, output });
+                    outputs.push(output);
+                } finally {
+                    clearTimeout(timeout);
+                    signal.removeEventListener('abort', stop);
                 }
-                cache.push({ ...request, output });
-                outputs.push(output);
             }
 
-            if (signal.aborted) throw new Error();
+            signal.throwIfAborted();
+            // Lepas memori WASM sebelum membangun unggahan.
+            session?.close();
+            session = undefined;
+            prefix = '';
+            phase = 'Mengunggah…';
             stage('');
-            const problem = submit(outputs);
+            const problem = submit(outputs, finish);
             if (problem) throw new PreparationError(problem);
         } catch (error) {
             if (active !== controller) return;
-            active = null;
+            finish();
             stage('');
+            if (import.meta.env?.DEV) {
+                console.warn('Media preparation stopped', {
+                    phase,
+                    timeout: signal.reason === 'timeout',
+                    kind: error instanceof Error ? error.name : 'interrupted',
+                });
+            }
             fail(
                 error instanceof PreparationError
                     ? error.message
                     : prefix +
-                          (signal.reason === 'timeout'
-                              ? 'Pemrosesan terlalu lama. Coba file yang lebih kecil atau perangkat lain.'
-                              : 'Gagal menyiapkan video bermusik di browser. Periksa file atau gunakan fallback server.'),
+                          failureMessage(phase, signal.reason === 'timeout'),
             );
         } finally {
-            clearTimeout(timeout);
             session?.close();
         }
     }

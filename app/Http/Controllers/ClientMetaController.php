@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveClientRequest;
 use App\Models\Client;
 use App\Services\ClientMetaSession;
+use App\Services\FacebookSchedule;
 use App\Services\MetaApiException;
 use App\Services\MetaGraph;
 use Illuminate\Http\RedirectResponse;
@@ -193,25 +194,33 @@ class ClientMetaController extends Controller
             return $this->feedback(null, 'error', 'This Meta account selection was already used. Start the connection again.');
         }
 
-        $savedClient = DB::transaction(function () use ($client, $pair, $token): Client {
-            $savedClient = $client === null
-                ? Client::query()->create([
-                    'name' => mb_substr($pair['facebook_page_name'], 0, SaveClientRequest::NAME_MAX_LENGTH),
-                    'is_active' => true,
-                ])
-                : Client::query()->whereKey($client->getKey())->lockForUpdate()->firstOrFail();
+        try {
+            $savedClient = DB::transaction(function () use ($client, $pair, $token): Client {
+                $savedClient = $client === null
+                    ? Client::query()->create([
+                        'name' => mb_substr($pair['facebook_page_name'], 0, SaveClientRequest::NAME_MAX_LENGTH),
+                        'is_active' => true,
+                    ])
+                    : Client::query()->whereKey($client->getKey())->lockForUpdate()->firstOrFail();
 
-            $savedClient->metaConnection()->updateOrCreate([], [
-                ...Arr::except($pair, ['pictures']),
-                'instagram_user_access_token' => $pair['instagram_user_access_token'] ?? null,
-                'expires_at' => $token['expires_at'],
-                'checked_at' => now(),
-                'needs_reconnect' => false,
-                'profile_pictures_revision' => Str::uuid()->toString(),
-            ]);
+                if ($client !== null && $savedClient->metaConnection?->facebook_page_id !== $pair['facebook_page_id']) {
+                    app(FacebookSchedule::class)->cancelForClient($savedClient, 'page_id', 'disconnect');
+                }
 
-            return $savedClient;
-        });
+                $savedClient->metaConnection()->updateOrCreate([], [
+                    ...Arr::except($pair, ['pictures']),
+                    'instagram_user_access_token' => $pair['instagram_user_access_token'] ?? null,
+                    'expires_at' => $token['expires_at'],
+                    'checked_at' => now(),
+                    'needs_reconnect' => false,
+                    'profile_pictures_revision' => Str::uuid()->toString(),
+                ]);
+
+                return $savedClient;
+            });
+        } catch (ValidationException $error) {
+            return $this->feedback($client, 'error', $error->getMessage(), $returnTab);
+        }
         $request->session()->forget(ClientMetaSession::KEY);
 
         return $this->feedback($savedClient, 'success', 'Facebook Page and Instagram connected.', $returnTab);
@@ -256,7 +265,7 @@ class ClientMetaController extends Controller
             : $this->feedback($client, 'error', 'The token is no longer valid. Reconnect this client in Meta.', $returnTab);
     }
 
-    public function destroy(Request $request, Client $client): RedirectResponse
+    public function destroy(Request $request, Client $client, FacebookSchedule $facebook): RedirectResponse
     {
         $returnTab = $this->returnTab($request);
 
@@ -264,7 +273,15 @@ class ClientMetaController extends Controller
             $request->session()->forget(ClientMetaSession::KEY);
         }
 
-        $client->metaConnection()->delete();
+        try {
+            DB::transaction(function () use ($client, $facebook): void {
+                $locked = Client::query()->lockForUpdate()->findOrFail($client->id);
+                $facebook->cancelForClient($locked, 'meta', 'disconnect');
+                $locked->metaConnection()->delete();
+            });
+        } catch (ValidationException $error) {
+            return $this->feedback($client, 'error', $error->getMessage(), $returnTab);
+        }
 
         return $this->feedback($client, 'success', 'Meta accounts disconnected from this client.', $returnTab);
     }

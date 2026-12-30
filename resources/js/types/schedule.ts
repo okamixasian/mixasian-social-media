@@ -2,7 +2,7 @@ import type { ClientPlatform, ContentFormat } from '@/types/client-content';
 
 export type ScheduleItem = {
     id: number;
-    title: string;
+    caption: string | null;
     format: ContentFormat;
     status: string;
     platforms: ClientPlatform[];

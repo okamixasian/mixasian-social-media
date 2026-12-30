@@ -126,7 +126,7 @@ class ClientContentController extends Controller
             return [$files, $isDraft];
         });
 
-        $this->files->delete(array_column($files, 'path'));
+        $this->files->removeUnused($client, array_column($files, 'path'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __($isDraft ? 'Draft deleted.' : 'Content deleted.')]);
 
         return $this->contentRedirect($client);

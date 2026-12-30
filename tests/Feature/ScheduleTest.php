@@ -171,14 +171,14 @@ class ScheduleTest extends TestCase
     /** @param list<string> $platforms */
     private function item(
         Client $client,
-        string $title,
+        string $caption,
         ?string $time,
         string $format = 'feed',
         string $status = 'scheduled',
         array $platforms = ['facebook'],
     ): ClientContentItem {
         $item = $client->contentItems()->create([
-            'title' => $title,
+            'caption' => $caption,
             'format' => $format,
             'platforms' => $platforms,
             'media' => [],

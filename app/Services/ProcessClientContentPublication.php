@@ -12,7 +12,7 @@ class ProcessClientContentPublication
 {
     public function __construct(private MetaContentPublisher $publisher) {}
 
-    /** @return 'skipped'|'published'|'waiting'|'review'|'failed' */
+    /** @return 'skipped'|'published'|'scheduled'|'waiting'|'review'|'failed' */
     public function handle(int $publicationId, int $contentId, int $timeout = 80, ?float $cronBudget = null): string
     {
         $started = hrtime(true);
@@ -21,6 +21,10 @@ class ProcessClientContentPublication
         $item = $target?->contentItem;
         if ($target === null || $item === null) {
             return 'skipped';
+        }
+
+        if ($target->hasFacebookSchedule()) {
+            return $this->handleFacebookSchedule($target, $item, min(35, max(1, $budget)));
         }
 
         $isCarousel = InstagramCarousel::applies($target, $item);
@@ -50,6 +54,12 @@ class ProcessClientContentPublication
             if ($isCarousel) {
                 return $this->carouselFailure($target, $item, $carousel, $exception);
             }
+            Log::warning('Scheduled publication request failed.', [
+                'client_id' => $item->client_id, 'content_id' => $item->id, 'publication_id' => $target->id,
+                'platform' => $target->platform, 'format' => $item->format, 'delivery_method' => $target->delivery_method,
+                'status' => $target->status, 'stage' => $target->status === 'sending' ? 'publish' : 'prepare',
+                'uncertain' => $exception->uncertain, 'retryable' => $exception->retryable,
+            ] + $exception->diagnostics);
             if ($exception->retryable && $target->status !== 'sending') {
                 $this->waitForMeta($target);
 
@@ -60,7 +70,7 @@ class ProcessClientContentPublication
             $this->transition($target, [
                 'status' => $status,
                 'remote_ids' => $target->remote_ids,
-                'error' => $exception->uncertain ? 'Meta confirmation is uncertain. Check the account before publishing again.' : $exception->getMessage(),
+                'error' => $exception->uncertain ? ucfirst($target->platform).' publication needs review. Check the publication results before retrying.' : $exception->getMessage(),
             ]);
 
             return $status;
@@ -78,6 +88,117 @@ class ProcessClientContentPublication
 
             return $status;
         }
+    }
+
+    /** @return 'skipped'|'published'|'scheduled'|'waiting'|'review'|'failed' */
+    private function handleFacebookSchedule(ClientContentPublication $target, ClientContentItem $item, int $timeout): string
+    {
+        $slot = $item->proposed_at;
+        if ($slot === null || $target->platform !== 'facebook') {
+            $this->transition($target, ['status' => 'review', 'error' => 'Check the Facebook destination and schedule.']);
+
+            return 'review';
+        }
+
+        $checking = $target->facebook_schedule_id !== null || $target->remote_ids !== null;
+        $submitted = false;
+        try {
+            $token = $this->currentToken($target, $item);
+            if ($checking) {
+                $result = $this->publisher->facebookStatus($target, $item->format === 'reels', $token);
+                $id = $result['id'];
+                if ($result['published']) {
+                    $this->transition($target, [
+                        'status' => 'published', 'facebook_schedule_id' => $id,
+                        'post_id' => $id,
+                        'published_at' => $item->format === 'reels' && $result['time'] !== null && $result['time'] <= now()->timestamp
+                            ? now()->setTimestamp($result['time']) : now(),
+                        'error' => null,
+                    ]);
+
+                    return 'published';
+                }
+
+                if ($result['time'] !== $slot->getTimestamp() || $slot->lessThanOrEqualTo(now()->subMinutes(10))) {
+                    $this->transition($target, [
+                        'status' => 'review', 'facebook_schedule_id' => $id,
+                        'error' => 'Facebook has not confirmed the expected publishing time. Check the Page.',
+                    ]);
+
+                    return 'review';
+                }
+            } else {
+                // Persist the session before sending bytes. A lost worker must only inspect this video.
+                $checkpoint = $item->format === 'reels' ? function (string $videoId) use ($target): bool {
+                    $target->remote_ids = [$videoId];
+
+                    return $this->transition($target, ['status' => 'processing', 'remote_ids' => $target->remote_ids]);
+                } : null;
+                $uploads = $this->publisher->prepare($target, $item, $token, $timeout, $checkpoint);
+                $token = $this->currentToken($target, $item);
+                if (! FacebookSchedule::eligible($item)) {
+                    $this->useLocalSchedule($target, $item);
+
+                    return 'scheduled';
+                }
+
+                // From this checkpoint on, even a lost worker must only reconcile the same uploads.
+                if (! $this->transition($target, ['status' => 'sending', 'remote_ids' => $uploads])) {
+                    return 'skipped';
+                }
+                $target->status = 'sending';
+                $target->remote_ids = $uploads;
+                $submitted = true;
+                $id = $this->publisher->publish($target, $item, $token, $slot->getTimestamp());
+            }
+
+            $this->transition($target, [
+                'status' => 'pending', 'facebook_schedule_id' => $id,
+                'available_at' => $slot->isFuture() ? $slot : now()->addMinute(),
+                'started_at' => null, 'error' => null,
+            ]);
+
+            return 'scheduled';
+        } catch (Throwable $error) {
+            Log::warning('Facebook schedule processing failed.', [
+                'client_id' => $item->client_id, 'content_id' => $item->id, 'publication_id' => $target->id,
+                'format' => $item->format, 'status' => $target->status, 'exception_type' => $error::class,
+                'stage' => $checking ? 'verify' : ($submitted ? 'submit' : 'prepare'),
+                'uncertain' => ! $error instanceof MetaPublicationException || $error->uncertain,
+            ] + ($error instanceof MetaPublicationException ? $error->diagnostics : []));
+            if ($checking || ($submitted && (! $error instanceof MetaPublicationException || $error->uncertain))) {
+                $this->transition($target, [
+                    'status' => 'review',
+                    'error' => $checking && $error instanceof MetaPublicationException
+                        ? 'Facebook verification: '.$error->getMessage()
+                        : 'Facebook scheduling is unconfirmed. Check the Page. Mixasian will verify without sending again.',
+                ]);
+
+                return 'review';
+            }
+
+            if ($error instanceof MetaPublicationException && $error->retryable && ! $submitted
+                && $target->remote_ids === null && $target->started_at?->greaterThan(now()->subMinutes(10))) {
+                $this->waitForMeta($target);
+
+                return 'waiting';
+            }
+
+            $this->transition($target, [
+                'status' => 'failed',
+                'error' => $error instanceof MetaPublicationException ? $error->getMessage() : 'Could not prepare the Facebook schedule.',
+            ]);
+
+            return 'failed';
+        }
+    }
+
+    private function useLocalSchedule(ClientContentPublication $target, ClientContentItem $item): void
+    {
+        $this->transition($target, [
+            'delivery_method' => 'local', 'status' => 'pending', 'remote_ids' => null,
+            'started_at' => null, 'available_at' => $item->proposed_at, 'error' => null,
+        ]);
     }
 
     /** @return 'skipped'|'waiting'|'ready' */
@@ -205,7 +326,7 @@ class ProcessClientContentPublication
     {
         return DB::transaction(function () use ($publicationId, $contentId): ?ClientContentPublication {
             $item = ClientContentItem::query()->whereKey($contentId)->lockForUpdate()->first();
-            if ($item === null || ! in_array($item->status, ['scheduled', 'publishing'], true)) {
+            if ($item === null || ! in_array($item->status, ['scheduled', 'publishing', 'needs_review', 'partially_published'], true)) {
                 return null;
             }
 
@@ -214,7 +335,43 @@ class ProcessClientContentPublication
                 return null;
             }
 
-            if ($target->status === 'sending') {
+            $facebook = $target->hasFacebookSchedule();
+            if ($item->proposed_at === null || ! in_array($target->platform, $item->platforms, true)
+                || ($target->delivery_method === 'facebook' && ! $facebook)) {
+                $target->update(['status' => 'review', 'available_at' => now()->addDay(),
+                    'error' => 'The saved destination or publish time is missing. Review this publication.']);
+                $item->refreshPublicationStatus();
+
+                return null;
+            }
+            if ($facebook && $target->delivery_method !== 'facebook') {
+                $target->update(['delivery_method' => 'facebook']);
+            }
+            if ($target->hasUnverifiedFacebookUpload()) {
+                $target->update(['status' => 'review', 'error' => $target->blockReason()]);
+                $item->refreshPublicationStatus();
+
+                return null;
+            }
+            if ($facebook && $target->remote_ids === null && $target->facebook_schedule_id === null
+                && (in_array($target->status, ['sending', 'review'], true) || ($target->status === 'pending' && $target->started_at !== null))) {
+                $target->update([
+                    'status' => 'review', 'available_at' => now()->addDay(),
+                    'error' => 'No Facebook upload ID is available. Check the Page before publishing again.',
+                ]);
+                $item->refreshPublicationStatus();
+
+                return null;
+            }
+            if ($facebook && $target->remote_ids === null && $target->facebook_schedule_id === null && ! FacebookSchedule::eligible($item)) {
+                $target->update([
+                    'delivery_method' => 'local', 'started_at' => null, 'status' => 'pending',
+                    'available_at' => $item->proposed_at ?? $target->available_at,
+                ]);
+                $facebook = false;
+            }
+
+            if (! $facebook && $target->status === 'sending') {
                 $target->update([
                     'status' => 'review',
                     'available_at' => now(),
@@ -225,12 +382,21 @@ class ProcessClientContentPublication
                 return null;
             }
 
+            if (! $facebook && $item->proposed_at->isFuture()) {
+                if ($target->started_at !== null) {
+                    $target->update(['status' => 'failed', 'error' => 'The scheduled time changed during processing. Review the content before scheduling again.']);
+                    $item->refreshPublicationStatus();
+                }
+
+                return null;
+            }
+
             $target->update([
                 'status' => 'processing',
                 'available_at' => now()->addMinutes(3),
                 'started_at' => $target->started_at ?? now(),
             ]);
-            if ($item->status === 'scheduled') {
+            if (! $facebook && $item->status !== 'publishing') {
                 $item->forceFill(['status' => 'publishing'])->save();
             }
 
@@ -278,17 +444,24 @@ class ProcessClientContentPublication
                 return false;
             }
 
-            if ($carousel !== null && (! $carousel->matches($current, $item) || $item->status !== 'publishing')) {
+            if ($carousel !== null && (! $carousel->matches($current, $item) || ! in_array($item->status, ['publishing', 'needs_review'], true))) {
                 return false;
             }
 
             if ($changes['status'] === 'review') {
                 $changes['available_at'] = now();
+                if ($current->delivery_method === 'facebook') {
+                    $next = $current->started_at?->greaterThan(now()->subMinutes(10))
+                        ? now()->addMinutes(2)
+                        : now()->addHour();
+                    $changes['available_at'] = $item->proposed_at?->isFuture() ? $next->min($item->proposed_at) : $next;
+                }
             }
 
             $current->update($changes);
-            if (! in_array($current->status, ClientContentPublication::ACTIVE_STATUSES, true)) {
+            if (! in_array($current->status, ClientContentPublication::ACTIVE_STATUSES, true) || $current->status === 'pending') {
                 $item->refreshPublicationStatus();
+                FacebookReelCover::afterConfirmation($item, $current);
             }
 
             return true;

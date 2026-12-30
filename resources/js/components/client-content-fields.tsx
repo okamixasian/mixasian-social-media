@@ -2,7 +2,7 @@ import { PublishingAccounts } from '@/components/publishing-accounts';
 import { useContentEditor, useDraftPreviews } from '@/hooks/use-content-editor';
 import type { DraftForm } from '@/hooks/use-content-editor';
 import { router } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ClientContentPreview } from '@/components/client-content-preview';
 import { ClientDraftFileDrop } from '@/components/client-draft-file-drop';
 import { ClientScheduleTimePicker } from '@/components/client-schedule-time-picker';
@@ -48,6 +48,7 @@ export function ClientContentFields({
         setInactiveUploads,
         uploadBytes,
     } = editor;
+    const captionRef = useRef<HTMLTextAreaElement>(null);
     const { data, errors, setData } = form;
     const processing = form.processing || preparing;
     const slot = data.slot;
@@ -85,6 +86,35 @@ export function ClientContentFields({
     const platformError = Object.entries(errors).find(([key]) =>
         key.startsWith('platforms.'),
     )?.[1];
+
+    useLayoutEffect(() => {
+        const caption = captionRef.current;
+        if (!caption || CSS.supports('field-sizing', 'content')) return;
+
+        // Browser lama membutuhkan pengukuran ulang saat teks atau lebar berubah.
+        function fitText(field: HTMLTextAreaElement) {
+            field.style.marginBottom = `${field.offsetHeight}px`;
+            field.style.height = 'auto';
+            const borders = field.offsetHeight - field.clientHeight;
+            field.style.height = `${field.scrollHeight + borders}px`;
+            field.style.removeProperty('margin-bottom');
+        }
+
+        fitText(caption);
+        let width = caption.clientWidth;
+        let frame = 0;
+        const observer = new ResizeObserver(() => {
+            if (caption.clientWidth === width) return;
+            width = caption.clientWidth;
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => fitText(caption));
+        });
+        observer.observe(caption);
+        return () => {
+            observer.disconnect();
+            cancelAnimationFrame(frame);
+        };
+    }, [data.caption, data.format]);
 
     useEffect(() => {
         if (!shouldLoadPictures) return;
@@ -151,7 +181,7 @@ export function ClientContentFields({
         setSizeError('');
     }
     return (
-        <div className="grid min-h-0 min-w-0 [scrollbar-gutter:stable] auto-rows-max content-start gap-4 overflow-y-auto overscroll-contain md:[scrollbar-gutter:auto] md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
+        <div className="grid min-h-0 min-w-0 [scrollbar-gutter:stable] auto-rows-max content-start gap-4 overflow-y-auto overscroll-contain md:[scrollbar-gutter:auto] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
             <div className="grid min-w-0 content-start gap-4 p-1 md:min-h-0 md:[scrollbar-gutter:stable] md:overflow-y-auto md:overscroll-contain">
                 <PublishingAccounts
                     connection={connection}
@@ -171,23 +201,6 @@ export function ClientContentFields({
                         form.clearErrors('slot');
                     }}
                 />
-                <div className="grid gap-2">
-                    <Label htmlFor="content-title">Content title</Label>
-                    <Input
-                        id="content-title"
-                        placeholder="Enter a content title"
-                        required={Boolean(
-                            slot || draft || !data.caption.trim(),
-                        )}
-                        maxLength={120}
-                        value={data.title}
-                        onChange={(event) =>
-                            updateDraft({ title: event.currentTarget.value })
-                        }
-                        disabled={processing}
-                    />
-                    <InputError message={errors.title} />
-                </div>
                 <fieldset>
                     <legend className="mb-2 text-sm font-medium">
                         Content type
@@ -216,10 +229,12 @@ export function ClientContentFields({
                     <InputError message={errors.format} />
                 </fieldset>
                 {data.format !== 'story' && (
-                    <div className="grid gap-2">
+                    <div className="grid min-w-0 gap-2">
                         <Label htmlFor="content-caption">Caption</Label>
                         <Textarea
+                            ref={captionRef}
                             id="content-caption"
+                            className="field-sizing-content min-w-0 resize-none overflow-hidden wrap-anywhere"
                             maxLength={2200}
                             placeholder="Write your caption"
                             value={data.caption}
@@ -421,7 +436,10 @@ export function ClientContentFields({
                 className="min-w-0 rounded-lg p-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset md:min-h-0 md:[scrollbar-gutter:stable] md:overflow-y-auto md:overscroll-contain"
             >
                 <ClientContentPreview
-                    name={client.name}
+                    clientName={client.name}
+                    connection={connection}
+                    accountPictures={accountPictures}
+                    destinations={data.platforms}
                     format={data.format}
                     files={previewMedia}
                     cover={activeCover?.url ?? savedCover?.url ?? null}

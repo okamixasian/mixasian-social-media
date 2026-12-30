@@ -67,7 +67,7 @@ export function ClientDraftDialog({
         !draft &&
         data.format !== 'story' &&
         data.caption.trim() !== '' &&
-        (data.title.trim() === '' || data.media.length === 0);
+        data.media.length === 0;
     const [confirmClose, setConfirmClose] = useState(false);
     async function saveContent(withoutSlot = false) {
         if (uploadBytes + (data.cover?.size ?? 0) > uploadLimit) {
@@ -75,10 +75,6 @@ export function ClientDraftDialog({
             return;
         }
         setSizeError('');
-        if (!(withoutSlot && savingUnfinishedCaption) && !data.title.trim()) {
-            form.setError('title', 'Add a title.');
-            return;
-        }
         const route = draft
             ? update.form.patch(
                   { client: client.id, contentItem: draft.id },

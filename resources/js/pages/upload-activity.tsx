@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Building2, CloudUpload, UserRound } from 'lucide-react';
+import { contentLabel } from '@/lib/content-label';
 import { CompactMonthCalendar } from '@/components/compact-month-calendar';
 import type { CalendarMonth } from '@/components/compact-month-calendar';
 import { Badge } from '@/components/ui/badge';
@@ -28,7 +29,7 @@ type VideoUpload = {
     uploadedAt: string;
     clientName: string;
     uploaderName: string;
-    title: string;
+    caption: string | null;
     format: ContentFormat;
     detailsUrl: string | null;
 };
@@ -222,15 +223,17 @@ function UploadRow({ upload }: { upload: VideoUpload }) {
                                 href={upload.detailsUrl}
                                 className="-my-1 block rounded-sm py-1 text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                                {upload.title}
+                                {contentLabel(upload)}
                             </Link>
                         ) : (
-                            upload.title
+                            contentLabel(upload)
                         )}
                     </h3>
-                    <Badge variant="outline">
-                        {formats[upload.format].label}
-                    </Badge>
+                    {upload.caption?.trim() && (
+                        <Badge variant="outline">
+                            {formats[upload.format].label}
+                        </Badge>
+                    )}
                 </div>
                 <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-muted-foreground">
                     <span className="flex min-w-0 items-start gap-1.5 wrap-anywhere">

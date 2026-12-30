@@ -36,10 +36,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-workspace', fn (User $user): bool => $user->isAdmin()
             || (app()->isLocal() && config('app.dev_unrestricted_workspace') === true));
 
-        Gate::define('generate-test-content', fn (User $user): Response => app()->isLocal() && $user->can('manage-workspace')
-            ? Response::allow()
-            : Response::denyAsNotFound());
-
         Gate::define('view-client', fn (User $user, Client $client): Response => Client::query()
             ->visibleTo($user)->whereKey($client->id)->exists()
                 ? Response::allow()

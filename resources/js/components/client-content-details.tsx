@@ -1,11 +1,13 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, router, useForm, useHttp } from '@inertiajs/react';
 import {
     ChartNoAxesColumn,
     Facebook,
     Instagram,
     Pencil,
+    RefreshCw,
     Trash2,
 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { ClientContentMedia } from '@/components/client-content-preview';
 import { ClientContentStatusBadge } from '@/components/client-content-status-badge';
 import { scheduleReturnQuery } from '@/components/client-schedule-navigation';
@@ -16,6 +18,7 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
@@ -27,9 +30,11 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { formatWitaDateTime } from '@/lib/client-content-time';
+import { contentLabel, publicationStatus } from '@/lib/content-label';
 import { cn } from '@/lib/utils';
 import {
     destroy as cancelPublication,
+    refresh as refreshPublication,
     store as schedulePublication,
 } from '@/routes/clients/content/publication';
 import type {
@@ -69,10 +74,9 @@ export function ClientContentDetails({
     const caption =
         item.caption || (item.format === 'story' ? item.link_label : null);
     const publishTime = item.proposedAtIso;
+    const cancellation = item.cancellation;
     const showPublicationAction =
-        item.canPublish ||
-        item.status === 'scheduled' ||
-        item.status === 'failed';
+        item.canPublish || Boolean(cancellation?.scope);
     const editAction =
         item.status === 'draft' || item.canEditScheduled ? onEdit : undefined;
     const deleteAction =
@@ -94,11 +98,11 @@ export function ClientContentDetails({
         <>
             <Header className="shrink-0 gap-0 border-b px-4 py-3.5 pr-16 text-left">
                 <span aria-hidden="true" className="text-sm font-semibold">
-                    Content details
+                    Detail konten
                 </span>
-                <Title className="sr-only">{item.title}</Title>
+                <Title className="sr-only">{contentLabel(item)}</Title>
                 <Description className="sr-only">
-                    Media, content details and publication results.
+                    Media, detail konten, dan hasil publikasi.
                 </Description>
             </Header>
 
@@ -122,7 +126,7 @@ export function ClientContentDetails({
                     )}
                 >
                     <section
-                        aria-label="Media preview"
+                        aria-label="Pratinjau media"
                         className={cn(
                             'min-w-0',
                             !bottomSheet &&
@@ -139,7 +143,7 @@ export function ClientContentDetails({
                     </section>
 
                     <section
-                        aria-label="Content information"
+                        aria-label="Informasi konten"
                         tabIndex={bottomSheet ? undefined : 0}
                         className={cn(
                             'grid min-w-0 auto-rows-max grid-cols-1 content-start gap-5',
@@ -150,7 +154,7 @@ export function ClientContentDetails({
                         <div className="grid min-w-0 gap-2">
                             {targets.length ? (
                                 <ul
-                                    aria-label="Publishing accounts"
+                                    aria-label="Akun publikasi"
                                     className="flex min-w-0 flex-wrap gap-2"
                                 >
                                     {targets.map(({ key, label, name }) => {
@@ -182,7 +186,7 @@ export function ClientContentDetails({
                                 </ul>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-                                    No accounts selected
+                                    Tidak ada akun dipilih
                                 </p>
                             )}
 
@@ -198,7 +202,7 @@ export function ClientContentDetails({
 
                             {publishTime && (
                                 <p className="text-sm wrap-anywhere text-muted-foreground tabular-nums">
-                                    Publish time:{' '}
+                                    Waktu tayang:{' '}
                                     <time dateTime={publishTime}>
                                         {formatWitaDateTime(publishTime)}
                                     </time>
@@ -206,27 +210,19 @@ export function ClientContentDetails({
                             )}
                         </div>
 
-                        <div className="grid min-w-0 gap-3">
-                            <h2 className="grid min-w-0 gap-1.5">
-                                <span className="text-[11px] font-semibold tracking-wide uppercase">
-                                    Title
-                                </span>
-                                <span className="text-lg leading-snug font-bold wrap-anywhere">
-                                    {item.title}
-                                </span>
+                        <div className="grid min-w-0 gap-1.5">
+                            <h2 className="text-[11px] font-semibold tracking-wide uppercase">
+                                Caption
                             </h2>
-                            <div className="grid min-w-0 gap-1.5">
-                                <h3 className="text-[11px] font-semibold tracking-wide uppercase">
-                                    Caption
-                                </h3>
-                                <p className="min-w-0 text-justify text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                                    {caption || 'No caption'}
-                                </p>
-                            </div>
+                            <p className="min-w-0 text-justify text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                                {caption || 'Tanpa caption'}
+                            </p>
                         </div>
 
                         {item.publications.length > 0 && (
                             <ClientPublicationResults
+                                clientId={clientId}
+                                contentId={item.id}
                                 publications={item.publications}
                                 readOnly={readOnly}
                             />
@@ -234,7 +230,7 @@ export function ClientContentDetails({
 
                         {!readOnly && item.author && (
                             <p className="text-xs wrap-anywhere text-muted-foreground">
-                                Created by {item.author}
+                                Dibuat oleh {item.author}
                             </p>
                         )}
                     </section>
@@ -266,40 +262,25 @@ export function ClientContentDetails({
                     {item.insightUrl && (
                         <Button asChild variant="outline">
                             <Link href={item.insightUrl}>
-                                <ChartNoAxesColumn aria-hidden="true" /> View
-                                insights
+                                <ChartNoAxesColumn aria-hidden="true" /> Lihat
+                                insight
                             </Link>
                         </Button>
                     )}
-                    {showPublicationAction && (
+                    {item.canPublish && (
                         <Form
-                            {...(item.canPublish
-                                ? schedulePublication
-                                : cancelPublication
-                            ).form(
+                            {...schedulePublication.form(
                                 { client: clientId, contentItem: item.id },
                                 { query: scheduleReturnQuery(scheduleContext) },
                             )}
                             className="max-w-full min-w-0"
-                            options={{
-                                preserveScroll: Boolean(scheduleContext),
-                            }}
+                            options={{ preserveScroll: true }}
                             onSuccess={onClose}
                         >
                             {({ processing, errors }) => (
                                 <div className="grid justify-items-end gap-2">
-                                    <Button
-                                        type="submit"
-                                        variant={
-                                            item.canPublish
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        disabled={processing}
-                                    >
-                                        {item.canPublish
-                                            ? 'Schedule publish'
-                                            : 'Return to draft'}
+                                    <Button type="submit" disabled={processing}>
+                                        Jadwalkan publikasi
                                     </Button>
                                     <InputError
                                         role="alert"
@@ -309,6 +290,19 @@ export function ClientContentDetails({
                                 </div>
                             )}
                         </Form>
+                    )}
+                    {cancellation?.scope && (
+                        <CancelSchedule
+                            key={cancellation.version}
+                            scope={cancellation.scope}
+                            version={cancellation.version}
+                            failed={item.status === 'failed'}
+                            url={cancelPublication.url(
+                                { client: clientId, contentItem: item.id },
+                                { query: scheduleReturnQuery(scheduleContext) },
+                            )}
+                            onSuccess={onClose}
+                        />
                     )}
                 </footer>
             )}
@@ -333,68 +327,287 @@ export function ClientContentDetails({
     );
 }
 
+function CancelSchedule({
+    scope,
+    version,
+    failed,
+    url,
+    onSuccess,
+}: {
+    scope: 'all' | 'facebook' | 'instagram';
+    version: string;
+    failed: boolean;
+    url: string;
+    onSuccess: () => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [failure, setFailure] = useState(false);
+    const sending = useRef(false);
+    const form = useForm({ scope, version });
+    const platform =
+        scope === 'facebook'
+            ? 'Facebook'
+            : scope === 'instagram'
+              ? 'Instagram'
+              : null;
+    const label = platform
+        ? 'Batalkan Jadwal ' + platform
+        : failed
+          ? 'Kembalikan ke Draf'
+          : 'Batalkan Jadwal';
+
+    function submit() {
+        if (sending.current) return;
+        sending.current = true;
+        setFailure(false);
+        form.delete(url, {
+            preserveScroll: true,
+            onSuccess,
+            onNetworkError: () => {
+                setFailure(true);
+                return false;
+            },
+            onHttpException: () => {
+                setFailure(true);
+                return false;
+            },
+            onFinish: () => {
+                sending.current = false;
+            },
+        });
+    }
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!sending.current) setOpen(next);
+            }}
+        >
+            <Button
+                type="button"
+                variant="outline"
+                aria-haspopup="dialog"
+                disabled={form.processing}
+                onClick={() => {
+                    form.clearErrors();
+                    setFailure(false);
+                    setOpen(true);
+                }}
+            >
+                {label}
+            </Button>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        {platform
+                            ? 'Batalkan jadwal ' + platform + '?'
+                            : failed
+                              ? 'Kembalikan ke draf?'
+                              : 'Batalkan jadwal?'}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {platform
+                            ? 'Hanya jadwal ' +
+                              platform +
+                              ' yang akan dibatalkan. Hasil publikasi lain tetap disimpan. Konten ini tidak akan kembali ke draf.'
+                            : failed
+                              ? 'Konten yang gagal akan dikembalikan ke draf. Media dan caption Anda tetap disimpan.'
+                              : 'Publikasi terjadwal akan dibatalkan dan konten dikembalikan ke draf. Media dan caption Anda tetap disimpan.'}
+                    </DialogDescription>
+                </DialogHeader>
+                <InputError
+                    role="alert"
+                    message={
+                        Object.values(form.errors)[0] ??
+                        (failure
+                            ? 'Pembatalan belum dapat dipastikan. Periksa hasil publikasi sebelum mencoba lagi.'
+                            : undefined)
+                    }
+                />
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={form.processing}
+                        onClick={() => setOpen(false)}
+                    >
+                        {failed && !platform ? 'Batal' : 'Pertahankan Jadwal'}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={form.processing}
+                        onClick={submit}
+                    >
+                        {form.processing ? 'Mohon tunggu…' : label}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function ClientPublicationResults({
+    clientId,
+    contentId,
     publications,
     readOnly,
 }: {
+    clientId: number;
+    contentId: number;
     publications: ClientDraft['publications'];
     readOnly: boolean;
 }) {
     return (
         <section
-            aria-label="Publication results"
+            aria-label="Hasil publikasi"
             className="grid min-w-0 gap-2.5 border-t pt-4"
         >
-            <h3 className="text-sm font-semibold">Publication results</h3>
+            <h3 className="text-sm font-semibold">Hasil publikasi</h3>
             <ul className="min-w-0 divide-y rounded-lg border text-sm">
-                {publications.map(({ platform, status, error, postId }) => {
-                    const label =
-                        platform === 'facebook' ? 'Facebook' : 'Instagram';
-                    const Icon = platformIcons[platform];
-                    const badgeStatus =
-                        status === 'pending'
-                            ? 'scheduled'
-                            : status === 'review'
-                              ? 'needs_review'
-                              : status;
-
-                    return (
-                        <li key={platform} className="grid min-w-0 gap-2 p-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="flex items-center gap-1.5 font-medium">
-                                    <Icon
-                                        className="size-4 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                    {label}
-                                </span>
-                                <ClientContentStatusBadge
-                                    status={badgeStatus}
-                                />
-                            </div>
-                            {!readOnly && error && (
-                                <p className="text-error text-xs wrap-anywhere">
-                                    {error}
-                                </p>
-                            )}
-                            {!readOnly && postId && (
-                                <details className="min-w-0 text-xs text-muted-foreground">
-                                    <summary className="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                                        Post ID
-                                        <span className="sr-only">
-                                            {' '}
-                                            {label}
-                                        </span>
-                                    </summary>
-                                    <p className="mt-1 wrap-anywhere">
-                                        <code>{postId}</code>
-                                    </p>
-                                </details>
-                            )}
-                        </li>
-                    );
-                })}
+                {publications.map((publication) => (
+                    <PublicationResult
+                        key={`${contentId}-${publication.platform}-${publication.refreshId ?? publication.status}`}
+                        clientId={clientId}
+                        contentId={contentId}
+                        publication={publication}
+                        readOnly={readOnly}
+                    />
+                ))}
             </ul>
         </section>
+    );
+}
+
+function PublicationResult({
+    clientId,
+    contentId,
+    publication,
+    readOnly,
+}: {
+    clientId: number;
+    contentId: number;
+    publication: ClientDraft['publications'][number];
+    readOnly: boolean;
+}) {
+    const { platform, status, error, postId, coverMessage, refreshId } =
+        publication;
+    const label = platform === 'facebook' ? 'Facebook' : 'Instagram';
+    const Icon = platformIcons[platform];
+    const badgeStatus = publicationStatus(status);
+    const request = useHttp<
+        Record<string, never>,
+        { message: string | null }
+    >();
+    const inFlight = useRef(false);
+    const [feedback, setFeedback] = useState<string | null>(null);
+
+    async function checkStatus() {
+        if (readOnly || !refreshId || inFlight.current) return;
+
+        inFlight.current = true;
+        setFeedback(null);
+        const page = window.location.href;
+        try {
+            const result = await request.submit(
+                refreshPublication([clientId, contentId, refreshId]),
+            );
+            setFeedback(result.message);
+            if (window.location.href === page) {
+                router.reload({
+                    only: [
+                        'contents',
+                        'selectedPreview',
+                        'agenda',
+                        'selectedDraft',
+                        'draftUnavailable',
+                    ],
+                    showProgress: false,
+                });
+            }
+        } catch {
+            setFeedback(
+                `Could not check the ${label} publication. Please try again.`,
+            );
+        } finally {
+            inFlight.current = false;
+        }
+    }
+
+    return (
+        <li className="grid min-w-0 gap-2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="flex items-center gap-1.5 font-medium">
+                        <Icon
+                            className="size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        {label}
+                    </span>
+                    {!readOnly && refreshId != null && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5 text-xs"
+                            aria-label={`${request.processing ? 'Memeriksa' : 'Periksa Status'} ${label}`}
+                            disabled={request.processing}
+                            onClick={checkStatus}
+                        >
+                            <RefreshCw
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-3.5',
+                                    request.processing &&
+                                        'motion-safe:animate-spin',
+                                )}
+                            />
+                            {request.processing
+                                ? 'Memeriksa…'
+                                : 'Refresh Status'}
+                        </Button>
+                    )}
+                </div>
+                <ClientContentStatusBadge
+                    status={badgeStatus}
+                    label={
+                        badgeStatus === 'waiting_for_confirmation'
+                            ? 'Waiting for confirmation'
+                            : undefined
+                    }
+                />
+            </div>
+            {!readOnly && (feedback || error) && (
+                <p role="status" className="text-error text-xs wrap-anywhere">
+                    {feedback ?? error}
+                </p>
+            )}
+            {!readOnly &&
+                platform === 'instagram' &&
+                status === 'published' &&
+                !postId && (
+                    <p className="text-xs text-muted-foreground">
+                        Post ID unavailable
+                    </p>
+                )}
+            {!readOnly && coverMessage && (
+                <p className="text-xs wrap-anywhere text-muted-foreground">
+                    {coverMessage}
+                </p>
+            )}
+            {!readOnly && postId && (
+                <details className="min-w-0 text-xs text-muted-foreground">
+                    <summary className="w-fit cursor-pointer rounded-sm font-medium hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                        Post ID
+                        <span className="sr-only"> {label}</span>
+                    </summary>
+                    <p className="mt-1 wrap-anywhere">
+                        <code>{postId}</code>
+                    </p>
+                </details>
+            )}
+        </li>
     );
 }

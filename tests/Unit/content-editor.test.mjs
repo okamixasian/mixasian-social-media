@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { selectionError } from '../../resources/js/lib/content-file-validation.ts';
 import { resolveObjectURL } from 'node:buffer';
+import { contentLabel } from '../../resources/js/lib/content-label.ts';
 import { test } from 'node:test';
+import { batchPayload, newRow } from '../../resources/js/lib/bulk-schedule.ts';
 import {
     draftActionLabel,
     initialDraft,
@@ -9,6 +10,22 @@ import {
     reorderFiles,
     syncDraftPreviews,
 } from '../../resources/js/lib/content-editor.ts';
+
+void test('content labels for cards, delete confirmation and history use a caption excerpt or the format', () => {
+    for (const [format, label] of Object.entries({
+        feed: 'Feed',
+        reels: 'Reel',
+        story: 'Story',
+    })) {
+        for (const caption of [null, '', '  \n ']) {
+            assert.equal(contentLabel({ format, caption }), label);
+        }
+    }
+    const item = initialDraft(null);
+    item.caption = '  Launch\n\n  ' + '🎥'.repeat(120);
+    assert.equal(contentLabel(item), 'Launch ' + '🎥'.repeat(72) + '…');
+    assert.equal(item.caption, '  Launch\n\n  ' + '🎥'.repeat(120));
+});
 
 void test('toolbar drafts start unscheduled and calendar slots can be changed or cleared', () => {
     const empty = initialDraft(null);
@@ -29,7 +46,6 @@ void test('toolbar drafts start unscheduled and calendar slots can be changed or
 
 void test('drafts allow scheduling and scheduled edits keep Save changes', () => {
     const item = {
-        title: 'Existing reel',
         format: 'reels',
         platforms: ['instagram'],
         caption: 'Original caption',
@@ -37,7 +53,7 @@ void test('drafts allow scheduling and scheduled edits keep Save changes', () =>
     for (const slot of [null, '2026-12-17 10:00']) {
         const editor = initialDraft(slot, item);
         assert.equal(editor.slot, slot);
-        assert.equal(editor.title, item.title);
+        assert.equal('title' in editor, false);
         assert.deepEqual(editor.platforms, ['instagram']);
         assert.equal(editor.caption, item.caption);
         assert.equal(
@@ -55,16 +71,10 @@ void test('editing fields and selecting, changing or clearing a slot retains upl
     const video = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
     const cover = new File(['cover'], 'frame.jpg');
     const music = new File(['music'], 'song.mp3');
-    const initial = {
-        ...initialDraft(null),
-        platforms: ['instagram'],
-        media: [video],
-        format: 'reels',
-    };
+    const initial = newRow(1, ['instagram'], video).content;
     let draft = patchDraft({ cover, music })(initial);
 
     for (const changes of [
-        { title: 'New title' },
         { caption: 'Updated caption' },
         { link_label: 'Story link' },
         { platforms: ['instagram'] },
@@ -91,13 +101,19 @@ void test('carousel moves keep preview and upload order aligned in both directio
     const moved = reorderFiles(files, 0, 5);
     const draft = patchDraft({ media: moved })(initialDraft(null));
     const previews = syncDraftPreviews(original, draft.media);
+    const payload = batchPayload([
+        { ...newRow(1, ['instagram']), content: draft },
+    ]);
     const expected = [1, 2, 3, 4, 5, 0];
     assert.deepEqual(
         draft.media.map((file) => previews.get(file).url),
         expected.map((index) => original.get(files[index]).url),
     );
     for (const [position, index] of expected.entries()) {
-        assert.equal(draft.media[position], files[index]);
+        assert.equal(
+            payload.uploads[payload.items[0].media[position]],
+            files[index],
+        );
     }
     const restored = reorderFiles(moved, 5, 0);
     files.forEach((file, index) => assert.equal(restored[index], file));
@@ -172,20 +188,4 @@ void test('changing cover and music retains the video URL until replacement or c
     for (const preview of replaced.values()) {
         assert.equal(resolveObjectURL(preview.url), undefined);
     }
-});
-
-void test('file selection checks type, extension, count and size before uploading', () => {
-    const photo = new File(['photo'], 'foto.JPG', { type: 'image/jpeg' });
-    const invalid = new File(['photo'], 'foto.mp4', { type: 'image/jpeg' });
-    assert.equal(selectionError([photo], 1, 10, 'image/jpeg'), undefined);
-    assert.ok(selectionError([invalid], 1, 10, 'image/jpeg,video/mp4'));
-    assert.ok(selectionError([photo], 11, 10, 'image/jpeg'));
-    assert.ok(
-        selectionError(
-            [{ name: photo.name, type: photo.type, size: 8 * 1024 * 1024 + 1 }],
-            1,
-            10,
-            'image/jpeg',
-        ),
-    );
 });

@@ -37,7 +37,7 @@ class ClientWorkspaceTest extends TestCase
         $this->patch(route('clients.status.update', $client), ['is_active' => '0'])->assertRedirect();
         $this->post(route('clients.content.store', $client), $this->feed())->assertSessionHasErrors('media');
         $this->patch(route('clients.content.update', [$client, $draft]), [
-            'format' => 'feed', 'title' => 'Test', 'platforms' => ['facebook'], 'slot' => '2026-12-08 12:12',
+            'format' => 'feed', 'platforms' => ['facebook'], 'slot' => '2026-12-08 12:12',
         ])->assertSessionHasErrors('slot');
         $this->assertNull($draft->refresh()->proposed_at);
         $this->assertDatabaseCount('client_content_publications', 0);
@@ -58,7 +58,7 @@ class ClientWorkspaceTest extends TestCase
         $this->assertNull($draft->proposed_at);
         $media = $draft->media;
         $url = route('clients.content.update', [$client, $draft]);
-        $data = ['title' => 'Weekend', 'format' => 'feed', 'platforms' => ['facebook', 'instagram'], 'expected_status' => 'draft'];
+        $data = ['format' => 'feed', 'platforms' => ['facebook', 'instagram'], 'expected_status' => 'draft'];
         foreach (['2026-12-07 08:00', '2026-12-13 25:15', '2026-02-30 14:00'] as $invalid) {
             $this->patch($url, [...$data, 'slot' => $invalid])->assertSessionHasErrors('slot');
         }
@@ -128,7 +128,7 @@ class ClientWorkspaceTest extends TestCase
 
         $this->get(route('clients.show', $client))->assertInertia(fn (Assert $page) => $page
             ->where('agenda.days.0.slots.0.available', false)
-            ->where('agenda.days.0.slots.0.content.title', $draft->title)
+            ->where('agenda.days.0.slots.0.content.caption', $draft->caption)
             ->where('agenda.days.0.slots.0.content.proposedAtIso', '2026-12-07T09:30:00+08:00')
             ->where('agenda.days.0.slots.0.content.status', 'scheduled'));
     }
@@ -154,7 +154,7 @@ class ClientWorkspaceTest extends TestCase
         $this->patch(route('clients.status.update', $allowed), ['is_active' => false])->assertForbidden();
     }
 
-    public function test_invalid_and_already_occupied_slots_do_not_leave_extra_files(): void
+    public function test_invalid_past_slots_do_not_leave_extra_files_and_shared_times_are_allowed(): void
     {
         $client = $this->connectedClient();
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
@@ -173,9 +173,9 @@ class ClientWorkspaceTest extends TestCase
         $this->post(route('clients.content.store', $client), [
             ...$this->feed(),
             'slot' => '2026-12-07 09:30',
-        ])->assertSessionHasErrors('slot');
-        $this->assertDatabaseCount('client_content_items', 1);
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('client_content_items', 2);
+        $this->assertCount(2, Storage::disk('local')->allFiles());
 
         $this->delete(route('clients.destroy', $client))->assertRedirect(route('home'));
         $this->assertDatabaseCount('client_content_items', 0);
@@ -251,7 +251,6 @@ class ClientWorkspaceTest extends TestCase
         ])->assertRedirect(route('clients.show', ['client' => $client, 'tab' => 'content']));
 
         $draft = $client->contentItems()->sole();
-        $this->assertSame('Untitled draft', $draft->title);
         $this->assertSame([], $draft->media);
         $this->assertSame([], Storage::disk('local')->allFiles());
         $this->assertNull($draft->proposed_at);
@@ -282,7 +281,7 @@ class ClientWorkspaceTest extends TestCase
             'platforms' => ['instagram'],
             'slot' => '2026-12-07 09:30',
             'save_incomplete' => true,
-        ])->assertSessionHasErrors(['title', 'media']);
+        ])->assertSessionHasErrors(['media']);
 
         $this->assertDatabaseCount('client_content_items', 0);
     }
@@ -307,11 +306,10 @@ class ClientWorkspaceTest extends TestCase
         return $client;
     }
 
-    /** @return array{title: string, format: string, caption: string, platforms: list<string>, media: list<UploadedFile>} */
+    /** @return array{format: string, caption: string, platforms: list<string>, media: list<UploadedFile>} */
     private function feed(): array
     {
         return [
-            'title' => 'Product launch',
             'format' => 'feed',
             'caption' => 'An upcoming launch.',
             'platforms' => ['facebook'],

@@ -1,10 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { ClientContentStatusBadge } from '@/components/client-content-status-badge';
 import { Button } from '@/components/ui/button';
+import { contentLabel } from '@/lib/content-label';
 import { formats, platforms } from '@/types/client-content';
 import type { ScheduleItem } from '@/types/schedule';
 
 export function ScheduleCard({ item }: { item: ScheduleItem }) {
+    const label = contentLabel(item);
     const destinations = platforms.filter(({ key }) =>
         item.platforms.includes(key),
     );
@@ -25,10 +27,10 @@ export function ScheduleCard({ item }: { item: ScheduleItem }) {
                 </time>
                 <div className="grid w-full min-w-0 gap-1">
                     <span
-                        title={item.title}
+                        title={label}
                         className="line-clamp-3 text-sm leading-snug font-semibold wrap-anywhere"
                     >
-                        {item.title}
+                        {label}
                     </span>
                     <span
                         title={item.clientName}

@@ -9,7 +9,6 @@ export function initialDraft(
     draft?: ClientDraft,
 ): DraftForm {
     return {
-        title: draft?.title ?? '',
         format: draft?.format ?? 'feed',
         platforms: draft?.platforms ?? ['facebook', 'instagram'],
         caption: draft?.caption ?? '',

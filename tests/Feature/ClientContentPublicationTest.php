@@ -27,6 +27,7 @@ class ClientContentPublicationTest extends TestCase
 
     public function test_a_draft_queues_automatically_when_scheduled_and_only_publishes_when_due(): void
     {
+        config(['services.meta.facebook_schedule_feed' => false]);
         Http::preventStrayRequests();
         Http::fake([
             'graph.facebook.com/*/120/photos*' => Http::response(['id' => '501']),
@@ -35,7 +36,7 @@ class ClientContentPublicationTest extends TestCase
         [$client, $item] = $this->draftForPublishing(['facebook']);
         config(['queue.default' => 'database']);
         $legacy = $client->contentItems()->create([
-            'title' => 'Old agenda item',
+            'caption' => 'Old agenda item',
             'format' => 'feed',
             'platforms' => ['facebook'],
             'media' => $item->media,
@@ -188,7 +189,6 @@ class ClientContentPublicationTest extends TestCase
 
         [$client, $item] = $this->draftForPublishing(['facebook', 'instagram'], $format, [$mime]);
         $this->patch(route('clients.content.update', [$client, $item]), [
-            'title' => $item->title,
             'format' => $format,
             'platforms' => $item->platforms,
             'music' => $this->musicTrack(),
@@ -223,7 +223,7 @@ class ClientContentPublicationTest extends TestCase
     {
         [$client, $item] = $this->draftForPublishing(['instagram'], 'story');
         $url = route('clients.content.update', [$client, $item]);
-        $attributes = ['title' => $item->title, 'format' => $item->format, 'platforms' => $item->platforms];
+        $attributes = ['format' => $item->format, 'platforms' => $item->platforms];
 
         $text = UploadedFile::fake()->createWithContent('note.txt', 'plain text');
         $this->patch($url, [
@@ -365,6 +365,7 @@ class ClientContentPublicationTest extends TestCase
 
     public function test_restarting_after_a_lost_worker_does_not_resend_a_publication_in_progress(): void
     {
+        config(['services.meta.facebook_schedule_feed' => false]);
         Http::preventStrayRequests();
         Http::fake();
         [$client, $item] = $this->draftForPublishing(['facebook']);

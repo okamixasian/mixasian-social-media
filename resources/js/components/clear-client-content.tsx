@@ -1,6 +1,6 @@
 import { useHttp } from '@inertiajs/react';
 import { Trash2, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +22,8 @@ type Summary = {
     legacy: number;
     scheduled: number;
     busy: boolean;
+    blocked: string | null;
+    remoteCount: number;
     version: string;
 };
 type Result = { deleted: number; cancelled: number; failedFiles: number };
@@ -38,13 +40,17 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
         count: 0,
         scheduled: 0,
     });
-    const allowed = summary && summary.count > 0 && !summary.busy;
+    const clearing = useRef(false);
+    const [completed, setCompleted] = useState(0);
+    const allowed =
+        summary && summary.count > 0 && !summary.busy && !summary.blocked;
     const error =
         form.errors.version ??
         form.errors.confirmation ??
         Object.values(form.errors)[0];
 
     async function loadSummary() {
+        setCompleted(0);
         setResult(null);
         setSummary(null);
         setFailure(false);
@@ -67,17 +73,54 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
 
     async function remove() {
         if (
+            clearing.current ||
             !allowed ||
             form.processing ||
             form.data.confirmation !== summary.name
         )
             return;
+        clearing.current = true;
         try {
-            const data = (await form.submit(clear(clientId))) as Result;
-            setResult(data);
-            setOpen(false);
+            let current = summary;
+            for (;;) {
+                form.transform(() => ({
+                    confirmation: summary.name,
+                    version: current.version,
+                    count: current.count,
+                    scheduled: current.scheduled,
+                }));
+                const data = (await form.submit(clear(clientId))) as
+                    | Result
+                    | { next: Summary }
+                    | undefined;
+                if (!data) {
+                    setFailure(true);
+                    return;
+                }
+                if (!('next' in data)) {
+                    if (data.deleted !== summary.count) {
+                        setFailure(true);
+                        return;
+                    }
+                    setResult({ ...data, cancelled: summary.scheduled });
+                    setOpen(false);
+                    return;
+                }
+                if (
+                    data.next.remoteCount !== current.remoteCount - 1 ||
+                    data.next.name !== summary.name ||
+                    data.next.count !== summary.count
+                ) {
+                    setFailure(true);
+                    return;
+                }
+                current = data.next;
+                setCompleted(summary.remoteCount - current.remoteCount);
+            }
         } catch {
             setFailure(true);
+        } finally {
+            clearing.current = false;
         }
     }
 
@@ -95,13 +138,19 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
             </h2>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-xl text-sm text-muted-foreground">
-                    Hapus seluruh konten klien ini secara permanen. Akun klien,
-                    koneksi Meta dan Upload Activity tetap tersimpan.
+                    Hapus konten individual dan postingan lama untuk klien ini.
+                    Akun klien, koneksi Meta, dan Upload Activity tetap
+                    tersimpan.
                 </p>
                 <Dialog
                     open={open}
                     onOpenChange={(next) => {
-                        if (form.processing || preview.processing) return;
+                        if (
+                            clearing.current ||
+                            form.processing ||
+                            preview.processing
+                        )
+                            return;
                         setOpen(next);
                         if (next) void loadSummary();
                     }}
@@ -144,6 +193,19 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
                                 void remove();
                             }}
                         >
+                            {summary?.blocked && !summary.busy && (
+                                <InputError
+                                    role="alert"
+                                    message={summary.blocked}
+                                />
+                            )}
+                            {completed > 0 && (
+                                <p role="status" className="text-sm">
+                                    Jadwal Facebook dibatalkan: {completed}.{' '}
+                                    {failure &&
+                                        'Periksa jumlah terbaru sebelum melanjutkan.'}
+                                </p>
+                            )}
                             {summary?.busy && (
                                 <p role="alert" className="text-sm">
                                     Publikasi sedang diproses. Tunggu hingga
@@ -155,10 +217,23 @@ export function ClearClientContent({ clientId }: { clientId: number }) {
                                     <div className="grid gap-2 text-sm leading-relaxed">
                                         <p>
                                             Penghapusan ini permanen. Draft,
-                                            jadwal konten, file media, riwayat
-                                            publikasi, dan insight terkait akan
-                                            dihapus dari Mixasian.
+                                            jadwal konten individual, file
+                                            media, riwayat publikasi, dan
+                                            insight terkait akan dihapus dari
+                                            Mixasian. Draf massal tetap
+                                            disimpan.
                                         </p>
+                                        {summary.remoteCount > 1 && (
+                                            <p>
+                                                Jadwal Facebook akan dibatalkan
+                                                satu per satu. Jika suatu
+                                                langkah gagal, pembatalan yang
+                                                sudah terkonfirmasi tetap
+                                                berlaku dan seluruh konten lokal
+                                                disimpan sampai langkah
+                                                terakhir.
+                                            </p>
+                                        )}
                                         <p>
                                             Postingan yang sudah tayang tetap
                                             tersedia dan dikelola langsung di

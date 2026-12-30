@@ -1,10 +1,10 @@
 import { Facebook, Instagram } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { ClientAgendaRows } from '@/components/client-agenda-list';
 import { ClientContentMedia } from '@/components/client-content-preview';
-import { CompactMonthCalendar } from '@/components/compact-month-calendar';
 import { ClientContentStatusBadge } from '@/components/client-content-status-badge';
+import { CompactMonthCalendar } from '@/components/compact-month-calendar';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -13,16 +13,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
     calendarDate,
     type CalendarDay,
     fullDate,
     scheduleCalendarDays,
     weekdays,
-    weekHourRows,
 } from '@/lib/calendar';
 import { formatWitaSlot } from '@/lib/client-content-time';
-import { weekdays as weekdayNames } from '@/types/client-content';
+import { contentLabel, publicationSummary } from '@/lib/content-label';
 import { cn } from '@/lib/utils';
 import type {
     ClientAgenda,
@@ -30,6 +30,7 @@ import type {
     MetaSummary,
     Slot,
 } from '@/types/client-content';
+import { platforms, weekdays as weekdayNames } from '@/types/client-content';
 
 type CalendarActions = {
     onPreview: (draft: ClientDraft) => void;
@@ -42,7 +43,7 @@ type CalendarViewProps = CalendarActions & {
     onDay: (date: string) => void;
 };
 
-const weekColumns = 'grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))]';
+const platformIcons = { facebook: Facebook, instagram: Instagram };
 
 export function ClientScheduleCalendar({
     agenda,
@@ -75,10 +76,16 @@ export function ClientScheduleCalendar({
                 onPreview={onPreview}
             />
             {!hasEntries && (
-                <p className="rounded-lg border border-dashed bg-card p-4 text-center text-sm text-muted-foreground">
+                <p
+                    className={cn(
+                        'rounded-lg border border-dashed bg-card p-4 text-center text-sm text-muted-foreground',
+                        agenda.view === 'week' &&
+                            '@max-[50rem]/week:grid @max-[50rem]/week:min-h-[60dvh] @max-[50rem]/week:place-items-center',
+                    )}
+                >
                     {agenda.view === 'month'
-                        ? 'No content scheduled this month.'
-                        : 'No content scheduled this week.'}
+                        ? 'Tidak ada konten terjadwal bulan ini.'
+                        : 'Tidak ada konten terjadwal minggu ini.'}
                 </p>
             )}
             {dayDetails && (
@@ -142,7 +149,7 @@ function CalendarDateButton({
                       : 'ghost'
             }
             size="icon"
-            aria-label={'View schedule for ' + label}
+            aria-label={'Lihat jadwal untuk ' + label}
             aria-current={current ? 'date' : undefined}
             aria-pressed={day.date === selectedDate}
             onClick={onClick}
@@ -160,75 +167,158 @@ function WeekCalendar({
     onDay,
     onPreview,
 }: CalendarViewProps) {
-    const rows = weekHourRows(days);
+    const isMobile = useIsMobile();
+    const hasEntries = days.some((day) => day.slots.length > 0);
 
     return (
         <section
-            data-week-timeline=""
-            aria-label="Weekly calendar"
-            className="max-h-[min(72vh,46rem)] min-w-0 overflow-y-auto rounded-lg border bg-card"
+            aria-label="Kalender mingguan"
+            className="grid min-w-0 grid-cols-1 @min-[50rem]/week:grid-cols-7 @min-[50rem]/week:divide-x @min-[50rem]/week:rounded-lg @min-[50rem]/week:border @min-[50rem]/week:bg-card"
         >
-            <div
-                className={cn(
-                    weekColumns,
-                    'sticky top-0 z-10 border-b bg-card',
-                )}
-            >
-                <span className="self-end px-1 pb-2 text-center text-[10px] font-medium text-muted-foreground">
-                    WITA
-                </span>
-                {days.map((day, index) => (
-                    <div
+            {days.map((day, index) => {
+                const selected = day.date === selectedDate;
+                if (isMobile && !selected) return null;
+
+                return (
+                    <section
                         key={day.date}
+                        aria-label={fullDate.format(calendarDate(day.date))}
                         className={cn(
-                            'grid min-w-0 justify-items-center gap-1 border-l py-1.5',
-                            day.date === today && 'bg-primary/5',
+                            'min-w-0 first:rounded-l-lg last:rounded-r-lg @min-[50rem]/week:block',
+                            !selected && 'hidden',
+                            selected && '@min-[50rem]/week:bg-primary/5',
                         )}
                     >
-                        <span className="text-[11px] font-medium text-muted-foreground">
+                        <header className="hidden items-center justify-center gap-1.5 border-b py-2 @min-[50rem]/week:flex">
                             <abbr
                                 title={weekdayNames[index]}
-                                className="no-underline"
+                                className="text-[11px] font-medium text-muted-foreground no-underline"
                             >
                                 {weekdays[index]}
                             </abbr>
-                        </span>
-                        <CalendarDateButton
-                            day={day}
-                            today={today}
-                            selectedDate={selectedDate}
-                            onClick={() => onDay(day.date)}
+                            <CalendarDateButton
+                                day={day}
+                                today={today}
+                                selectedDate={selectedDate}
+                                onClick={() => onDay(day.date)}
+                            />
+                        </header>
+                        <WeekDaySlots
+                            slots={day.slots}
+                            onPreview={onPreview}
+                            showEmpty={hasEntries}
                         />
-                    </div>
-                ))}
-            </div>
-            <div className={cn(weekColumns, 'auto-rows-[minmax(120px,auto)]')}>
-                {rows.map(({ hour, cells }) => (
-                    <Fragment key={hour}>
-                        <time className="border-b pt-1 pr-1.5 text-right text-[10px] text-muted-foreground tabular-nums">
-                            {String(hour).padStart(2, '0')}:00
-                        </time>
-                        {cells.map(({ date, slots }) => (
-                            <div
-                                key={date}
-                                className={cn(
-                                    '@container grid min-w-0 grid-cols-1 content-start gap-1 border-b border-l p-0.5',
-                                    date === today && 'bg-primary/5',
-                                )}
-                            >
-                                {slots.map((slot) => (
-                                    <CalendarSlot
-                                        key={slot.content.id}
-                                        slot={slot}
-                                        onPreview={onPreview}
-                                    />
-                                ))}
-                            </div>
-                        ))}
-                    </Fragment>
-                ))}
-            </div>
+                    </section>
+                );
+            })}
         </section>
+    );
+}
+
+function WeekDaySlots({
+    slots,
+    onPreview,
+    showEmpty,
+}: CalendarActions & { slots: Slot[]; showEmpty: boolean }) {
+    if (!slots.length) {
+        return showEmpty ? (
+            <p className="rounded-lg border border-dashed bg-card p-4 text-center text-sm text-muted-foreground @min-[50rem]/week:hidden">
+                Tidak ada konten terjadwal pada hari ini.
+            </p>
+        ) : null;
+    }
+
+    return (
+        <ol className="grid min-w-0 gap-2 @min-[50rem]/week:gap-1.5 @min-[50rem]/week:p-1.5">
+            {slots.map((slot) => (
+                <li key={slot.content.id} className="@container min-w-0">
+                    <WeekContentCard slot={slot} onPreview={onPreview} />
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+function WeekStatus({ status }: { status: string }) {
+    return (
+        <ClientContentStatusBadge
+            status={status}
+            className="min-w-0 shrink rounded px-1 py-0.5 text-center text-[10px] leading-tight wrap-anywhere whitespace-normal @min-[12rem]:px-2 @min-[12rem]:text-xs"
+        />
+    );
+}
+
+function WeekContentCard({
+    slot,
+    onPreview,
+}: CalendarActions & { slot: Slot }) {
+    const { content, time } = slot;
+    const { status, targets } = publicationSummary(content);
+    const label = contentLabel(content);
+
+    return (
+        <Button
+            type="button"
+            variant="outline"
+            title={label}
+            onClick={() => onPreview(content)}
+            className="grid h-auto w-full min-w-0 grid-cols-1 gap-1 rounded-lg bg-background px-1.5 py-1 text-left whitespace-normal shadow-xs hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary @min-[12rem]:gap-1.5 @min-[12rem]:px-3 @min-[12rem]:py-2"
+        >
+            <span className="sr-only">Pratinjau {label}. </span>
+            <span className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+                <time
+                    dateTime={slot.slot.replace(' ', 'T') + ':00+08:00'}
+                    aria-label={formatWitaSlot(slot.slot)}
+                    className="text-xs font-semibold whitespace-nowrap tabular-nums @min-[12rem]:text-sm"
+                >
+                    {time}{' '}
+                    <span className="text-[10px] font-medium text-muted-foreground @min-[12rem]:text-xs">
+                        WITA
+                    </span>
+                </time>
+                {status && <WeekStatus status={status} />}
+            </span>
+            <ClientContentMedia
+                format={content.format}
+                files={content.media}
+                cover={content.format === 'reels' ? content.coverUrl : null}
+                layout="calendar"
+                className="aspect-[3/2]"
+            />
+            <span
+                className={cn(
+                    'flex min-w-0 gap-1.5 text-xs',
+                    status ? 'flex-wrap items-center gap-x-3' : 'flex-col',
+                )}
+            >
+                {platforms.map(({ key, label }) => {
+                    const target = targets.find(
+                        ({ platform }) => platform === key,
+                    );
+                    if (!target) return null;
+                    const Icon = platformIcons[key];
+
+                    return (
+                        <span
+                            key={key}
+                            title={label}
+                            className="flex min-w-0 items-center gap-1"
+                        >
+                            <Icon
+                                className="size-3.5 shrink-0 text-muted-foreground @min-[12rem]:size-4"
+                                aria-hidden="true"
+                            />
+                            <span className="sr-only @min-[15rem]:not-sr-only">
+                                {label}
+                            </span>
+                            {!status && target.status && (
+                                <WeekStatus status={target.status} />
+                            )}
+                        </span>
+                    );
+                })}
+            </span>
+        </Button>
     );
 }
 
@@ -241,7 +331,7 @@ function MonthCalendar({
 }: CalendarViewProps) {
     return (
         <section
-            aria-label="Monthly calendar"
+            aria-label="Kalender bulanan"
             className="overflow-hidden rounded-lg border bg-card"
         >
             <div className="grid grid-cols-7 border-b bg-muted/40">
@@ -308,14 +398,14 @@ function CalendarDayDialog({
                         {fullDate.format(calendarDate(day.date))}
                     </DialogTitle>
                     <DialogDescription>
-                        All times are in WITA.
+                        Seluruh waktu dalam WITA.
                     </DialogDescription>
                 </DialogHeader>
                 {day.slots.length > 0 ? (
                     <ClientAgendaRows slots={day.slots} {...rowActions} />
                 ) : (
                     <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                        No content scheduled on this date.
+                        Tidak ada konten terjadwal pada tanggal ini.
                     </p>
                 )}
             </DialogContent>
@@ -327,15 +417,15 @@ function CalendarSlot({ slot, onPreview }: CalendarActions & { slot: Slot }) {
     const { content, time } = slot;
     const dateTime = slot.slot.replace(' ', 'T') + ':00+08:00';
 
-    const title = content.title.trim() || 'Untitled item';
+    const label = contentLabel(content);
 
     return (
         <Button
             type="button"
             variant="outline"
-            title={title}
+            title={label}
             aria-label={[
-                'Preview ' + title,
+                'Pratinjau ' + label,
                 formatWitaSlot(slot.slot),
                 ...content.platforms.map((platform) =>
                     platform === 'facebook' ? 'Facebook' : 'Instagram',
@@ -374,7 +464,7 @@ function CalendarSlot({ slot, onPreview }: CalendarActions & { slot: Slot }) {
                 )}
             </div>
             <span className="col-span-full w-full min-w-0 truncate text-[11px] leading-tight font-semibold @min-[7.25rem]:col-span-1">
-                {title}
+                {label}
             </span>
             <ClientContentStatusBadge
                 status={content.status}

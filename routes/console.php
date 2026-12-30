@@ -3,6 +3,8 @@
 use App\Jobs\ConfirmInstagramPublication;
 use App\Jobs\PublishClientContent;
 use App\Models\ClientContentPublication;
+use App\Services\MetaPublicationException;
+use App\Services\ScheduleClientContentPublication;
 use App\Services\SyncDuePublicationInsights;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -11,6 +13,34 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('content:reconcile {publication} {--client=} {--apply}', function (ScheduleClientContentPublication $service): int {
+    $publication = $this->argument('publication');
+    $client = $this->option('client');
+    $validId = static fn (mixed $value): bool => (is_int($value) || is_string($value)) && ctype_digit((string) $value);
+    if (! $validId($publication) || ($client !== null && ! $validId($client))) {
+        $this->error('Provide numeric publication and client IDs.');
+
+        return 1;
+    }
+    $target = ClientContentPublication::query()->with('contentItem.client.metaConnection')
+        ->when($client !== null, fn ($query) => $query->whereRelation('contentItem', 'client_id', $client))
+        ->whereKey($publication)->first();
+    if (! $target) {
+        $this->error('Publication not found.');
+
+        return 1;
+    }
+    try {
+        $this->line($service->reconcile($target, (bool) $this->option('apply')));
+    } catch (MetaPublicationException $error) {
+        $this->error('Verification failed. No changes made. '.$error->getMessage());
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Check one publication without resending it. Only --apply saves confirmed results.');
 
 Artisan::command('content:publish-due', function (): void {
     ClientContentPublication::query()->due()

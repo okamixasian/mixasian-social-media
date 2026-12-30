@@ -1,3 +1,4 @@
+import { contentLabel } from '@/lib/content-label';
 import { AlertCircleIcon, Copy, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useContentEditor } from '@/hooks/use-content-editor';
@@ -62,14 +63,13 @@ export function BulkScheduleItem({
     onRemove,
 }: Props) {
     const { content } = row;
-    const { media, title, format, platforms, caption } = content;
+    const { media, format, platforms } = content;
     const first = media[0];
     const url = usePreviewUrl(first);
     const cover = usePreviewUrl(content.cover);
-    const name = title.trim() || 'Tanpa judul';
+    const name = contentLabel(content);
     const label = 'Konten ' + number;
-    const scheduleIssue =
-        issue?.kind === 'conflict' || issue?.kind === 'schedule';
+    const scheduleIssue = issue?.kind === 'schedule';
     const issueId = 'bulk-issue-' + row.id;
     const validation = issue && (
         <Alert
@@ -135,11 +135,6 @@ export function BulkScheduleItem({
                                 {name}
                             </span>
                         </button>
-                        {format !== 'story' && caption.trim() && (
-                            <p className="line-clamp-2 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
-                                {caption}
-                            </p>
-                        )}
                         <p className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground">
                             {platforms.map((platform) => {
                                 const account =

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\GenerateTestContentRequest;
 use App\Models\Client;
 use App\Models\ClientContentItem;
 use App\Models\ClientContentPublication;
@@ -11,11 +10,14 @@ use App\Services\ClientAgenda;
 use App\Services\ClientContentFiles;
 use App\Services\ClientInsights;
 use App\Services\ClientMetaSession;
+use App\Services\FacebookReelCover;
+use App\Services\FacebookSchedule;
 use App\Services\MetaGraph;
 use App\Services\ScheduleClientContentPublication;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -79,14 +81,6 @@ class ClientWorkspaceController extends Controller
             'canManage' => $canManage,
             'canShareSchedule' => $request->user()->can('share-client-schedule'),
             'directMediaUpload' => $this->files->usesDirectUploads(),
-            'testGenerator' => $tab === 'content' && $client->is_active && $request->user()->can('generate-test-content')
-                ? [
-                    'today' => $today->toDateString(),
-                    'end' => $today->addDays(6)->toDateString(),
-                    'maxItems' => GenerateTestContentRequest::MAX_ITEMS,
-                    'maxDays' => GenerateTestContentRequest::MAX_DAYS,
-                ]
-                : null,
             'tab' => $tab,
             'insights' => $tab === 'insight' ? $insights->data(
                 $client,
@@ -120,9 +114,18 @@ class ClientWorkspaceController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, Client $client): RedirectResponse
+    public function updateStatus(Request $request, Client $client, FacebookSchedule $facebook): RedirectResponse
     {
-        $client->update($request->validate(['is_active' => ['required', 'boolean']]));
+        $data = $request->validate(['is_active' => ['required', 'boolean']]);
+        $client = DB::transaction(function () use ($client, $data, $facebook): Client {
+            $locked = Client::query()->lockForUpdate()->findOrFail($client->id);
+            if ($locked->is_active && ! $data['is_active']) {
+                $facebook->cancelForClient($locked, 'is_active', 'deactivate');
+            }
+            $locked->update($data);
+
+            return $locked;
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __($client->is_active ? 'Client activated.' : 'Client deactivated.')]);
 
@@ -141,7 +144,7 @@ class ClientWorkspaceController extends Controller
         $proposedAt = $item->proposed_at?->toImmutable()->timezone(ClientContentItem::TIMEZONE);
 
         return [
-            ...$item->only(['id', 'title', 'format', 'status', 'platforms', 'caption', 'link_label']),
+            ...$item->only(['id', 'format', 'status', 'platforms', 'caption', 'link_label']),
             'author' => $item->author?->name,
             'insightUrl' => $item->publications->contains('status', 'published')
                 ? route('clients.show', ['client' => $client, 'tab' => 'insight', 'insight_post' => $item->id], absolute: false)
@@ -149,6 +152,7 @@ class ClientWorkspaceController extends Controller
             'proposedAt' => $proposedAt?->format('d M Y, H:i'),
             'proposedAtIso' => $proposedAt?->toIso8601String(),
             'canPublish' => $item->status === 'draft' && $item->media !== [] && $client->is_active && ($item->proposed_at?->isFuture() ?? false),
+            'cancellation' => $item->cancellation($client),
             'canEditScheduled' => $this->publication->scheduledEditError($client, $item) === null,
             'canReschedule' => $this->canReschedule($client, $item),
             'publications' => $item->publications->map(fn (ClientContentPublication $publication): array => [
@@ -159,8 +163,10 @@ class ClientWorkspaceController extends Controller
                     $publication->platform === 'instagram' && $publication->account_id === $connection->instagram_account_id => '@'.$connection->instagram_username,
                     default => null,
                 },
-                'status' => $publication->status,
+                'status' => $publication->wasCancelled() ? 'cancelled' : $publication->status,
                 'postId' => $publication->post_id,
+                'refreshId' => $publication->canRefreshStatus($item) ? $publication->id : null,
+                'coverMessage' => FacebookReelCover::message($item, $publication),
                 'error' => $publication->error,
             ])->values()->all(),
             'media' => array_map(fn (array $file, int $index) => [
@@ -173,6 +179,7 @@ class ClientWorkspaceController extends Controller
                 'name' => $item->music['name'],
                 'url' => $this->assetUrl($client, $item, 'music', $item->music['path']),
             ],
+            'musicVideoReady' => $item->music !== null && $item->music_rendered_at !== null,
         ];
     }
 

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink, Image } from 'lucide-react';
+import { contentLabel } from '@/lib/content-label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -95,7 +96,7 @@ export function ClientInsightView({
                                 id="insight-post-title"
                                 className="text-xl font-semibold wrap-anywhere"
                             >
-                                {detail.title}
+                                {contentLabel(detail)}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 {formatLabels[detail.format]} · Insight
@@ -273,7 +274,7 @@ export function ClientInsightView({
                                                     })}
                                                     className="rounded-sm font-medium underline-offset-4 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:outline-none"
                                                 >
-                                                    {post.title}
+                                                    {contentLabel(post)}
                                                 </Link>
                                                 <p className="mt-0.5 text-xs font-normal text-muted-foreground">
                                                     {formatLabels[post.format]}

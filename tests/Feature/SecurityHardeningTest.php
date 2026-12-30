@@ -53,7 +53,6 @@ class SecurityHardeningTest extends TestCase
 
         $client->contentItems()->create([
             'user_id' => $admin->id,
-            'title' => 'Existing item',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'media' => [['path' => $existingPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -61,7 +60,6 @@ class SecurityHardeningTest extends TestCase
 
         $draft = $client->contentItems()->create([
             'user_id' => $member->id,
-            'title' => 'Member draft',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'media' => [['path' => "client-content/{$client->id}/draft/photo.jpg", 'name' => 'draft.jpg', 'mime' => 'image/jpeg']],
@@ -69,7 +67,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->actingAs($member)
             ->post(route('clients.content.store', $client), [
-                'title' => 'Attempted delete',
                 'format' => 'feed',
                 'platforms' => ['instagram'],
                 'slot' => '2020-01-01 00:00',
@@ -81,7 +78,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->actingAs($member)
             ->patch(route('clients.content.update', [$client, $draft]), [
-                'title' => 'Attempted delete on update',
                 'format' => 'feed',
                 'platforms' => ['instagram'],
                 'remote_media' => [['path' => $existingPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],
@@ -111,7 +107,6 @@ class SecurityHardeningTest extends TestCase
         // Another team member cannot claim uploader's presigned path.
         $this->actingAs($other)
             ->post(route('clients.content.store', $client), [
-                'title' => 'Stolen upload',
                 'format' => 'feed',
                 'platforms' => ['instagram'],
                 'remote_media' => [['path' => $path, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],
@@ -123,7 +118,6 @@ class SecurityHardeningTest extends TestCase
         // Original uploader consumes reservation on save.
         $this->actingAs($uploader)
             ->post(route('clients.content.store', $client), [
-                'title' => 'Valid upload',
                 'format' => 'feed',
                 'platforms' => ['instagram'],
                 'remote_media' => [['path' => $path, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],
@@ -133,7 +127,6 @@ class SecurityHardeningTest extends TestCase
         // Reservation cannot be reused by a second item.
         $this->actingAs($uploader)
             ->post(route('clients.content.store', $client), [
-                'title' => 'Reused upload',
                 'format' => 'feed',
                 'platforms' => ['instagram'],
                 'remote_media' => [['path' => $path, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],

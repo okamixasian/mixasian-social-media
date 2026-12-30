@@ -61,7 +61,7 @@
         "dev:tunnel": [
             "Composer\\Config::disableProcessTimeout",
             "@putenv FORCE_COLOR=1",
-            "npx concurrently -c \"blue.bold,cyan.bold\" \"composer run dev\" \"composer run tunnel\" --names=\"app,tunnel\""
+            "npx concurrently -c \"blue.bold,cyan.bold\" \"composer run dev\" \"composer run tunnel-ngrok\" --names=\"app,tunnel\""
         ],
         "tunnel": [
             "Composer\\Config::disableProcessTimeout",

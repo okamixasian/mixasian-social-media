@@ -4,7 +4,6 @@ import type { ClientPlatform, ContentFormat } from '@/types/client-content';
 import type { DraftFilePreview } from '@/components/client-draft-file-drop';
 import { syncDraftPreviews } from '@/lib/content-editor';
 export type DraftForm = {
-    title: string;
     format: ContentFormat;
     platforms: ClientPlatform[];
     caption: string;

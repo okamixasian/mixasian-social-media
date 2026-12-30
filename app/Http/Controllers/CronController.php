@@ -123,7 +123,7 @@ class CronController extends Controller
         }
 
         try {
-            $publishResults = ['published' => 0, 'waiting' => 0, 'review' => 0, 'failed' => 0, 'skipped' => 0, 'needs_render' => 0];
+            $publishResults = ['published' => 0, 'scheduled' => 0, 'waiting' => 0, 'review' => 0, 'failed' => 0, 'skipped' => 0, 'needs_render' => 0];
             $needsExternalRender = $files->isRemote() && ! $renderer->canRunProcesses();
             $deferredItemIds = [];
 

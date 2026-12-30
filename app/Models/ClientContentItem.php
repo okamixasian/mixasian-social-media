@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $client_id
- * @property string $title
  * @property string $format
  * @property string $status
  * @property list<string> $platforms
@@ -24,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $music_rendered_at
  * @property CarbonImmutable|null $proposed_at
  */
-#[Fillable(['user_id', 'title', 'format', 'platforms', 'caption', 'link_label', 'media', 'cover', 'music', 'proposed_at'])]
+#[Fillable(['user_id', 'format', 'platforms', 'caption', 'link_label', 'media', 'cover', 'music', 'proposed_at'])]
 #[Hidden(['media', 'cover', 'music'])]
 class ClientContentItem extends Model
 {
@@ -74,12 +73,61 @@ class ClientContentItem extends Model
         return $musicVideo === null ? $this->media : [$musicVideo];
     }
 
+    /** @return array{scope: string|null, reason: string|null, version: string}|null */
+    public function cancellation(Client $client): ?array
+    {
+        if (in_array($this->status, ['draft', 'published'], true)) {
+            return null;
+        }
+
+        $targets = $this->publications->sortBy('id');
+        $version = hash('sha256', serialize([
+            $this->id, $this->format, $this->proposed_at?->timestamp, $this->media, $this->cover, $this->music, $this->caption,
+            $targets->map(fn (ClientContentPublication $target) => [...$target->only([
+                'id', 'platform', 'account_id', 'status', 'facebook_schedule_id', 'post_id',
+            ]), 'remote_ids' => $target->uploadIds()])->values()->all(),
+        ]));
+        $scope = null;
+        $reason = null;
+        if ($targets->isEmpty() || $targets->pluck('platform')->sort()->values()->all() !== collect($this->platforms)->sort()->values()->all()) {
+            $reason = 'The scheduled destinations are incomplete. Review the publication results.';
+        } else {
+            $blocked = $targets->first(fn (ClientContentPublication $target) => ! $target->canCancel() && ! $target->failedBeforePublication());
+            if (! $blocked) {
+                $scope = 'all';
+            } else {
+                $reason = $blocked->blockReason();
+                if ($blocked->hasPublished() || $blocked->status === 'review') {
+                    $scope = $targets->first(fn (ClientContentPublication $target) => $target->canCancel())?->platform;
+                }
+            }
+        }
+
+        if ($scope === 'all' || $scope === 'facebook') {
+            $facebook = $targets->firstWhere('platform', 'facebook');
+            $error = $facebook?->facebookChangeError($this, $client->metaConnection);
+            if ($error !== null) {
+                $scope = null;
+                $reason = $error;
+            }
+        }
+
+        return compact('scope', 'reason', 'version');
+    }
+
     public function refreshPublicationStatus(): void
     {
         $statuses = $this->publications()->pluck('status');
+        if ($statuses->isEmpty()) {
+            return;
+        }
+
         $status = match (true) {
-            $statuses->intersect(ClientContentPublication::ACTIVE_STATUSES)->isNotEmpty() => 'publishing',
+            $statuses->intersect(['processing', 'waiting', 'sending'])->isNotEmpty() => 'publishing',
             $statuses->contains('review') => 'needs_review',
+            $statuses->every(fn (string $status): bool => $status === 'pending') => 'scheduled',
+            $statuses->contains('pending') && $this->proposed_at?->isFuture() => 'scheduled',
+            $statuses->contains('pending') => 'publishing',
             $statuses->every(fn (string $status): bool => $status === 'published') => 'published',
             $statuses->contains('published') => 'partially_published',
             default => 'failed',

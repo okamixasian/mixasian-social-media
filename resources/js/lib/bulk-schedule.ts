@@ -32,7 +32,6 @@ export function newRow(
         manualSlot: false,
         manualPlatforms: false,
         content: {
-            title: file?.name.replace(/\.[^.]+$/, '').slice(0, 120) ?? '',
             format: file && /\.mp4$/i.test(file.name) ? 'reels' : 'feed',
             platforms,
             caption: '',
@@ -67,10 +66,30 @@ export function batchRangeError({ start, end }: BatchDateRange) {
     return undefined;
 }
 
+export function reviewContentCount(
+    rows: readonly BatchRow[],
+    range: BatchDateRange,
+) {
+    const count = String(rows.length);
+    if (batchRangeError(range)) return count;
+
+    // Bandingkan tanggal kalender pada tengah malam UTC.
+    const start = Date.parse(range.start);
+    const end = Date.parse(range.end);
+    if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        new Date(start).toISOString().slice(0, 10) !== range.start ||
+        new Date(end).toISOString().slice(0, 10) !== range.end
+    )
+        return count;
+
+    return `${count} / ${(end - start) / 86_400_000 + 1}`;
+}
+
 export function availableSlots(
     range: BatchDateRange,
     time: string,
-    occupied: Set<string>,
     now: string,
 ): string[] {
     if (batchRangeError(range) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
@@ -82,7 +101,7 @@ export function availableSlots(
         const date = cursor.toISOString().slice(0, 10);
         if (date > range.end) break;
         const slot = date + ' ' + time;
-        if (slot > now && !occupied.has(slot)) slots.push(slot);
+        if (slot > now) slots.push(slot);
         cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return slots;
@@ -139,6 +158,7 @@ export function applyRowChanges(
 export type BatchErrors = Record<number, Record<string, string>>;
 
 export type BulkDraftSummary = {
+    version: string;
     range: BatchDateRange;
     time: string | null;
     count: number;
@@ -277,7 +297,6 @@ function restoreRows(draft: BulkDraft, files: (File | null)[]): BatchRow[] {
             manualPlatforms: item.manualPlatforms,
             content: {
                 ...row.content,
-                title: item.title ?? '',
                 caption: item.caption ?? '',
                 link_label: item.link_label ?? '',
                 format: item.format,
@@ -293,20 +312,14 @@ function restoreRows(draft: BulkDraft, files: (File | null)[]): BatchRow[] {
 }
 
 export type ReviewIssue = {
-    kind: 'conflict' | 'schedule' | 'content';
+    kind: 'schedule' | 'content';
     message: string;
-};
-
-const slotConflict: ReviewIssue = {
-    kind: 'conflict',
-    message: 'This time slot is already booked. Choose another one.',
 };
 
 export function primaryIssue(
     local: ReviewIssue[],
     server?: Record<string, string>,
 ): ReviewIssue | undefined {
-    if (server?.slot === slotConflict.message) return slotConflict;
     if (local.length) return local[0];
 
     const first = Object.entries(server ?? {})[0];
@@ -315,14 +328,8 @@ export function primaryIssue(
     return { kind: field === 'slot' ? 'schedule' : 'content', message };
 }
 
-export function issues(
-    row: BatchRow,
-    rows: BatchRow[],
-    occupied: Set<string>,
-    now: string,
-    hasTime = true,
-) {
-    const { media, title, slot, platforms, cover, music, format } = row.content;
+export function issues(row: BatchRow, now: string, hasTime = true) {
+    const { media, slot, platforms, cover, music, format } = row.content;
     const errors: ReviewIssue[] = [];
     function scheduleError(message: string) {
         errors.push({ kind: 'schedule', message });
@@ -337,17 +344,9 @@ export function issues(
                 ? 'Jam otomatis tidak tersedia. Perpanjang rentang atau pilih jam manual.'
                 : 'Tentukan jam tayang untuk konten ini.',
         );
-    } else {
-        if (
-            occupied.has(slot) ||
-            rows.some(
-                (other) => other.id !== row.id && other.content.slot === slot,
-            )
-        )
-            errors.push(slotConflict);
-        else if (slot <= now) scheduleError('Pilih waktu yang akan datang.');
+    } else if (slot <= now) {
+        scheduleError('Pilih waktu yang akan datang.');
     }
-    if (!title.trim()) contentError('Masukkan judul.');
     if (!platforms.length) contentError('Pilih akun.');
     if (!media.length) contentError('Tambahkan media.');
     const files = [
@@ -403,7 +402,6 @@ export function batchPayload(rows: BatchRow[]) {
     }
     const items = rows.map(({ content }) => {
         const {
-            title,
             caption,
             link_label,
             format,
@@ -414,7 +412,6 @@ export function batchPayload(rows: BatchRow[]) {
             music,
         } = content;
         return {
-            title,
             caption,
             link_label,
             format,

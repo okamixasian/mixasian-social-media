@@ -9,7 +9,6 @@ import {
 function form(overrides = {}) {
     return {
         format: 'reels',
-        title: 'Test',
         caption: '',
         link_label: '',
         platforms: ['instagram'],
@@ -153,5 +152,5 @@ void test('musicPreparation caches successful output and reports errors cleanly'
             errorMessage = message;
         },
     );
-    assert.match(errorMessage, /fallback server/i);
+    assert.match(errorMessage, /Gagal memuat pemroses video/i);
 });

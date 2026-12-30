@@ -133,7 +133,7 @@ class CreateClientContent
         }
 
         $this->forgetPresignedPaths($client, $ownedRemotePaths);
-        $this->files->delete(array_column($replaced, 'path'));
+        $this->files->removeUnused($client, array_column($replaced, 'path'));
 
         return $slot;
     }
@@ -291,7 +291,7 @@ class CreateClientContent
     private function contentFields(array $data): array
     {
         return [
-            ...Arr::only($data, ['title', 'format', 'platforms']),
+            ...Arr::only($data, ['format', 'platforms']),
             'caption' => $data['caption'] ?? null,
             'link_label' => $data['link_label'] ?? null,
         ];
@@ -316,7 +316,7 @@ class CreateClientContent
     public function savePublishingTime(Client $client, ClientContentItem $item, CarbonImmutable $slot, string $mediaField): void
     {
         $this->validateAvailableClient($client, 'slot');
-        $item->proposed_at = $this->availableSlot($client, $slot, $item->id);
+        $item->proposed_at = $this->validatePublishingTime($slot);
 
         if ($item->status === 'draft') {
             $this->publication->schedule($client, $item, 'slot');
@@ -325,9 +325,7 @@ class CreateClientContent
         }
 
         $this->publication->validateReady($client, $item, $mediaField);
-        if ($item->isDirty('proposed_at')) {
-            $item->publications()->where('status', 'pending')->update(['available_at' => $item->proposed_at]);
-        }
+        $this->publication->updateSchedule($client, $item);
         $item->save();
     }
 
@@ -336,18 +334,13 @@ class CreateClientContent
         return CarbonImmutable::parse($value, ClientContentItem::TIMEZONE);
     }
 
-    private function availableSlot(Client $client, CarbonImmutable $slot, ?int $contentId = null): CarbonImmutable
+    public function validatePublishingTime(CarbonImmutable $slot): CarbonImmutable
     {
         if (! $slot->isFuture()) {
-            throw ValidationException::withMessages(['slot' => __('This slot is no longer available. Choose another slot.')]);
+            throw ValidationException::withMessages(['slot' => __('Choose a future publishing time (WITA).')]);
         }
 
-        $utc = $slot->utc();
-        if ($client->contentItems()->where('proposed_at', $utc)->when($contentId !== null, fn ($query) => $query->whereKeyNot($contentId))->exists()) {
-            throw ValidationException::withMessages(['slot' => __('This time slot is already booked. Choose another one.')]);
-        }
-
-        return $utc;
+        return $slot->utc();
     }
 
     public function validateAvailableClient(Client $client, string $field = 'media'): void
@@ -382,12 +375,11 @@ class CreateClientContent
     {
         $item = $lockedClient->contentItems()->create([
             ...$this->contentFields($data),
-            'title' => $data['title'] ?? 'Untitled draft',
             'user_id' => $user->getAuthIdentifier(),
             'media' => $media,
             'cover' => $cover,
             'music' => $music,
-            'proposed_at' => $slot ? $this->availableSlot($lockedClient, $slot) : null,
+            'proposed_at' => $slot ? $this->validatePublishingTime($slot) : null,
         ]);
 
         if ($recordVideo) {

@@ -19,6 +19,12 @@ class InstagramCarouselTest extends TestCase
     use CreatesPublicationFixtures;
     use LazilyRefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.meta.facebook_schedule_feed' => false]);
+    }
+
     public function test_instagram_allows_a_slow_photo_fetch_and_checkpoints_before_polling(): void
     {
         [$client, $item] = $this->draftForPublishing(['instagram']);
@@ -128,7 +134,9 @@ class InstagramCarouselTest extends TestCase
         $targets = $item->publications()->get()->keyBy('platform');
         $ig = $targets['instagram'];
         Http::fake([
-            'graph.facebook.com/*/120/photos*' => Http::response(['id' => '101']),
+            'graph.facebook.com/*/120/photos*' => Http::sequence()
+                ->push(['id' => '101'])->push(['id' => '102'])->push(['id' => '103'])
+                ->push(['id' => '104'])->push(['id' => '105']),
             'graph.facebook.com/*/120/feed*' => Http::response(['id' => '120_102']),
             'graph.facebook.com/*/230/media?*' => Http::sequence()
                 ->push(['id' => '711'])->push(['id' => '712'])->pushFailedConnection()

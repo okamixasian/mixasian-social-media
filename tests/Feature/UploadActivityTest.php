@@ -58,7 +58,8 @@ class UploadActivityTest extends TestCase
             ->where('uploads.data.0.time', '00:00')
             ->where('uploads.data.0.clientName', $client->name)
             ->where('uploads.data.0.uploaderName', $member->name)
-            ->where('uploads.data.0.title', 'Morning')
+            ->where('uploads.data.0.caption', 'Morning')
+            ->missing('uploads.data.0.title')
             ->where('uploads.data.0.format', 'reels')
             ->where('uploads.data.0.detailsUrl', route('clients.show', [
                 'client' => $client, 'tab' => 'content', 'preview' => $item->id,
@@ -82,7 +83,7 @@ class UploadActivityTest extends TestCase
         $this->travel(1)->second();
 
         $this->actingAs($editor)->patch(route('clients.content.update', [$client, $draft]), [
-            ...$this->video(), 'title' => 'Evening', 'format' => $replacementFormat,
+            ...$this->video(), 'caption' => 'Evening', 'format' => $replacementFormat,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         Storage::disk('local')->assertMissing($original);
@@ -91,7 +92,7 @@ class UploadActivityTest extends TestCase
             ->where('counts.2026-12-13', 1)
             ->where('counts.2026-12-14', 1)
             ->where('uploads.total', 1)
-            ->where('uploads.data.0.title', 'Evening')
+            ->where('uploads.data.0.caption', $replacementFormat === 'story' ? null : 'Evening')
             ->where('uploads.data.0.format', $replacementFormat)
             ->where('uploads.data.0.uploaderName', $editor->name));
 
@@ -101,7 +102,7 @@ class UploadActivityTest extends TestCase
                 ->where('counts.2026-12-13', 1)
                 ->where('uploads.data.0.time', '23:59')
                 ->where('uploads.data.0.uploaderName', $author->name)
-                ->where('uploads.data.0.title', 'Morning')
+                ->where('uploads.data.0.caption', null)
                 ->where('uploads.data.0.format', 'reels')
                 ->where('uploads.data.0.detailsUrl', null));
     }
@@ -126,7 +127,7 @@ class UploadActivityTest extends TestCase
         $item = $client->contentItems()->sole();
 
         $this->patch(route('clients.content.update', [$client, $item]), [
-            'format' => 'reels', 'title' => 'Morning', 'caption' => 'Revised', 'platforms' => ['facebook'],
+            'format' => 'reels', 'caption' => 'Revised', 'platforms' => ['facebook'],
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->put(route('clients.content.schedule', [$client, $item]), ['slot' => '2026-12-14 09:30'])
             ->assertRedirect()->assertSessionHasNoErrors();
@@ -143,7 +144,7 @@ class UploadActivityTest extends TestCase
         $image = UploadedFile::fake()->create('image.png', 8, 'image/png');
 
         $this->post(route('clients.content.store', $client), [
-            'title' => 'Photo', 'format' => 'story', 'platforms' => ['facebook'], 'media' => [$image],
+            'format' => 'story', 'platforms' => ['facebook'], 'media' => [$image],
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('clients.content.store', $client), [
             ...$this->video(), 'media' => [UploadedFile::fake()->create('invalid.mp4', 1, 'text/plain')],
@@ -192,8 +193,8 @@ class UploadActivityTest extends TestCase
         [$member, $colleague, $other] = User::factory()->count(3)->create();
         $member->assignedClients()->attach([$first->id, $second->id]);
         $colleague->assignedClients()->attach($first);
-        VideoUpload::factory()->recycle([$first, $member])->create(['title' => 'Own upload']);
-        VideoUpload::factory()->recycle([$first, $colleague])->create(['title' => 'Team upload']);
+        VideoUpload::factory()->recycle([$first, $member])->create(['format' => 'reels']);
+        VideoUpload::factory()->recycle([$first, $colleague])->create(['format' => 'story']);
         VideoUpload::factory()->recycle([$second, $member])->create();
         VideoUpload::factory()->recycle([$private, $other])->create();
         VideoUpload::factory()->recycle([$private, $member])->create();
@@ -207,7 +208,7 @@ class UploadActivityTest extends TestCase
             ->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('filters.client', $first->id)->where('filters.uploader', $member->id)
             ->where('counts.2026-12-13', 1)->where('counts.2026-12-14', 1)
-            ->where('uploads.total', 1)->where('uploads.data.0.title', 'Own upload'));
+            ->where('uploads.total', 1)->where('uploads.data.0.uploaderName', $member->name)->where('uploads.data.0.format', 'reels'));
 
         $this->get(route('upload-activity', ['client' => $private->id]))->assertNotFound();
         $this->get(route('upload-activity', ['uploader' => $other->id]))->assertNotFound();
@@ -225,11 +226,11 @@ class UploadActivityTest extends TestCase
             ->assertRedirect(route('upload-activity'))->assertSessionHasErrors(['date', 'client', 'uploader']);
     }
 
-    /** @return array{title: string, format: string, platforms: list<string>, media: list<UploadedFile>} */
+    /** @return array{caption: string, format: string, platforms: list<string>, media: list<UploadedFile>} */
     private function video(): array
     {
         return [
-            'title' => 'Morning',
+            'caption' => 'Morning',
             'format' => 'reels',
             'platforms' => ['instagram', 'facebook'],
             'media' => [UploadedFile::fake()->create('clip.mp4', 100, 'video/mp4')],

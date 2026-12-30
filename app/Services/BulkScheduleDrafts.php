@@ -20,6 +20,11 @@ use Throwable;
  */
 final class BulkScheduleDrafts
 {
+    public const ITEM_FIELDS = [
+        'format', 'platforms', 'caption', 'link_label', 'media', 'cover',
+        'music', 'slot', 'manualSlot', 'manualPlatforms',
+    ];
+
     private function owned(Client $client, User $user): Builder
     {
         return DB::table('bulk_schedule_drafts')->where('client_id', $client->id)->where('user_id', $user->id);
@@ -35,8 +40,13 @@ final class BulkScheduleDrafts
 
         $batch = json_decode($record->batch, true, flags: JSON_THROW_ON_ERROR);
 
+        $items = [];
+        foreach ($batch['items'] as $item) {
+            $items[] = Arr::only($item, self::ITEM_FIELDS);
+        }
+
         return [
-            'items' => $batch['items'],
+            'items' => $items,
             'defaults' => $batch['defaults'],
             'uploadFormat' => $batch['uploadFormat'],
             'files' => $batch['files'],
@@ -64,6 +74,7 @@ final class BulkScheduleDrafts
     public function summary(array $draft): array
     {
         return [
+            'version' => $draft['version'],
             'count' => count($draft['items']),
             'range' => $draft['defaults']['range'],
             'time' => $draft['defaults']['time'],
@@ -81,7 +92,7 @@ final class BulkScheduleDrafts
 
     public function stale(): never
     {
-        throw ValidationException::withMessages(['batch' => 'Draf sudah berubah atau dijadwalkan. Buka kembali dari Konten.']);
+        throw ValidationException::withMessages(['batch' => 'This draft was changed, scheduled, or deleted. Check Bulk Drafts in Content.']);
     }
 
     /** @param list<string> $references
@@ -181,15 +192,39 @@ final class BulkScheduleDrafts
         }
     }
 
-    // Called inside ScheduleContentBatch's transaction, while the client is locked.
+    public function delete(Client $client, User $user, string $version): void
+    {
+        DB::transaction(function () use ($client, $user, $version): void {
+            $locked = Client::query()->visibleTo($user)->whereKey($client->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->is_active) {
+                throw ValidationException::withMessages(['batch' => 'Activate this client before deleting a bulk draft.']);
+            }
+
+            $this->consume($locked, $user, $version);
+        });
+    }
+
+    // Both scheduling and deletion hold the client lock until the transaction commits.
     public function consume(Client $client, User $user, string $version): void
     {
         $draft = $this->find($client, $user);
-        if (! $draft || $draft['version'] !== $version || $this->owned($client, $user)->where('version', $version)->delete() !== 1) {
+        if (! $draft || $draft['version'] !== $version) {
             $this->stale();
         }
 
-        $this->cleanupAfterCommit(array_column($draft['files'], 'path'));
+        $directory = $client->contentStorageDirectory().'/bulk-drafts/'.$user->id;
+        $paths = array_column($draft['files'], 'path');
+        foreach ($paths as $path) {
+            if (dirname($path) !== $directory || str_contains($path, '\\') || in_array(basename($path), ['.', '..'], true)) {
+                throw ValidationException::withMessages(['batch' => 'Could not verify draft file ownership. The draft was kept.']);
+            }
+        }
+
+        if ($this->owned($client, $user)->where('version', $version)->delete() !== 1) {
+            $this->stale();
+        }
+
+        $this->cleanupAfterCommit($paths);
     }
 
     /** @return list<string> */

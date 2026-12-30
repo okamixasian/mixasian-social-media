@@ -119,7 +119,7 @@ class ClientScheduleShareTest extends TestCase
         $path = $client->contentStorageDirectory().'/'.$status.'.jpg';
         Storage::disk('local')->put($path, 'preview');
         $content = $client->contentItems()->create([
-            'title' => 'Photo',
+            'caption' => 'Photo',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'proposed_at' => $status === 'draft' ? '2026-12-16 17:00:00' : '2026-12-16 16:30:00',

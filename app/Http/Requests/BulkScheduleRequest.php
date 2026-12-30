@@ -37,8 +37,7 @@ class BulkScheduleRequest extends FormRequest
 
     public static function itemLimit(): int
     {
-        // Reserve one destination field, then 19 scalar inputs per full carousel:
-        // title, format, caption, link, slot, 2 platforms, 10 files, cover and music.
+        // Keep the existing allowance for a full carousel and multipart overhead.
         return max(0, intdiv((int) ini_get('max_input_vars') - 1, 19));
     }
 
@@ -56,19 +55,13 @@ class BulkScheduleRequest extends FormRequest
             'uploads' => ['required_without:references', 'array', 'list', 'max:'.$limit],
             'uploads.*' => ['required', $remote ? 'array:path,name,mime,size' : 'file'],
             'items' => ['required', 'array', 'list', 'max:'.self::itemLimit()],
-            'items.*' => ['required', 'array:title,format,platforms,caption,link_label,media,cover,music,slot'],
-            'items.*.slot' => ['required', 'date_format:Y-m-d H:i', 'distinct'],
+            'items.*' => ['required', 'array:format,platforms,caption,link_label,media,cover,music,slot'],
+            'items.*.slot' => ['required', 'date_format:Y-m-d H:i'],
             'items.*.media' => ['required', 'array', 'list', 'max:10'],
             'items.*.media.*' => ['required', 'integer', 'min:0'],
             'items.*.cover' => ['nullable', 'integer', 'min:0'],
             'items.*.music' => ['nullable', 'integer', 'min:0'],
         ];
-    }
-
-    /** @return array<string,string> */
-    public function messages(): array
-    {
-        return ['items.*.slot.distinct' => 'This time slot is already booked. Choose another one.'];
     }
 
     /** @return list<Closure(Validator): void> */

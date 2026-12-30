@@ -42,7 +42,6 @@ trait CreatesPublicationFixtures
         $this->actingAs($user);
         $item = $client->contentItems()->create([
             'user_id' => $user->id,
-            'title' => 'Scheduled content',
             'format' => $format,
             'caption' => 'Scheduled caption',
             'platforms' => $platforms,

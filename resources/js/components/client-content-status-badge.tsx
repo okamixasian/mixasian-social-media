@@ -11,6 +11,8 @@ const statusColors: Record<string, string> = {
         'border-amber-600/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
     needs_review:
         'border-amber-600/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+    waiting_for_confirmation:
+        'border-amber-600/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
 };
 
 const statusLabels: Record<string, string> = {
@@ -24,6 +26,7 @@ const statusLabels: Record<string, string> = {
     pending: 'Menunggu',
     processing: 'Diproses',
     waiting: 'Menunggu giliran',
+    waiting_for_confirmation: 'Menunggu konfirmasi',
     sending: 'Mengirim',
     review: 'Perlu ditinjau',
 };

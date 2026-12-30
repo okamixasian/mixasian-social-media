@@ -61,7 +61,7 @@ class BulkScheduleDraftTest extends TestCase
     private function row(array $overrides = []): array
     {
         return [...[
-            'format' => 'feed', 'title' => 'Private batch', 'caption' => 'Sample caption', 'link_label' => '',
+            'format' => 'feed', 'caption' => 'Sample caption', 'link_label' => '',
             'platforms' => ['instagram', 'facebook'], 'slot' => '2026-12-16 10:00', 'media' => [0],
             'cover' => null, 'music' => null, 'manualSlot' => true, 'manualPlatforms' => true,
         ], ...$overrides];
@@ -95,7 +95,7 @@ class BulkScheduleDraftTest extends TestCase
     {
         $this->client->metaConnection()->delete();
         $batch = $this->batch(['items' => [
-            $this->row(['title' => '', 'platforms' => [], 'slot' => null, 'media' => []]),
+            $this->row(['platforms' => [], 'slot' => null, 'media' => []]),
             $this->row(['media' => [1, 0]]),
         ], 'references' => ['new', 'new']]);
         $draft = $this->persist($batch, [$this->photo(), $this->photo(1)]);
@@ -148,7 +148,7 @@ class BulkScheduleDraftTest extends TestCase
     public function test_draft_allows_empty_fields_and_no_uploads(): void
     {
         $draft = $this->persist($this->batch([
-            'items' => [$this->row(['format' => 'reels', 'media' => [], 'title' => '', 'slot' => null])],
+            'items' => [$this->row(['format' => 'reels', 'media' => [], 'slot' => null])],
             'references' => [], 'defaults' => ['range' => ['start' => '2026-12-16', 'end' => '2026-12-22'], 'time' => '', 'platforms' => []],
         ]));
         $this->assertSame([], $draft['files']);
@@ -282,13 +282,12 @@ class BulkScheduleDraftTest extends TestCase
         $this->assertCount(2, Storage::disk('local')->allFiles());
     }
 
-    public function test_conflict_expiry_and_unavailable_meta_keep_the_draft_and_a_successful_submission_is_single_use(): void
+    public function test_a_draft_can_use_a_shared_time_and_is_single_use_after_success(): void
     {
         $draft = $this->persist($this->batch(), [$this->photo()]);
-        $this->client->contentItems()->create(['title' => 'Taken', 'media' => [], 'platforms' => ['facebook'], 'format' => 'feed', 'proposed_at' => '2026-12-16 02:00:00']);
-        $this->post($this->url, $this->schedule($draft))->assertSessionHasErrors('items.0.slot');
+        $this->client->contentItems()->create(['media' => [], 'platforms' => ['facebook'], 'format' => 'feed', 'proposed_at' => '2026-12-16 02:00:00']);
         $this->post($this->url, $this->schedule($draft, ['slot' => '2026-12-16 07:55']))->assertSessionHasErrors('items.0.slot');
-        $payload = $this->schedule($draft, ['slot' => '2026-12-17 09:30']);
+        $payload = $this->schedule($draft, ['slot' => '2026-12-16 10:00']);
         $this->client->metaConnection()->update(['needs_reconnect' => true]);
         $this->post($this->url, $payload)->assertSessionHasErrors('items.0.publication');
         $this->assertDatabaseCount('client_content_publications', 0);
@@ -298,7 +297,7 @@ class BulkScheduleDraftTest extends TestCase
         $this->assertDatabaseCount('bulk_schedule_drafts', 0);
         $this->get($draft['files'][0]['url'])->assertNotFound();
         $item = $this->client->contentItems()->where('status', 'scheduled')->sole();
-        $this->assertSame('2026-12-17 09:30', $item->proposed_at->timezone(ClientContentItem::TIMEZONE)->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-16 10:00', $item->proposed_at->timezone(ClientContentItem::TIMEZONE)->format('Y-m-d H:i'));
         $this->assertSame($this->photo()->getContent(), Storage::disk('local')->get($item->media[0]['path']));
         $this->assertCount(1, Storage::disk('local')->allFiles());
         $this->post($this->url, $payload)->assertSessionHasErrors('batch');

@@ -1,7 +1,8 @@
 import { ClientScheduleActions } from '@/components/client-schedule-actions';
+import { contentLabel } from '@/lib/content-label';
 import { Link, router, usePoll } from '@inertiajs/react';
 import { CalendarDays, ChevronLeft, ChevronRight, List } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { ClientAgendaList } from '@/components/client-agenda-list';
 import { ClientContentCard } from '@/components/client-content-card';
 import { ClientMobileAgendaNavigation } from '@/components/client-mobile-agenda';
@@ -53,7 +54,6 @@ export function ClientAgendaView({
     onPreview: (draft: ClientDraft) => void;
 }) {
     const schedule = useRef<HTMLElement>(null);
-    const weekScroll = useRef(0);
     const pageScroll = useRef(0);
     const navigation = {
         preserveState: true,
@@ -67,16 +67,10 @@ export function ClientAgendaView({
             section.style.minHeight =
                 Math.max(0, window.innerHeight - top) + 'px';
             pageScroll.current = window.scrollY;
-            const timeline = section.querySelector('[data-week-timeline]');
-            if (timeline) weekScroll.current = timeline.scrollTop;
         },
         onSuccess: () => {
             requestAnimationFrame(() => {
                 if (!schedule.current) return;
-                const timeline = schedule.current.querySelector(
-                    '[data-week-timeline]',
-                );
-                if (timeline) timeline.scrollTop = weekScroll.current;
                 window.scrollTo({
                     top: pageScroll.current,
                     behavior: 'instant',
@@ -85,7 +79,10 @@ export function ClientAgendaView({
         },
     };
     const isMobile = useIsMobile();
-    const layout = agenda.layout ?? (isMobile ? 'list' : 'schedule');
+    const layout = agenda.layout ?? 'schedule';
+    const weekly = layout === 'schedule' && agenda.view === 'week';
+    const mobileMonth =
+        isMobile && layout === 'schedule' && agenda.view === 'month';
     const canSchedule = active && !readOnly;
     const period = agenda.view;
     const context = {
@@ -100,20 +97,6 @@ export function ClientAgendaView({
             target,
             keepDraft ? selectedDraft?.id : undefined,
         );
-    const mobileView = layout === 'schedule' ? 'month' : 'week';
-    const needsMonth =
-        isMobile && layout === 'schedule' && agenda.view !== 'month';
-    const monthHref = needsMonth ? href({ ...context, view: 'month' }) : null;
-
-    useEffect(() => {
-        if (monthHref) {
-            router.get(
-                monthHref,
-                {},
-                { replace: true, preserveState: true, preserveScroll: true },
-            );
-        }
-    }, [monthHref]);
 
     usePoll(
         10000,
@@ -130,11 +113,7 @@ export function ClientAgendaView({
             href({
                 ...context,
                 layout: next,
-                view: isMobile
-                    ? next === 'schedule'
-                        ? 'month'
-                        : 'week'
-                    : agenda.view,
+                view: isMobile && next === 'list' ? 'week' : agenda.view,
             }),
             {},
             navigation,
@@ -142,7 +121,7 @@ export function ClientAgendaView({
     }
 
     function changeDate(date: string) {
-        const view = isMobile ? mobileView : agenda.view;
+        const view = isMobile && layout === 'list' ? 'week' : agenda.view;
         if (date === agenda.date && view === agenda.view) return;
 
         router.get(href({ ...context, date, view }), {}, navigation);
@@ -152,11 +131,17 @@ export function ClientAgendaView({
         <section
             ref={schedule}
             aria-label="Client schedule"
-            className="grid min-w-0 content-start gap-4"
+            className="@container/week grid min-w-0 content-start gap-4"
         >
             <header className="@container flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 sm:gap-3 sm:p-4">
                 {!isMobile && (
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <div
+                        className={
+                            weekly
+                                ? 'hidden min-w-0 flex-wrap items-center gap-2 @min-[50rem]/week:flex'
+                                : 'flex min-w-0 flex-wrap items-center gap-2'
+                        }
+                    >
                         {(
                             [
                                 {
@@ -286,7 +271,10 @@ export function ClientAgendaView({
                             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                                 <p className="min-w-0 text-sm wrap-anywhere">
                                     Open details to edit the publishing time for{' '}
-                                    <strong>{selectedDraft.title}</strong>.
+                                    <strong>
+                                        {contentLabel(selectedDraft)}
+                                    </strong>
+                                    .
                                 </p>
                                 <Button asChild size="sm" variant="ghost">
                                     <Link
@@ -302,31 +290,28 @@ export function ClientAgendaView({
                 </div>
             )}
 
-            {isMobile && layout === 'list' && (
-                <ClientMobileAgendaNavigation
-                    days={agenda.days}
-                    date={agenda.date}
-                    today={agenda.today}
+            {((isMobile && layout === 'list') || weekly) && (
+                <div
+                    className={
+                        weekly ? 'min-w-0 @min-[50rem]/week:hidden' : 'min-w-0'
+                    }
+                >
+                    <ClientMobileAgendaNavigation
+                        days={agenda.days}
+                        date={agenda.date}
+                        today={agenda.today}
+                        onDateChange={changeDate}
+                    />
+                </div>
+            )}
+            {mobileMonth && (
+                <ClientMobileScheduleCalendar
+                    agenda={agenda}
                     onDateChange={changeDate}
                 />
             )}
-            {isMobile &&
-                layout === 'schedule' &&
-                (needsMonth ? (
-                    <p
-                        role="status"
-                        className="rounded-lg border bg-card p-3 text-sm text-muted-foreground"
-                    >
-                        Loading monthly calendar…
-                    </p>
-                ) : (
-                    <ClientMobileScheduleCalendar
-                        agenda={agenda}
-                        onDateChange={changeDate}
-                    />
-                ))}
 
-            {isMobile || layout === 'list' ? (
+            {mobileMonth || layout === 'list' ? (
                 <ClientAgendaList
                     agenda={agenda}
                     selectedDateOnly={isMobile}

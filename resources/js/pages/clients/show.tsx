@@ -1,6 +1,6 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { FlaskConical } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { contentLabel } from '@/lib/content-label';
 import { ClientAgendaView } from '@/components/client-agenda';
 import { ClientContentGrid } from '@/components/client-content-grid';
 import { ClientMetaAccountCards } from '@/components/client-meta-accounts';
@@ -60,11 +60,6 @@ const ClientMetaManagement = lazy(() =>
         default: module.ClientMetaManagement,
     })),
 );
-const ClientTestContentGenerator = lazy(() =>
-    import('@/components/client-test-content-generator').then((module) => ({
-        default: module.ClientTestContentGenerator,
-    })),
-);
 
 function TabSkeleton() {
     return (
@@ -94,7 +89,6 @@ export default function ShowClient({
     canManage,
     canShareSchedule,
     directMediaUpload,
-    testGenerator,
     tab,
     insights,
     agenda,
@@ -216,29 +210,6 @@ export default function ShowClient({
                     connection={connection}
                     active={client.is_active}
                     canDelete={canManage}
-                    generator={
-                        testGenerator && (
-                            <Suspense
-                                fallback={
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        disabled
-                                    >
-                                        <FlaskConical aria-hidden="true" />{' '}
-                                        Generate Test Content
-                                    </Button>
-                                }
-                            >
-                                <ClientTestContentGenerator
-                                    key={client.id}
-                                    client={client}
-                                    settings={testGenerator}
-                                />
-                            </Suspense>
-                        )
-                    }
                     onDelete={setDraftToDelete}
                     onEdit={(item) => setDraft({ item })}
                     onAdd={() => setDraft({})}
@@ -330,7 +301,8 @@ export default function ShowClient({
                                     : 'Hapus konten'}
                             </DialogTitle>
                             <DialogDescription className="wrap-anywhere">
-                                Hapus {draftToDelete.title} beserta medianya?
+                                Hapus {contentLabel(draftToDelete)} beserta
+                                medianya?
                                 {draftToDelete.proposedAt &&
                                     ' Slot jadwalnya akan kembali tersedia.'}
                             </DialogDescription>

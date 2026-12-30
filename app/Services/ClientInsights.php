@@ -28,7 +28,7 @@ class ClientInsights
             ])
             ->published()
             ->whereRelation('contentItem', 'client_id', $client->id)
-            ->with('contentItem:id,title,format');
+            ->with('contentItem:id,caption,format');
 
         $selected = $postId === null ? collect() : (clone $query)
             ->where('client_content_item_id', $postId)
@@ -55,7 +55,7 @@ class ClientInsights
             'summaries' => array_map(fn (string $name): array => $this->summary($name, $posts->get($name, collect())), $platforms),
             'detail' => $selected->isEmpty() ? null : [
                 'id' => $postId,
-                'title' => $selected->first()->contentItem->title,
+                'caption' => $selected->first()->contentItem->caption,
                 'format' => $selected->first()->contentItem->format,
                 'publications' => $selected->map(fn (ClientContentPublication $post): array => $this->post($post, $client->metaConnection))->all(),
             ],
@@ -79,7 +79,7 @@ class ClientInsights
 
         return [
             'id' => $publication->client_content_item_id,
-            'title' => $publication->contentItem->title,
+            'caption' => $publication->contentItem->caption,
             'format' => $publication->contentItem->format,
             'platform' => $publication->platform,
             'publishedAt' => $publication->published_at?->toIso8601String(),

@@ -6,6 +6,7 @@ import { ClientContentStatusBadge } from '@/components/client-content-status-bad
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { formatWitaDateTime } from '@/lib/client-content-time';
+import { contentLabel } from '@/lib/content-label';
 import { cn } from '@/lib/utils';
 import type { ClientDraft, MetaSummary } from '@/types/client-content';
 import { contentTargets, formats } from '@/types/client-content';
@@ -15,7 +16,7 @@ export function ClientContentCard({
     connection,
     variant = 'agenda',
     onPreview,
-    previewLabel = 'View details for ' + item.title,
+    previewLabel = 'View details for ' + contentLabel(item),
     header,
     actions,
 }: {
@@ -27,18 +28,16 @@ export function ClientContentCard({
     header?: ReactNode;
     actions?: ReactNode;
 }) {
-    const titleId = useId();
+    const labelId = useId();
     const isContent = variant === 'content';
     const isCalendar = variant === 'calendar';
     const targets = contentTargets(item, connection);
     const publishTime = item.proposedAtIso;
-    const caption =
-        item.caption || (item.format === 'story' ? item.link_label : null);
 
     return (
         <Card
             role="article"
-            aria-labelledby={titleId}
+            aria-labelledby={labelId}
             className={cn(
                 'relative grid w-full min-w-0 grid-cols-[minmax(0,min(32%,8rem))_minmax(0,1fr)] items-start gap-3 rounded-lg p-3 shadow-none @min-[40rem]:grid-cols-[minmax(0,min(24%,12rem))_minmax(0,1fr)] @min-[40rem]:gap-5 @min-[40rem]:p-4',
                 actions &&
@@ -153,30 +152,12 @@ export function ClientContentCard({
                     )}
                 </div>
 
-                <div className="grid min-w-0 gap-1">
-                    <h3
-                        id={titleId}
-                        className="text-base leading-snug font-bold wrap-anywhere @min-[40rem]:text-lg"
-                    >
-                        {isContent && (
-                            <span
-                                aria-hidden="true"
-                                className="text-sm font-medium text-muted-foreground"
-                            >
-                                Title:{' '}
-                            </span>
-                        )}
-                        {item.title}
-                    </h3>
-                    {isContent && (
-                        <span className="mt-2 text-[11px] font-semibold tracking-wide text-foreground uppercase">
-                            Caption
-                        </span>
-                    )}
-                    <p className="line-clamp-2 text-sm leading-5 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                        {caption || 'No caption'}
-                    </p>
-                </div>
+                <h3
+                    id={labelId}
+                    className="line-clamp-2 min-w-0 text-sm leading-snug font-semibold wrap-anywhere @min-[40rem]:text-base"
+                >
+                    {contentLabel(item)}
+                </h3>
             </div>
 
             <button

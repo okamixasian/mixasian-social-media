@@ -33,6 +33,7 @@ class ClientAgenda
             ->where('proposed_at', '>=', $firstDay->utc())
             ->where('proposed_at', '<', $afterLastDay->utc())
             ->orderBy('proposed_at')
+            ->orderBy('id')
             ->get()
             ->groupBy(fn (ClientContentItem $item): string => $item->proposed_at->copy()->timezone(ClientContentItem::TIMEZONE)->toDateString());
 

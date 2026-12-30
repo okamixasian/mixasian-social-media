@@ -44,7 +44,8 @@ class ClientInsightsTest extends TestCase
             ->where('insights.summaries.0.metrics.interactions.value', 25)
             ->where('insights.summaries.0.metrics.interactions.available', 2)
             ->where('insights.summaries.0.metrics.reach.value', null)
-            ->where('insights.summaries.0.top.0.title', 'Higher Instagram')
+            ->where('insights.summaries.0.top.0.caption', 'Higher Instagram')
+            ->missing('insights.summaries.0.top.0.title')
             ->where('insights.summaries.0.top.1.metrics.interactions', 0)
             ->where('insights.summaries.0.top.2.metrics.interactions', null));
 
@@ -72,7 +73,8 @@ class ClientInsightsTest extends TestCase
             ->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('insights.detail.id', $post->id)
             ->has('insights.summaries.1.top', 1)
-            ->where('insights.summaries.1.top.0.title', 'Assigned content'));
+            ->where('insights.summaries.1.top.0.caption', 'Assigned content')
+            ->missing('insights.summaries.1.top.0.title'));
     }
 
     public function test_publish_links_to_both_platform_results_even_without_the_original_media(): void
@@ -305,10 +307,10 @@ class ClientInsightsTest extends TestCase
         $this->actingAs($member);
     }
 
-    private function contentItem(Client $client, string $title, ?string $slot = null, string $format = 'feed'): ClientContentItem
+    private function contentItem(Client $client, string $caption, ?string $slot = null, string $format = 'feed'): ClientContentItem
     {
         return $client->contentItems()->create([
-            'title' => $title,
+            'caption' => $caption,
             'format' => $format,
             'platforms' => ['facebook', 'instagram'],
             'media' => [],

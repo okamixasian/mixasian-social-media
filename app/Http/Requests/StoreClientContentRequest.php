@@ -43,7 +43,6 @@ class StoreClientContentRequest extends FormRequest
         $mediaCountRule = $captionDraft ? 'max:'.($isFeed ? '10' : '1') : ($isFeed ? 'between:1,10' : 'size:1');
 
         return [
-            'title' => [$captionDraft ? 'nullable' : 'required', 'string', 'max:120'],
             'format' => ['required', 'in:feed,reels,story'],
             'platforms' => ['required', 'array', 'list', 'max:2'],
             'platforms.*' => ['required', 'distinct', 'in:facebook,instagram'],

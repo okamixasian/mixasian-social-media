@@ -54,9 +54,11 @@ class UploadActivityController extends Controller
             ->groupBy('wita_date')->pluck('total', 'wita_date');
 
         $entries = $uploads->where('wita_date', $date->toDateString())
+            ->with('contentItem:id,client_id,caption')
             ->latest('uploaded_at')->latest('id')->paginate(20)
             ->appends([...$filters, 'date' => $date->toDateString()])
             ->through(function (VideoUpload $upload) use ($clients): array {
+                $item = $upload->contentItem?->client_id === $upload->client_id ? $upload->contentItem : null;
                 $local = $upload->uploaded_at->timezone(ClientContentItem::TIMEZONE);
 
                 return [
@@ -65,10 +67,10 @@ class UploadActivityController extends Controller
                     'uploadedAt' => $local->toIso8601String(),
                     'clientName' => $clients->get($upload->client_id)->name,
                     'uploaderName' => $upload->uploader_name,
-                    'title' => $upload->title,
+                    'caption' => $item?->caption,
                     'format' => $upload->format,
-                    'detailsUrl' => $upload->client_content_item_id === null ? null : route('clients.show', [
-                        'client' => $upload->client_id, 'tab' => 'content', 'preview' => $upload->client_content_item_id,
+                    'detailsUrl' => $item === null ? null : route('clients.show', [
+                        'client' => $upload->client_id, 'tab' => 'content', 'preview' => $item->id,
                     ], absolute: false),
                 ];
             });

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Services\BulkScheduleDrafts;
+
 class SaveBulkScheduleDraftRequest extends BulkScheduleRequest
 {
     /** @return array<string, list<string>> */
@@ -20,7 +22,7 @@ class SaveBulkScheduleDraftRequest extends BulkScheduleRequest
             'defaults.platforms.*' => ['distinct', 'in:facebook,instagram'],
             'upload_format' => ['required', 'in:auto,feed,reels,story'],
             'items' => ['present', 'array', 'list', 'max:'.self::itemLimit()],
-            'items.*' => ['required', 'array:title,format,platforms,caption,link_label,media,cover,music,slot,manualSlot,manualPlatforms'],
+            'items.*' => ['required', 'array:'.implode(',', BulkScheduleDrafts::ITEM_FIELDS)],
             'items.*.manualSlot' => ['required', 'boolean'],
             'items.*.manualPlatforms' => ['required', 'boolean'],
             'items.*.slot' => ['nullable', 'date_format:Y-m-d H:i'],
@@ -33,7 +35,6 @@ class SaveBulkScheduleDraftRequest extends BulkScheduleRequest
     {
         $rules = $request->rules();
         $format = $request->input('format');
-        $rules['title'] = ['present', 'nullable', 'string', 'max:120'];
         $rules['media'] = ['present', 'array', 'list', 'max:'.($format === 'feed' ? 10 : 1)];
         $rules['platforms'] = ['present', 'array', 'list', 'max:2'];
         $rules['caption'] = ['nullable', 'string', 'max:2200'];

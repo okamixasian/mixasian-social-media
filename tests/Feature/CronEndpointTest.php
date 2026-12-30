@@ -104,7 +104,6 @@ class CronEndpointTest extends TestCase
         Storage::disk('local')->put($path, 'jpeg-bytes');
 
         $fbItem = $client->contentItems()->create([
-            'title' => 'FB Due',
             'format' => 'feed',
             'caption' => 'Hello FB',
             'platforms' => ['facebook'],
@@ -120,7 +119,6 @@ class CronEndpointTest extends TestCase
         ]);
 
         $igItem = $client->contentItems()->create([
-            'title' => 'IG Due',
             'format' => 'feed',
             'caption' => 'Hello IG',
             'platforms' => ['instagram'],
@@ -187,7 +185,6 @@ class CronEndpointTest extends TestCase
         ]);
 
         $reviewItem = $client->contentItems()->create([
-            'title' => 'IG Review',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'media' => [],
@@ -204,7 +201,6 @@ class CronEndpointTest extends TestCase
         ]);
 
         $insightItem = $client->contentItems()->create([
-            'title' => 'FB Published',
             'format' => 'feed',
             'platforms' => ['facebook'],
             'media' => [],
@@ -262,7 +258,6 @@ class CronEndpointTest extends TestCase
         Storage::disk('r2')->put($musicPath, 'wav');
 
         $pendingItem = $client->contentItems()->create([
-            'title' => 'Needs render',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => $mediaPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -274,7 +269,6 @@ class CronEndpointTest extends TestCase
         // Already rendered item should be skipped.
         $doneMusicPath = "client-content/{$client->id}/b/theme.wav";
         $doneItem = $client->contentItems()->create([
-            'title' => 'Already rendered',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => $mediaPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -286,7 +280,6 @@ class CronEndpointTest extends TestCase
 
         // Draft item should be ignored.
         $client->contentItems()->create([
-            'title' => 'Draft music',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => $mediaPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -333,7 +326,6 @@ class CronEndpointTest extends TestCase
 
         $client = Client::factory()->create(['is_active' => true]);
         $item = $client->contentItems()->create([
-            'title' => 'Rendered music',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => "client-content/{$client->id}/a/photo.jpg", 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -377,7 +369,6 @@ class CronEndpointTest extends TestCase
         $user->assignedClients()->attach($client);
 
         $draft = $client->contentItems()->create([
-            'title' => 'Draft music',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => "client-content/{$client->id}/b/photo.jpg", 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -387,7 +378,6 @@ class CronEndpointTest extends TestCase
 
         $this->actingAs($user)
             ->patch(route('clients.content.update', [$client, $draft]), [
-                'title' => 'Draft music updated',
                 'format' => 'story',
                 'platforms' => ['instagram'],
                 'media' => [UploadedFile::fake()->image('replacement.jpg', 720, 1280)],
@@ -416,7 +406,6 @@ class CronEndpointTest extends TestCase
 
         $client = Client::factory()->create(['is_active' => true]);
         $item = $client->contentItems()->create([
-            'title' => 'Needs external render',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => "client-content/{$client->id}/photo.jpg", 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],

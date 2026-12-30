@@ -184,6 +184,8 @@ winget install --id Cloudflare.cloudflared
 brew install cloudflared
 ```
 
+Untuk Linux dan panduan instalasi resmi lainnya, lihat [dokumentasi unduhan Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/).
+
 Verifikasi instalasi:
 
 ```bash

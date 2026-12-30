@@ -89,19 +89,16 @@ class ClientAgendaTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
         $this->post(route('clients.content.store', $client), [...$this->feed(), 'slot' => '2026-12-07 09:30'])->assertRedirect();
-        $this->post(route('clients.content.store', $client), [...$this->feed(), 'title' => 'Second draft'])->assertRedirect();
-        $draft = $client->contentItems()->where('title', 'Second draft')->sole();
+        $this->post(route('clients.content.store', $client), [...$this->feed(), 'caption' => 'Second draft'])->assertRedirect();
+        $draft = $client->contentItems()->where('caption', 'Second draft')->sole();
 
-        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 09:30'])->assertSessionHasErrors('slot');
         $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 08:00'])->assertSessionHasErrors('slot');
-        $this->patch(route('clients.content.update', [$client, $draft]), [
-            'title' => 'Do not save', 'format' => 'feed', 'platforms' => ['facebook'], 'slot' => '2026-12-07 09:30',
-        ])->assertSessionHasErrors(['slot' => 'This time slot is already booked. Choose another one.']);
-        $this->assertSame('Second draft', $draft->refresh()->title);
+        $this->assertSame('Second draft', $draft->refresh()->caption);
         $this->assertSame(0, $draft->publications()->count());
         $this->put(route('clients.content.schedule', [$other, $draft]), ['slot' => '2026-12-07 09:30'])->assertNotFound();
         $this->get(route('clients.show', ['client' => $other, 'draft' => $draft->id]))->assertNotFound();
         $this->assertNull($draft->refresh()->proposed_at);
+        $this->put(route('clients.content.schedule', [$client, $draft]), ['slot' => '2026-12-07 09:30'])->assertSessionHasNoErrors();
     }
 
     public function test_edit_keeps_the_legacy_proposed_slot_and_existing_media_until_a_replacement_is_saved(): void
@@ -116,7 +113,6 @@ class ClientAgendaTest extends TestCase
         $draft->update(['proposed_at' => now()->setTime(1, 30)]);
         $original = $draft->media[0]['path'];
         $metadata = [
-            'title' => 'Updated title',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'caption' => 'Updated caption',
@@ -139,7 +135,7 @@ class ClientAgendaTest extends TestCase
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertExists($draft->refresh()->media[0]['path']);
         $this->assertSame('replacement.png', $draft->media[0]['name']);
-        $this->assertSame('Updated title', $draft->title);
+        $this->assertSame('Updated caption', $draft->caption);
     }
 
     public function test_only_workspace_managers_can_delete_a_draft_and_the_slot_is_freed(): void
@@ -186,7 +182,7 @@ class ClientAgendaTest extends TestCase
         Storage::disk('local')->assertMissing($item->media[0]['path']);
 
         $published = $client->contentItems()->create([
-            'title' => 'Already published',
+            'caption' => 'Already published',
             'format' => 'feed',
             'platforms' => ['facebook'],
             'media' => [],
@@ -234,14 +230,14 @@ class ClientAgendaTest extends TestCase
 
         $content = ['format' => 'feed', 'platforms' => ['facebook'], 'media' => []];
         $december = $client->contentItems()->create([
-            ...$content, 'title' => 'December', 'proposed_at' => '2026-12-31 15:59:00',
+            ...$content, 'caption' => 'December', 'proposed_at' => '2026-12-31 15:59:00',
         ]);
         $january = $client->contentItems()->create([
-            ...$content, 'title' => 'January', 'proposed_at' => '2026-12-31 16:00:00',
+            ...$content, 'caption' => 'January', 'proposed_at' => '2026-12-31 16:00:00',
         ]);
         $january->forceFill(['status' => 'published'])->save();
         $other->contentItems()->create([
-            ...$content, 'title' => 'Another client', 'proposed_at' => '2027-01-08 01:00:00',
+            ...$content, 'caption' => 'Another client', 'proposed_at' => '2027-01-08 01:00:00',
         ]);
 
         $this->get(route('clients.show', ['client' => $client, 'tab' => 'publish', 'view' => 'month', 'layout' => 'schedule']))
@@ -294,7 +290,7 @@ class ClientAgendaTest extends TestCase
 
         $this->post(route('clients.content.store', ['client' => $client, ...$context]), [
             ...$this->feed(),
-            'title' => 'Calendar draft',
+            'caption' => 'Calendar draft',
         ])->assertRedirect(route('clients.show', $calendar));
         $draft = $client->contentItems()->sole();
         $this->assertSame('draft', $draft->status);
@@ -377,11 +373,10 @@ class ClientAgendaTest extends TestCase
         return $client;
     }
 
-    /** @return array{title: string, format: string, caption: string, platforms: list<string>, media: list<UploadedFile>} */
+    /** @return array{format: string, caption: string, platforms: list<string>, media: list<UploadedFile>} */
     private function feed(): array
     {
         return [
-            'title' => 'Product launch',
             'format' => 'feed',
             'caption' => 'An upcoming launch.',
             'platforms' => ['facebook'],

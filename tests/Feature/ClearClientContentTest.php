@@ -41,7 +41,7 @@ class ClearClientContentTest extends TestCase
     {
         $dir = $client->contentStorageDirectory().'/'.Str::uuid();
         $item = $client->contentItems()->create([
-            'title' => 'Video Laut', 'format' => 'reels', 'platforms' => ['facebook', 'instagram'],
+            'format' => 'reels', 'platforms' => ['facebook', 'instagram'], 'caption' => 'Video Laut',
             'media' => [['path' => $dir.'/reels.mp4', 'name' => 'reels.mp4', 'mime' => 'video/mp4']],
             'cover' => ['path' => $dir.'/cover.jpg', 'name' => 'cover.jpg', 'mime' => 'image/jpeg'],
             'music' => ['path' => $dir.'/music.mp3', 'name' => 'music.mp3', 'mime' => 'audio/mpeg'],
@@ -97,7 +97,9 @@ class ClearClientContentTest extends TestCase
         (new PublishClientContent($pending->id, $item->id))->handle(app(ProcessClientContentPublication::class));
         Http::assertNothingSent();
         $this->get(route('upload-activity'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('uploads.total', 1)->where('uploads.data.0.title', 'Video Laut')
+            ->where('uploads.total', 1)->where('uploads.data.0.caption', null)
+            ->missing('uploads.data.0.title')
+            ->where('uploads.data.0.format', 'reels')
             ->where('uploads.data.0.detailsUrl', null)->where('uploads.data.0.clientName', $client->name));
     }
 
@@ -110,7 +112,7 @@ class ClearClientContentTest extends TestCase
         foreach (['count', 'scheduled'] as $field) {
             $this->deleteJson($url, [...$data, $field => 8])->assertUnprocessable()->assertJsonValidationErrors('version');
         }
-        $item->update(['title' => 'Edited']);
+        $item->update(['caption' => 'Edited']);
         $this->deleteJson($url, $data)->assertUnprocessable()->assertJsonValidationErrors('version');
         $this->assertModelExists($item);
         Storage::disk('local')->assertExists($item->media[0]['path']);

@@ -95,7 +95,6 @@ class RemoteMediaStorageTest extends TestCase
         Storage::disk('r2')->put($otherPath, $imageBytes);
 
         $this->post(route('clients.content.store', $client), [
-            'title' => 'Remote draft',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'remote_media' => [['path' => $otherPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],
@@ -106,7 +105,6 @@ class RemoteMediaStorageTest extends TestCase
         // Accept verified object inside the client's prefix when reserved via presign.
         app(ClientContentFiles::class)->registerPresignedUpload($client, $user->id, $validPath);
         $this->post(route('clients.content.store', $client), [
-            'title' => 'Remote draft',
             'format' => 'feed',
             'platforms' => ['instagram'],
             'remote_media' => [['path' => $validPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg', 'size' => $size]],
@@ -163,7 +161,6 @@ class RemoteMediaStorageTest extends TestCase
         Storage::disk('r2')->put($photoPath, 'jpeg-bytes');
         $feed = $client->contentItems()->create([
             'user_id' => $user->id,
-            'title' => 'R2 Feed',
             'format' => 'feed',
             'caption' => 'From R2',
             'platforms' => ['facebook', 'instagram'],
@@ -188,7 +185,6 @@ class RemoteMediaStorageTest extends TestCase
         Storage::disk('r2')->put($coverPath, 'cover-bytes');
         $reel = $client->contentItems()->create([
             'user_id' => $user->id,
-            'title' => 'R2 Reel',
             'format' => 'reels',
             'caption' => 'Reel from R2',
             'platforms' => ['facebook', 'instagram'],
@@ -219,7 +215,6 @@ class RemoteMediaStorageTest extends TestCase
         Storage::disk('r2')->put($musicPath, 'wav-bytes');
 
         $item = $client->contentItems()->create([
-            'title' => 'Story with music',
             'format' => 'story',
             'platforms' => ['instagram'],
             'media' => [['path' => $mediaPath, 'name' => 'photo.jpg', 'mime' => 'image/jpeg']],
@@ -254,7 +249,6 @@ class RemoteMediaStorageTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('clients.content.store', $client), [
-                'title' => 'Forbidden remote',
                 'format' => 'feed',
                 'platforms' => ['facebook'],
                 'remote_media' => [['path' => "client-content/{$client->id}/x/a.jpg", 'name' => 'a.jpg', 'mime' => 'image/jpeg', 'size' => 10]],
