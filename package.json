@@ -6,9 +6,9 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
-        "dev:tunnel": "concurrently -c \"blue.bold,cyan.bold\" \"composer run dev\" \"cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test\" --names=\"app,tunnel\"",
-        "tunnel": "cloudflared tunnel --url http://127.0.0.1:80 --http-host-header=mixasian-social-media.test 2>&1 | findstr trycloudflare.com",
-        "tunnel-ngrok": "ngrok http 80 --host-header=mixasian-social-media.test",
+        "dev:tunnel": "concurrently -c \"blue.bold,cyan.bold\" \"composer run dev\" \"pnpm tunnel\"",
+        "tunnel": "node scripts/tunnel.mjs",
+        "tunnel-ngrok": "node scripts/tunnel-ngrok.mjs",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit"

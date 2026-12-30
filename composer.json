@@ -58,9 +58,18 @@
             "@putenv FORCE_COLOR=1",
             "npx concurrently -c \"blue.bold,magenta.bold,yellow.bold,green.bold\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"pnpm run dev\" \"php artisan schedule:work\" --names=\"server,queue,vite,scheduler\""
         ],
+        "dev:tunnel": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv FORCE_COLOR=1",
+            "npx concurrently -c \"blue.bold,cyan.bold\" \"composer run dev\" \"composer run tunnel\" --names=\"app,tunnel\""
+        ],
         "tunnel": [
             "Composer\\Config::disableProcessTimeout",
-            "cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test 2>&1 | findstr trycloudflare.com"
+            "node scripts/tunnel.mjs"
+        ],
+        "tunnel-ngrok": [
+            "Composer\\Config::disableProcessTimeout",
+            "node scripts/tunnel-ngrok.mjs"
         ],
         "lint": [
             "pint --parallel"

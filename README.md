@@ -165,8 +165,30 @@ tests/
 - **Node.js 24+** dan **pnpm** (atau gunakan container `frontend` via Docker Compose).
 - **FFmpeg** di `PATH` jika menggunakan fitur penambahan musik pada Reels atau Story.
 - **Database**: SQLite, MySQL, atau PostgreSQL 17.
+- **cloudflared** di `PATH` (disarankan sebagai default untuk menjalankan `composer dev:tunnel`, diperlukan saat menguji OAuth, Passkeys, & publikasi media ke Meta dari lokal).
 - _(Opsional)_ **Docker Desktop** untuk menjalankan stack PostgreSQL + Vite + Scheduler + Worker dalam container.
-- _(Opsional)_ **cloudflared** atau **ngrok** (tunnel HTTPS publik) untuk menguji OAuth & publikasi media ke Meta dari lokal.
+- _(Opsional)_ **ngrok** sebagai alternatif tunnel HTTPS publik (`pnpm run tunnel-ngrok`).
+
+### Instalasi `cloudflared`
+
+Pilih salah satu cara berikut agar `cloudflared` tersedia di `PATH`:
+
+```bash
+# Via pnpm (global, lintas OS)
+pnpm add -g cloudflared
+
+# Windows (winget)
+winget install --id Cloudflare.cloudflared
+
+# macOS (Homebrew)
+brew install cloudflared
+```
+
+Verifikasi instalasi:
+
+```bash
+cloudflared --version
+```
 
 ---
 
@@ -183,8 +205,8 @@ tests/
     ```
 
 2. **Sesuaikan koneksi database di `.env`:**
-    - Untuk **SQLite** (paling cepat): biarkan `DB_CONNECTION=sqlite` (pastikan file `database/database.sqlite` ada).
-    - Untuk **MySQL** (misalnya Laragon): ubah `DB_CONNECTION=mysql` dan isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
+    - Default `.env.example` menggunakan **MySQL** (`DB_CONNECTION=mysql`, `DB_DATABASE=mixasian_sosmed`). Sesuaikan `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` dengan konfigurasi Laragon/lokal.
+    - Untuk **SQLite** (paling cepat tanpa server DB): ubah `DB_CONNECTION=sqlite` (pastikan file `database/database.sqlite` ada).
     - Untuk **PostgreSQL**: ubah `DB_CONNECTION=pgsql` dan sesuaikan kredensialnya.
 
 3. **Jalankan migrasi dan build/install frontend:**
@@ -195,25 +217,40 @@ tests/
     pnpm run build
     ```
 
-4. **Jalankan server development lengkap (HTTP, Queue Worker, Vite, Scheduler):**
+4. **Jalankan server development lengkap dengan tunnel HTTPS (default):**
+
+    Pastikan Apache/Nginx Laragon aktif di port `80` untuk host `mixasian-social-media.test` dan `cloudflared` sudah terpasang, lalu jalankan:
+
+    ```bash
+    composer dev:tunnel
+    ```
+
+    Skrip `composer dev:tunnel` menjalankan dua grup proses sekaligus via `concurrently`:
+    - **`app` (`composer run dev`):**
+        - `php artisan serve`
+        - `php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80`
+        - `pnpm run dev`
+        - `php artisan schedule:work`
+    - **`tunnel` (`composer run tunnel` → `node scripts/tunnel.mjs`):**
+        - Menjalankan `cloudflared tunnel --url http://127.0.0.1:80 --http-host-header mixasian-social-media.test` (dapat dioverride dengan env `TUNNEL_TARGET_URL` dan `TUNNEL_HOST_HEADER`).
+        - Menangkap URL publik `https://*.trycloudflare.com` dari output `cloudflared`.
+        - Otomatis memperbarui `APP_URL=` di `.env` dan menjalankan `php artisan config:clear`.
+        - Otomatis mengembalikan `APP_URL` asli di `.env` saat proses dihentikan (`Ctrl+C`).
+
+    Akses aplikasi melalui URL `https://*.trycloudflare.com` yang tampil di terminal supaya semua fitur (OAuth Meta, callback, akses media oleh Instagram/Facebook, dan Passkeys) dapat diuji penuh saat development.
+
+    > **Catatan Meta OAuth:** Karena URL quick tunnel Cloudflare berubah setiap dijalankan ulang, buka [Meta for Developers](https://developers.facebook.com/) dan perbarui keduanya setiap kali menguji koneksi akun:
+    >
+    > - **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**: `<URL_TUNNEL>/meta/callback`
+    > - **App Settings → Basic → App Domains**: `<host>.trycloudflare.com` (tanpa `https://` dan tanpa path)
+
+    **Alternatif tanpa tunnel:** jika hanya menguji UI/fitur lokal tanpa integrasi Meta atau HTTPS publik, jalankan:
 
     ```bash
     composer run dev
     ```
 
-    Skrip `composer run dev` menjalankan empat proses sekaligus via `concurrently`:
-    - `php artisan serve`
-    - `php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80`
-    - `pnpm run dev`
-    - `php artisan schedule:work`
-
-    Akses aplikasi di `http://localhost:8000`. Jika membutuhkan tunnel HTTPS publik bersamaan dengan dev server (bila Apache Laragon aktif di port `80`), gunakan:
-
-    ```bash
-    pnpm run dev:tunnel
-    ```
-
-    atau jalankan tunnel secara terpisah dengan `composer run tunnel` / `pnpm run tunnel`.
+    Akses aplikasi di `http://localhost:8000` (atau jalankan tunnel secara terpisah kapan saja dengan `composer run tunnel` / `pnpm tunnel`).
 
 ### Opsi B: Docker Compose (PostgreSQL + Worker)
 
@@ -398,7 +435,10 @@ Untuk hosting seperti `dashboard.free-hosting.org` (tanpa cron/queue daemon, `pr
         pnpm run tunnel
         ```
 - Perbarui **`APP_URL`** di `.env` (tanpa trailing slash) ke URL `https://*.trycloudflare.com` yang muncul — `META_REDIRECT_URI` dan `META_MEDIA_BASE_URL` otomatis mengikuti `${APP_URL}`, dan [`AppServiceProvider`](app/Providers/AppServiceProvider.php) otomatis memaksa root URL serta HTTPS saat `APP_ENV=local` dan `APP_URL` memakai `https://`.
-- Daftarkan `https://<URL-TUNNEL>.trycloudflare.com/meta/callback` di **Meta for Developers → Facebook Login for Business → Settings → Valid OAuth Redirect URIs**, lalu jalankan `php artisan optimize:clear` bila config sempat di-cache.
+- Buka [Meta for Developers](https://developers.facebook.com/) lalu perbarui:
+    - **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**: `https://<URL-TUNNEL>.trycloudflare.com/meta/callback`
+    - **App Settings → Basic → App Domains**: `<URL-TUNNEL>.trycloudflare.com` (tanpa `https://` dan tanpa path)
+- Jalankan `php artisan optimize:clear` bila config sempat di-cache.
 - Jika halaman dibuka lewat tunnel HTTPS dan aset Vite dev tidak termuat, jalankan `pnpm run build` (dan hapus `public/hot` bila ada).
 - Untuk development lokal dengan **ngrok**, gunakan kebijakan trafik [`docker/development/ngrok-media-policy.yml`](docker/development/ngrok-media-policy.yml) agar hanya request `GET`/`HEAD` ke path `/publication-media/...` dengan content-type gambar/video valid yang diteruskan.
 
