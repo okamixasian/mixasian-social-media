@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class DeployRouteTest extends TestCase
@@ -80,5 +81,88 @@ class DeployRouteTest extends TestCase
         $this->assertIsString($content);
         $this->assertStringContainsString('&lt;script&gt;', $content);
         $this->assertStringNotContainsString("<script>alert('xss')</script>", $content);
+    }
+
+    public function test_returns_409_when_another_deploy_command_holds_the_lock(): void
+    {
+        config(['app.deploy_token' => 'secret-token']);
+
+        $lockPath = storage_path('framework/cache/deploy.lock');
+        if (! is_dir(dirname($lockPath))) {
+            mkdir(dirname($lockPath), 0755, true);
+        }
+
+        $handle = fopen($lockPath, 'c+');
+        $this->assertNotFalse($handle);
+        $this->assertTrue(flock($handle, LOCK_EX | LOCK_NB));
+
+        try {
+            $response = $this->get('/_deploy/clear?token=secret-token');
+
+            $response->assertStatus(409);
+            $response->assertSee('Perintah deploy lain sedang berjalan');
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    public function test_returns_escaped_error_details_when_artisan_command_fails(): void
+    {
+        config(['app.deploy_token' => 'secret-token']);
+
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('optimize:clear', []);
+
+        Artisan::shouldReceive('output')
+            ->once()
+            ->andReturn("cleared\n");
+
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('config:cache', [])
+            ->andThrow(new RuntimeException('boom <unsafe>'));
+
+        $response = $this->get('/_deploy/optimize?token=secret-token');
+
+        $response->assertStatus(500);
+        $content = $response->getContent();
+        $this->assertIsString($content);
+        $this->assertStringContainsString('ERROR pada [config:cache]', $content);
+        $this->assertStringContainsString('&lt;unsafe&gt;', $content);
+        $this->assertStringNotContainsString('<unsafe>', $content);
+    }
+
+    #[DataProvider('granularCacheCommands')]
+    public function test_runs_granular_cache_deploy_commands_when_authorized(string $routeCommand, string $artisanCommand): void
+    {
+        config(['app.deploy_token' => 'secret-token']);
+
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with($artisanCommand, []);
+
+        Artisan::shouldReceive('output')
+            ->once()
+            ->andReturn("ok\n");
+
+        $response = $this->get("/_deploy/{$routeCommand}?token=secret-token");
+
+        $response->assertOk();
+        $response->assertSee($artisanCommand);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function granularCacheCommands(): array
+    {
+        return [
+            'config-cache' => ['config-cache', 'config:cache'],
+            'route-cache' => ['route-cache', 'route:cache'],
+            'event-cache' => ['event-cache', 'event:cache'],
+            'view-cache' => ['view-cache', 'view:cache'],
+        ];
     }
 }
