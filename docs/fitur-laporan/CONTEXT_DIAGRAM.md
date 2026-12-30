@@ -20,10 +20,10 @@ P0 -->|D07 · Permintaan data sesuai periode| M
 M -->|D08 · Akun, izin, metrik dan publikasi| P0
 P0 -->|D09 · Fakta dan contoh konten| AI
 AI -->|D10 · Ringkasan dan tiga rekomendasi| P0
-U -->|D11 · Pilihan versi dan perubahan teks| P0
+U -->|D11 · Pilihan versi, template dan teks| P0
 P0 -->|D12 · Pratinjau atau kesalahan revisi| U
-U -->|D13 · Permintaan riwayat atau PDF| P0
-P0 -->|D14 · Riwayat, PDF atau penolakan| U
+U -->|D13 · Permintaan riwayat, PDF atau DOCX| P0
+P0 -->|D14 · Riwayat, PDF, DOCX atau penolakan| U
 ```
 
 | ID  | Dari     | Ke       | Data                                          |
@@ -38,11 +38,11 @@ P0 -->|D14 · Riwayat, PDF atau penolakan| U
 | D08 | M        | Aplikasi | Akun, izin, metrik dan publikasi              |
 | D09 | Aplikasi | AI       | Fakta dan contoh konten                       |
 | D10 | AI       | Aplikasi | Ringkasan dan tiga rekomendasi                |
-| D11 | U        | Aplikasi | Pilihan versi dan perubahan teks              |
+| D11 | U        | Aplikasi | Pilihan versi, template dan teks              |
 | D12 | Aplikasi | U        | Pratinjau atau kesalahan revisi               |
-| D13 | U        | Aplikasi | Permintaan riwayat atau PDF                   |
-| D14 | Aplikasi | U        | Riwayat, PDF atau penolakan                   |
+| D13 | U        | Aplikasi | Permintaan riwayat, PDF atau DOCX             |
+| D14 | Aplikasi | U        | Riwayat, PDF, DOCX atau penolakan             |
 
-Tahap awal berakhir di unduhan PDF. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan PDF secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
 
 [Lihat DFD Level 0](DFD_LEVEL_0.md)

@@ -28,7 +28,8 @@ flowchart TD
     AI -->|Gagal| Manual["Penulisan manual"]
     AI --> Verify["Validasi narasi dan bukti"]
     Manual --> Verify
-    Verify --> Version["Versi laporan"]
+    Verify --> Draft["Draf dan editor template"]
+Draft -->|Generate New Report| Version["Versi unik dengan template beku"]
     Version --> PDF["Blade dan Dompdf"]
     PDF --> File["PDF privat"]
     File --> Preview["Pratinjau PDF.js"]
@@ -44,11 +45,17 @@ flowchart TD
 
 - Admin bertindak sebagai Superadmin. Team otomatis menjadi Strategist sesuai penugasan.
   Pengguna mengirim sendiri melalui WhatsApp. Tidak ada status kirim, persetujuan PIC,
-  integrasi WhatsApp, email, peringkat iklan atau pembuatan laporan otomatis.
+  integrasi WhatsApp, email atau pembuatan laporan otomatis.
 - Laporan berjalan boleh diunduh dengan tanda sementara dan waktu ukur pada setiap
   halaman. Pembanding penuh terlihat, perubahan antarperiode N/A dan tanpa klaim tren.
 - Masa simpan tiap versi 12 bulan. Kedua peran yang berhak dapat menulis manual saat
   AI gagal. Tiga rekomendasi berbukti dan pratinjau tetap wajib.
+
+### Integrasi antarmuka dan versi
+
+Ikuti [panduan Reports](../../docs/fitur-laporan/DESIGN.md#navigasi-reports). Gunakan sidebar dan pemilih klien yang ada, bukan layout baru. Pisahkan daftar kelompok, modal tanggal, tab detail, tabel perbandingan, editor template dan penampil PDF. Pertahankan bukti pada server. Gunakan satu komponen untuk navigasi detail draf dan versi. Kondisi Data merupakan panel Overview. Jangan mereplikasi simulasi peran, menu email atau halaman autentikasi Stitch.
+
+Pisahkan tiga operasi. Generate Report mengumpulkan bukti seluruh kanal dan menghasilkan draf. Generate New Report memvalidasi isi serta template dan menyimpan satu versi unik. Download menyajikan versi pilihan setelah pratinjau, tanpa meminta data lagi. Lihat [kontrak web](contracts/web.md#reports-dan-detail). Hitung Top 3 Ads secara terpisah bila cakupan terbukti. Uji jalur tanpa izin Ads sebelum pilot. Pertahankan lima tabel dan dependensi yang direncanakan. Gunakan kontrol pengurutan bawaan browser dan tombol keyboard.
 
 ## Technical Context
 

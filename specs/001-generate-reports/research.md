@@ -95,7 +95,7 @@ publikasi unik, versi, dan aktivitas. Simpan hasil terukur yang dinormalisasi se
 per proses. Setiap permintaan Generate yang diterima mendapat satu entri audit
 dengan kunci unik, termasuk saat dua permintaan berbagi proses. Dengan demikian
 permintaan kedua yang dikirim ulang tetap menuju hasil awal tanpa tabel keenam.
-Revisi hanya menambah teks, referensi bukti dan berkas versi tersebut.
+Revisi menyimpan teks, template, referensi bukti dan berkas versi tersebut.
 Gunakan disk privat tersendiri pada volume persisten satu server. Bila penyimpanan lokal
 bersifat sementara atau server lebih dari satu, gunakan bucket R2 privat terpisah melalui
 adapter S3 yang sudah tersedia. Wajib uji bahwa objek tidak dapat dibaca anonim.
@@ -163,3 +163,11 @@ permanen atau tabel baru. Uji waktu, ruang sementara dan memori pada hosting tar
 **Alternatif.** Penampil bawaan browser tidak memberi konfirmasi per halaman yang andal.
 Cetak HTML di browser berisiko berbeda antarperangkat. Chromium menjadi opsi cadangan
 jika uji tata letak Dompdf gagal dan tersedia lingkungan eksekusi yang sesuai.
+
+## 7. Adaptasi Google Stitch
+
+[Alur Stitch](../../docs/fitur-laporan/google-stitch/system_flow_actors_ui_context.md) menetapkan lima tab. Contoh pembanding terpisah dipakai untuk susunan kolom dalam Account Performance. Gunakan tema aplikasi untuk menjaga keterbacaan di kedua mode. Gunakan daftar bagian berurutan dengan tombol pindah dan drag-and-drop. Editor bebas per halaman berisiko menghilangkan bukti atau memotong tabel saat ekspor DOCX.
+
+Simpan konfigurasi bersama isi versi agar perubahan bawaan tidak mengubah laporan lama. Memisahkan penunjuk terakhir dari versi pilihan memungkinkan unduhan historis tanpa menerima bukti tab usang. Pemeriksaan duplikat berada di bawah kunci laporan agar klik serentak tidak menghasilkan dua PDF.
+
+Gunakan tayangan berbayar terverifikasi sebagai ukuran distribusi iklan. Jangan menyimpulkan efektivitas biaya dari peringkat ini. Belum ada jaminan sumber Ads tersedia bagi setiap klien. Terapkan [syarat bukti](contracts/integrations.md#bukti-ads-dan-batas-proses) sebelum menampilkan angka.

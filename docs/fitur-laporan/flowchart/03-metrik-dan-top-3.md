@@ -1,8 +1,8 @@
-# FC-03 · Kondisi Data, metrik dan Top 3 Organik
+# FC-03 · Kondisi Data, metrik dan Top 3 Organik serta Ads
 
-[Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../specs/001-generate-reports/spec.md)
+[Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Periksa Facebook dan Instagram secara terpisah. Jangan jumlahkan audiens unik harian untuk menghitung jangkauan periode. Urutkan hanya konten dengan tayangan organik terverifikasi.
+Periksa Facebook dan Instagram secara terpisah. Jangan jumlahkan audiens unik harian untuk menghitung jangkauan periode. Urutkan Organik dan Ads secara terpisah berdasarkan tayangan terverifikasi masing-masing.
 
 ```mermaid
 flowchart TD
@@ -18,7 +18,11 @@ H --> I{Kurang dari tiga?}
 I -->|Ya| J[Jelaskan jumlah konten yang memenuhi syarat]
 I -->|Tidak| K([Tampilkan Top 3 Organik])
 J --> K
-G --> L([Lanjutkan laporan tanpa peringkat])
+G --> L[Lanjut tanpa peringkat organik]
+K --> M{Ada bukti tayangan berbayar?}
+L --> M
+M -->|Ya| N[Top 3 Ads per platform]
+M -->|Tidak| O[Ads N/A dengan alasan]
 ```
 
 ## Aturan
@@ -46,10 +50,10 @@ Karena pengambilan hanya dilakukan saat Generate, Story lama dan jumlah pengikut
 
 ## Ads Performance
 
-Saat ini peringkat hanya memuat konten organik. Top 3 Ads Performance akan memakai daftar konten iklan tersendiri pada tahap berikutnya.
+Top 3 Ads per platform memakai publikasi periode pilihan dengan tautan aktif dan tayangan berbayar yang terverifikasi untuk periode dan waktu ukur sebanding. Urutkan menurun, lalu waktu terbit paling awal dan ID terkecil sebagai teks. Tandai alasan jika kurang dari tiga. Tanpa bukti, tampilkan N/A dan lanjutkan laporan. Larang substitusi Total atau organik.
 
-Kebutuhan FR-005, FR-006, FR-007, FR-008, FR-013, FR-016
-Uji U10, U11, U12, U13, U14, U15
-Kasus penggunaan UC10, UC11, UC12, UC13
+Kebutuhan FR-005, FR-006, FR-007, FR-008, FR-013, FR-016, FR-022
+Uji U10, U11, U12, U13, U14, U15, U29
+Kasus penggunaan UC10, UC11, UC12, UC13, UC29
 
 [AD-03](../activity-diagram/03-metrik-top-3.md) · [CD-03](../class-diagram/03-metrik.md) · [DFD-03](../dfd-level-1/03-laporan.md) · [SD-03](../sequence-diagram/03-metrik-top-3.md)

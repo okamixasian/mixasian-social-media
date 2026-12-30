@@ -1,6 +1,8 @@
 # FC-02 · Periode dan Generate Report
 
-[Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../specs/001-generate-reports/spec.md)
+Dari Reports klien aktif, pilih kelompok periode atau buka modal Generate Report. Ambil seluruh publikasi yang dapat dibaca berdasarkan waktu terbit di zona klien, termasuk unggahan dari luar Mixasian. Filter dan pembukaan versi tidak memanggil Meta.
+
+[Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
 Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang pratinjau, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
 
@@ -45,8 +47,8 @@ Jangan memuat gambar langsung dari Meta saat pratinjau. Gunakan materi yang disi
 
 Strategist memilih 5–12 November, lalu menggantinya menjadi 1–8 November sebelum menekan Generate. Hanya pilihan terakhir dan pembandingnya yang diproses.
 
-Kebutuhan FR-002, FR-004, FR-006, FR-011, FR-014, FR-017
-Uji U05, U06, U07, U08, U09, U24, U25
-Kasus penggunaan UC06, UC07, UC08, UC09
+Kebutuhan FR-002, FR-004, FR-006, FR-011, FR-014, FR-017, FR-020
+Uji U05, U06, U07, U08, U09, U24, U25, U27
+Kasus penggunaan UC06, UC07, UC08, UC09, UC27
 
 [AD-02](../activity-diagram/02-sinkronisasi.md) · [CD-02](../class-diagram/02-meta.md) · [DFD-02](../dfd-level-1/02-meta.md) · [SD-02](../sequence-diagram/02-sinkronisasi.md)

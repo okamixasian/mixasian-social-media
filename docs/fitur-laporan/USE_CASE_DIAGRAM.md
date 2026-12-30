@@ -8,11 +8,11 @@ Superadmin mengelola semua akun pengguna, klien, koneksi Meta, penugasan dan lap
 | Tambah, ubah atau nonaktifkan klien dan atur koneksi Meta         | Semua                   | Tidak                              |
 | Cari klien dan lihat kondisi data                                 | Semua                   | Hanya klien yang ditugaskan        |
 | Pilih periode, Generate, pratinjau, edit, unduh dan lihat riwayat | Semua klien             | Hanya klien yang ditugaskan        |
-| Kirim PDF lewat WhatsApp                                          | Manual di luar aplikasi | Manual untuk klien yang ditugaskan |
+| Kirim PDF atau DOCX lewat WhatsApp                                | Manual di luar aplikasi | Manual untuk klien yang ditugaskan |
 
 Admin biasa berarti Strategist. Superadmin tidak memerlukan penugasan. Satu Strategist dapat menangani beberapa klien. Tanpa penugasan, tampilkan “Belum ada klien yang ditugaskan. Hubungi Superadmin.” Jangan tampilkan nama atau jumlah klien lain.
 
-Pilih klien → tentukan tanggal mulai dan akhir → **Generate Report** → periksa pratinjau di web → edit bila perlu → periksa hasil revisi → **Unduh PDF** → kirim sendiri lewat WhatsApp.
+Pilih klien → Reports → Generate Report → periksa draf dan template → Generate New Report → pratinjau lengkap → unduh PDF atau DOCX.
 
 ```mermaid
 flowchart LR
@@ -23,10 +23,15 @@ B --> D([Pilih periode dan Generate])
 C --> D
 D --> M[Meta]
 D --> I[Layanan AI]
-D --> E([Pratinjau])
+D --> R([Periksa draf dan atur template])
+R --> V([Generate New Report])
+V --> E([Pratinjau])
+B --> T([Pilih versi dari riwayat])
+C --> T
+T --> E
 E --> F([Edit bila perlu])
-F --> E
-E --> G([Unduh PDF])
+F --> V
+E --> G([Unduh PDF atau DOCX])
 G -.-> H[WhatsApp manual di luar aplikasi]
 ```
 
@@ -65,9 +70,9 @@ Kebutuhan FR-002, FR-004, FR-006, FR-011, FR-014, FR-017
 Uji U05, U06, U07, U08, U09, U24, U25
 Kasus penggunaan UC06, UC07, UC08, UC09
 
-## 3. Kondisi Data, metrik dan Top 3 Organik
+## 3. Kondisi Data, metrik dan Top 3 Organik serta Ads
 
-Periksa Facebook dan Instagram secara terpisah. Jangan jumlahkan audiens unik harian untuk menghitung jangkauan periode. Urutkan hanya konten dengan tayangan organik terverifikasi.
+Periksa Facebook dan Instagram secara terpisah. Jangan jumlahkan audiens unik harian untuk menghitung jangkauan periode. Urutkan Organik dan Ads secara terpisah berdasarkan tayangan terverifikasi masing-masing.
 
 | ID   | Tindakan                                        | Pelaku                                  |
 | ---- | ----------------------------------------------- | --------------------------------------- |
@@ -78,7 +83,7 @@ Periksa Facebook dan Instagram secara terpisah. Jangan jumlahkan audiens unik ha
 
 Contoh uji Instagram. Konten A mendapat 90 tayangan organik dan B mendapat 70. Konten C hanya memiliki 400 tayangan gabungan. Iklan D mendapat 900 tayangan. Top 3 Organik menampilkan A lalu B. Peringkat Facebook dihitung terpisah.
 
-Saat ini peringkat hanya memuat konten organik. Top 3 Ads Performance akan memakai daftar konten iklan tersendiri pada tahap berikutnya.
+Top 3 Ads per platform memakai publikasi periode pilihan dengan tautan aktif dan tayangan berbayar yang terverifikasi untuk periode dan waktu ukur sebanding. Urutkan menurun, lalu waktu terbit paling awal dan ID terkecil sebagai teks. Tandai alasan jika kurang dari tiga. Tanpa bukti, tampilkan N/A dan lanjutkan laporan. Larang substitusi Total atau organik.
 
 Kebutuhan FR-005, FR-006, FR-007, FR-008, FR-013, FR-016
 Uji U10, U11, U12, U13, U14, U15
@@ -103,7 +108,7 @@ Kasus penggunaan UC14, UC15, UC16, UC17
 
 ## 5. Pratinjau dan edit manual
 
-Aktifkan **Unduh PDF** setelah pengguna membuka pratinjau versi terbaru dan semua halaman berhasil ditampilkan. Jika ia mengubah teks, nonaktifkan unduhan sampai perubahan dibatalkan atau revisi disimpan dan ditinjau kembali. Periksa ulang akses dan versi di server saat mengunduh.
+Aktifkan **Download PDF** dan **Download DOCX** setelah semua halaman PDF versi pilihan tampil dalam sesi yang sama. Periksa ulang akses, masa simpan dan versi saat unduh. Perubahan lokal menonaktifkan kedua tombol. Setelah revisi, buka kembali versi yang diinginkan dan ulangi pratinjau.
 
 | ID   | Tindakan                 | Pelaku                                  |
 | ---- | ------------------------ | --------------------------------------- |
@@ -112,28 +117,41 @@ Aktifkan **Unduh PDF** setelah pengguna membuka pratinjau versi terbaru dan semu
 | UC20 | Batalkan perubahan       | Superadmin atau Strategist sesuai akses |
 | UC21 | Simpan dan tinjau revisi | Superadmin atau Strategist sesuai akses |
 
-Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Pengguna lain harus membuka v2 sebelum melanjutkan.
+Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk menyunting, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi pratinjau.
 
 Kebutuhan FR-010, FR-012, FR-017, FR-018
 Uji U04, U16, U17, U18, U19, U20, U21
 Kasus penggunaan UC18, UC19, UC20, UC21
 
-## 6. Unduhan PDF dan WhatsApp
+## 6. Unduhan PDF atau DOCX dan WhatsApp
 
-Tahap awal berakhir di unduhan PDF. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan PDF secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
 
 | ID   | Tindakan                   | Pelaku                                  |
 | ---- | -------------------------- | --------------------------------------- |
 | UC22 | Periksa hak unduh          | Aplikasi atas permintaan pengguna       |
 | UC23 | Siapkan PDF                | Aplikasi atas permintaan pengguna       |
-| UC24 | Unduh PDF                  | Superadmin atau Strategist sesuai akses |
+| UC24 | Unduh PDF atau DOCX        | Superadmin atau Strategist sesuai akses |
 | UC25 | Lihat riwayat laporan      | Superadmin atau Strategist sesuai akses |
 | UC26 | Bagikan manual di WhatsApp | Superadmin atau Strategist sesuai akses |
 
-Setelah mengunduh PDF, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
+Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
 
 Kebutuhan FR-010, FR-012, FR-015, FR-017, FR-019
 Uji U03, U04, U17, U20, U21, U22, U23, U26
 Kasus penggunaan UC22, UC23, UC24, UC25, UC26
 
-[PRD versi 2](PRD-versi-2.md) · [Spesifikasi](../specs/001-generate-reports/spec.md) · [Alur aplikasi](FLOWCHART.md) · [ERD](ERD.md) · [Use case](USE_CASE_DIAGRAM.md)
+[PRD versi 2](PRD-versi-2.md) · [Spesifikasi](../../specs/001-generate-reports/spec.md) · [Alur aplikasi](FLOWCHART.md) · [ERD](ERD.md) · [Use case](USE_CASE_DIAGRAM.md)
+
+## Interaksi Reports
+
+Kedua peran mengikuti batas akses klien masing-masing.
+
+| Kasus | Tindakan                                   | Kebutuhan | Uji |
+| ----- | ------------------------------------------ | --------- | --- |
+| UC27  | Pilih kelompok periode dan versi           | FR-020    | U27 |
+| UC28  | Buka tab dan bandingkan periode            | FR-021    | U28 |
+| UC29  | Periksa peringkat berbayar secara terpisah | FR-022    | U29 |
+| UC30  | Atur dan terapkan template                 | FR-023    | U30 |
+| UC31  | Simpan versi unik dari draf                | FR-024    | U31 |
+| UC32  | Buka dan unduh versi historis              | FR-025    | U32 |

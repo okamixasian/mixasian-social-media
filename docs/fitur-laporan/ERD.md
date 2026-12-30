@@ -160,7 +160,7 @@ Pemetaan 18 field untuk Connect Meta. Kunci internal memakai UUID agar sesuai de
 
 <a id="m3"></a>
 
-## 3. Kondisi Data, metrik dan Top 3 Organik
+## 3. Kondisi Data, metrik dan Top 3 Organik serta Ads
 
 ```mermaid
 erDiagram
@@ -204,7 +204,7 @@ erDiagram
     }
 ```
 
-OBSERVATION menyimpan nilai nol sebagai angka. Jika nilai kosong, simpan alasannya. Publikasi dan proses pengambilan harus merujuk ke aset yang sama. Bedakan waktu pengukuran, rentang data, definisi metrik dan cakupan organik atau Total. RECONCILIATION mencatat pembandingan manual.
+OBSERVATION menyimpan nilai nol sebagai angka. Jika nilai kosong, simpan alasannya. Publikasi dan proses pengambilan harus merujuk ke aset yang sama. Bedakan waktu pengukuran, rentang data, definisi metrik dan cakupan organik, berbayar atau Total. RECONCILIATION mencatat pembandingan manual.
 
 <a id="m4"></a>
 
@@ -234,6 +234,7 @@ erDiagram
         string timezone
     }
     REPORT_VERSION {
+    json template
         uuid id PK
         uuid report_id FK
         uuid connection_id FK
@@ -254,6 +255,7 @@ erDiagram
         string purpose
     }
     RANKED_ITEM {
+    string category
         uuid id PK
         uuid version_id FK
         uuid observation_id FK
@@ -275,7 +277,7 @@ erDiagram
     }
 ```
 
-REPORT unik menurut klien, tanggal mulai, tanggal akhir dan zona waktu. Tanggal akhir minimal sama dengan awal. REPORT_VERSION unik per laporan dan nomor versi. GENERATION, CONNECTION, REPORT_SOURCE dan REPORT_INPUT harus sesuai klien dan rentang yang diminta. Satu revisi mempertahankan generation_id dan menunjuk versi asal melalui parent_id. Setiap RANKED_ITEM harus mengacu pada tayangan organik terverifikasi dari publikasi yang memenuhi syarat. Posisi 1–3 unik per versi dan platform. Simpan hanya posisi yang terisi. Versi valid tetap memuat tiga rekomendasi.
+REPORT unik menurut klien, tanggal mulai, tanggal akhir dan zona waktu. Tanggal akhir minimal sama dengan awal. REPORT_VERSION unik per laporan dan nomor versi. GENERATION, CONNECTION, REPORT_SOURCE dan REPORT_INPUT harus sesuai klien dan rentang yang diminta. Satu revisi mempertahankan generation_id dan menunjuk versi asal melalui parent_id. Setiap RANKED_ITEM harus mengacu pada tayangan organik atau berbayar terverifikasi sesuai kategori. Posisi 1–3 unik per versi, platform dan kategori. Simpan hanya posisi yang terisi. Versi valid tetap memuat tiga rekomendasi.
 
 <a id="m5"></a>
 
@@ -294,16 +296,17 @@ erDiagram
     }
 ```
 
-PREVIEW mencatat pengguna yang benar-benar berhasil menampilkan pratinjau. Status gagal tidak mengizinkan pengunduhan. Setiap revisi memerlukan pratinjau baru. Simpan perubahan teks sebagai REPORT_VERSION baru dalam satu transaksi dengan pemeriksaan versi asal.
+PREVIEW mencatat pengguna yang benar-benar berhasil menampilkan pratinjau. Status gagal tidak mengizinkan pengunduhan. Setiap revisi memerlukan pratinjau baru. Simpan perubahan teks atau template sebagai REPORT_VERSION baru dalam satu transaksi dengan pemeriksaan versi asal.
 
 <a id="m6"></a>
 
-## 6. Unduhan PDF dan WhatsApp
+## 6. Unduhan PDF atau DOCX dan WhatsApp
 
 ```mermaid
 erDiagram
     PREVIEW ||--o{ DOWNLOAD : preview_id
     DOWNLOAD {
+    string format
         uuid id PK
         uuid preview_id FK
         datetime requested_at
@@ -312,8 +315,10 @@ erDiagram
     }
 ```
 
-DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi terbaru, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
+DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
 
 ## Pemeriksaan integritas
 
 Tolak hubungan antar klien, permintaan dari akun nonaktif dan penggunaan pratinjau orang lain. Uji dua penyunting bersamaan, pencabutan akses setelah pratinjau dan unduhan dari versi lama. Lihat [skenario penerimaan](PRD.md#uji).
+
+Model ini memisahkan konsep bisnis. [Model penyimpanan](../../specs/001-generate-reports/data-model.md) mengelompokkan bukti dan peringkat dalam evidence, membekukan template per versi dan mencatat format unduhan dalam peristiwa. Satu proses dapat memiliki draf tanpa versi. Satu versi dapat memiliki banyak pratinjau dan unduhan.

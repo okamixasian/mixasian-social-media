@@ -36,6 +36,9 @@
 - [x] Satu pratinjau PDF mengatur kedua unduhan, termasuk saat revisi berubah atau akses dicabut.
 - [x] Tidak ada rincian implementasi dalam spesifikasi.
 
+- [x] FR-020–FR-025 dan U27–U32 mencakup navigasi, Ads, template, duplikasi dan versi historis.
+- [x] SC-08 memiliki prosedur untuk kedua peran, dua tema dan tiga lebar layar di [quickstart](../quickstart.md#penerimaan-desain-dan-versi).
+
 ## Notes
 
 - Tinjau setiap butir kosong sebelum perencanaan.

@@ -223,3 +223,36 @@ There is no sharp, angular system language here. Even when elements are minimal,
 - Don't overuse the gold accent; reserve `tertiary` for rare highlights.
 - Don't add heavy shadows or glossy glass effects that compete with the understated depth system.
 - Don't use cramped line-height or dense paragraph blocks; the design depends on clean breathing room.
+
+## Template laporan
+
+[Editor Stitch](google-stitch/pdf_report_desain_template_pdf/screen.png) mencontohkan sebelas halaman. Gunakan sebelas bagian berikut sebagai susunan bawaan. Satu bagian boleh mengalir ke beberapa halaman. Nomor halaman, navigasi dan jumlah halaman mengikuti hasil cetak.
+
+| ID          | Bagian                  | Aturan                                                                                |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| cover       | Cover                   | Wajib, selalu pertama. Identitas klien, akun, periode, pembanding, versi dan tanggal. |
+| facebook    | Insight Facebook        | Wajib. Metrik, pembanding, format dan Top 3 Organik.                                  |
+| instagram   | Insight Instagram       | Wajib. Rincian setara beserta Story bila tersedia.                                    |
+| explanation | Explanation             | Wajib. Kedua ringkasan, batas data dan catatan metode.                                |
+| organic     | Konten Organik Non-Ads  | Opsional. Rincian tambahan dari peringkat terverifikasi.                              |
+| feed        | Visual Feed Instagram   | Opsional. Cuplikan dan tautan dari publikasi Feed yang tersedia.                      |
+| reels       | Reels                   | Opsional. Rincian format Reels dari periode pilihan.                                  |
+| linktree    | Insight Linktree        | Nonaktif tanpa sumber terverifikasi. Tidak ada integrasi Linktree pada tahap ini.     |
+| ads         | Ads Performance         | Opsional. Top 3 Ads per platform atau N/A beserta alasan.                             |
+| campaign    | Summary · Next Campaign | Wajib. Tiga rekomendasi, bukti dan ukuran keberhasilan.                               |
+| closing     | Thank You               | Opsional. Penutup Mixasian.                                                           |
+
+Awalnya tampilkan semua bagian yang tersedia. Sembunyikan rincian opsional kosong dengan keterangan di editor. Seret baris atau gunakan tombol naik dan turun. Pertahankan fokus dan umumkan posisi baru. Reset mengembalikan bawaan, Apply menampilkan susunan kerja, Batal memulihkan versi asal. Pengaturan ini tidak mengubah angka atau mengganti PDF yang sudah tersimpan. Generate New Report membekukan susunan. Jumlah halaman DOCX boleh berbeda.
+
+## Navigasi Reports
+
+Gunakan sidebar, komponen, tipografi dan tema aplikasi. Contoh [Dark Growth](google-stitch/mixasian_dark_growth_design_system.md) dan [token Stitch](google-stitch/design_d21fb3.md) memandu aksen, hierarki dan jarak dalam modul. Aturan warna gelap di atas hanya berlaku untuk tema gelap. Menu dan tab berbahasa Inggris, narasi dan petunjuk pemulihan berbahasa Indonesia.
+
+- [Reports](google-stitch/laporan_pilih_klien_daftar_laporan/screen.png) mengikuti klien aktif. Bedakan belum ditugaskan, belum memilih klien, belum ada laporan dan filter kosong. Tawarkan tindakan yang sesuai. Hilangkan kontrol simulasi peran.
+- [Overview](google-stitch/laporan_ringkasan_status_ditahan/screen.png) menampilkan identitas, waktu ukur, status, KPI, Edit Report dan jalan ke pratinjau. Letakkan [Kondisi Data](google-stitch/kondisi_data_status_sinkronisasi/screen.png) di sini. Perlihatkan penyebab dan pemulihan saat ditahan.
+- [Account Performance](google-stitch/laporan_facebook_instagram/screen.png) memuat dua platform dan kesimpulan. Gunakan toggle [Compare Previous Period](google-stitch/laporan_perbandingan_periode_sebelumnya/screen.png) sesuai [alur terbaru](google-stitch/system_flow_actors_ui_context.md). Pertahankan label tanggal pada kedua kolom.
+- [Content Performance](google-stitch/laporan_top_3_konten/screen.png) memisahkan Organik dan Ads per platform. Tampilkan cuplikan, format, tanggal, angka berlabel, waktu ukur dan tautan asli. Jelaskan posisi kosong.
+- [Recommendations](google-stitch/ai_insights_ringkasan_analisis_ai/screen.png) menghubungkan saran kampanye dengan bukti. Kedua peran yang berhak dapat menyunting teks.
+- [Report Preview](google-stitch/pdf_report_preview_buat_pdf/screen.png) memiliki subtab Report Template Design, Preview dan [Report Version History](google-stitch/pdf_report_riwayat_versi_laporan/screen.png). Sediakan pemilih versi, nama berkas, halaman, sebelumnya/berikutnya, zoom, ukuran PDF, asal revisi, waktu, status dan dua tombol unduh. Tampilkan alasan bila tombol nonaktif.
+
+Pada desktop tampilkan dokumen dan panel rincian berdampingan. Pada tablet pindahkan panel ke bawah jika ruang sempit. Pada ponsel susun tindakan vertikal dan beri label periode secara eksplisit saat kolom ditumpuk. Izinkan gulir lokal untuk tabel lebar. Tampilkan fokus keyboard, status dalam teks, dialog dengan fokus kembali ke pemicu, dan pesan gagal yang dapat dicoba ulang. Pertahankan konteks klien dan periode saat berpindah tab. Konfirmasi sebelum membuang perubahan.

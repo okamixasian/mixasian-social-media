@@ -132,7 +132,7 @@ usia setiap versi. Keluarkan klien dari pilot dan pastikan pembersihan tetap ber
 - **SC-04** Catat nol pembacaan data laporan di luar Generate dan satu proses aktif
   untuk permintaan serentak. Pisahkan aktivitas penerbitan yang sudah berjalan.
 - **SC-05** Seluruh percobaan lintas klien, setelah pencabutan, sebelum pratinjau
-  dan dari versi usang harus ditolak tanpa membocorkan identitas klien.
+  dan dengan konfirmasi usang harus ditolak tanpa membocorkan identitas klien.
 - **SC-06** Dengan sepuluh klien, buka masing-masing dua laporan siap pada kondisi
   perangkat dan jaringan yang dicatat. Ukur sejak membuka hingga halaman pertama
   tampil, termasuk pemeriksaan akses. Sedikitnya 19/20 dalam 3 detik. Catat juga waktu
@@ -157,3 +157,14 @@ usia setiap versi. Keluarkan klien dari pilot dan pastikan pembersihan tetap ber
    sementara setelah sukses, gagal dan koneksi terputus.
 4. Cabut akses, simpan revisi lain atau majukan jam melewati batas sesi dan retensi
    saat DOCX disusun. Uji tiap kondisi terpisah. Pastikan tidak ada byte yang dikirim.
+
+## Penerimaan desain dan versi
+
+Gunakan Admin dan Team dengan dua klien uji. Siapkan dua rentang untuk satu klien, dua versi di rentang pertama dan satu draf tanpa versi di rentang kedua. Pakai penyedia tiruan dan catat jumlah panggilan sebelum tiap tindakan.
+
+- **U27** Cari v2 dan ubah filter periode serta keempat status. Periksa satu View Report per kelompok. Hapus penugasan saat filter terbuka dan pastikan opsi serta hasil lama hilang.
+- **U28** Uji lima tab pada lebar 360, 768 dan 1280 piksel dalam kedua tema. Periksa fokus keyboard, panel kondisi gagal, perbandingan kiri/kanan dan periode berjalan tanpa tren.
+- **U29** Sediakan 4 ID berbayar dengan nilai 90, 80, 80, 10, satu ID duplikat dan Total 900. Harapkan 90, 80, 80 dengan seri sesuai FR-008. Ulangi tanpa izin, dengan nol dan data parsial. Organik tidak berubah.
+- **U30** Seret Reels, pindahkan dengan tombol, sembunyikan penutup, uji Reset, Batal dan Apply. Kirim sampul ganda dan metode hilang. Harapkan penolakan. Periksa urutan yang sama di kedua format setelah simpan.
+- **U31** Pastikan draf awal tidak bisa diunduh. Simpan serentak di dua tab. Periksa satu v1, satu pekerjaan cetak, nol panggilan Meta dan AI tambahan. Simpan ulang tanpa perubahan, lalu ubah template untuk mendapat v2.
+- **U32** Tolak bukti lama setelah v2 dibuat. Buka kembali v1, pastikan kedua format sesuai v1 dan riwayat mencatat format. Tolak bukti v2, revisi v1, akses dicabut dan akses setelah 12 bulan.

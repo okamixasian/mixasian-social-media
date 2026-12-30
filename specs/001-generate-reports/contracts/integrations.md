@@ -160,8 +160,7 @@ eksplisit. Tidak ada panggilan AI saat edit biasa, pratinjau, simpan atau ekspor
 
 ## PDF, DOCX dan audit
 
-Gunakan satu penyusun data versi untuk Blade dan tabel aksesibel React. Urutan tetap
-sampul, ringkasan, Facebook, Instagram, tiga rekomendasi, catatan metode.
+Gunakan satu penyusun data versi untuk Blade dan tabel aksesibel React. Ikuti urutan dan visibilitas template versi. Sertakan semua bagian wajib sesuai FR-023.
 Render dari data beku. Sertakan nomor halaman serta label sementara, jam dan zona
 bila diperlukan. Tautan aktif harus berasal dari fakta terkunci. Jangan memuat gambar
 eksternal. Uji nama panjang, Unicode, caption panjang, tautan khusus dan header tabel
@@ -182,3 +181,9 @@ kegagalan, antrean tertua, pratinjau lengkap dan unduhan resmi. Gunakan ID inter
 tanpa payload. Peringatkan operator bila dua interval pemicu terlewat saat ada pekerjaan
 siap atau pembersihan melewati satu hari. Periksa pula log HTTP, debug dan pelaporan
 exception agar tidak merekam kredensial, prompt atau data klien.
+
+## Bukti Ads dan batas proses
+
+Selama Generate Report, terima paid_views hanya dari sumber Meta berizin yang membuktikan akun, platform, ID publikasi, periode, definisi tayangan berbayar dan waktu ukur. Cocokkan dengan publikasi unik pada rentang tersebut. Abaikan baris ganda, periode berbeda dan angka tanpa atribusi. Jangan mengurangi Total dengan organik atau menjumlahkan metrik yang tumpang tindih. Jika cakupan Ads tidak lengkap, catat alasan dan tampilkan N/A tanpa mengubah FR-013. Angka nol terverifikasi sah. Pisahkan ranking.organic dan ranking.ads serta alasan kelayakan per kategori. Jangan masukkan iklan ke daftar organik.
+
+Sebelum mengaktifkan sumber Ads pada pilot, verifikasi izin, contoh respons tersensor dan pembanding untuk setiap platform. Tidak ada asumsi akses baru atau permintaan Linktree. Kegagalan izin khusus iklan tidak menggantikan pemeriksaan izin inti. AI hanya menerima fakta berlabel kategori. Kembalikan narasi valid ke draft_ready. Penerapan template, penyimpanan versi, pratinjau, riwayat dan kedua unduhan tidak menghubungi penyedia.
