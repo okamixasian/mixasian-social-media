@@ -25,17 +25,7 @@ class DeployController extends Controller
             'migrate' => [['migrate', []]],
             // 'storage-link' => [['storage:link', []]],
             'clear' => [['optimize:clear', []]],
-            'config-cache' => [['config:cache', []]],
-            'route-cache' => [['route:cache', []]],
-            'event-cache' => [['event:cache', []]],
-            'view-cache' => [['view:cache', []]],
-            'optimize' => [
-                ['optimize:clear', []],
-                ['config:cache', []],
-                ['event:cache', []],
-                ['route:cache', []],
-                ['view:cache', []],
-            ],
+            'optimize' => [['optimize', []]],
         ];
 
         if (! array_key_exists($command, $allowedCommands)) {

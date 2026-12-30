@@ -113,15 +113,7 @@ class DeployRouteTest extends TestCase
 
         Artisan::shouldReceive('call')
             ->once()
-            ->with('optimize:clear', []);
-
-        Artisan::shouldReceive('output')
-            ->once()
-            ->andReturn("cleared\n");
-
-        Artisan::shouldReceive('call')
-            ->once()
-            ->with('config:cache', [])
+            ->with('optimize', [])
             ->andThrow(new RuntimeException('boom <unsafe>'));
 
         $response = $this->get('/_deploy/optimize?token=secret-token');
@@ -129,40 +121,26 @@ class DeployRouteTest extends TestCase
         $response->assertStatus(500);
         $content = $response->getContent();
         $this->assertIsString($content);
-        $this->assertStringContainsString('ERROR pada [config:cache]', $content);
+        $this->assertStringContainsString('ERROR pada [optimize]', $content);
         $this->assertStringContainsString('&lt;unsafe&gt;', $content);
         $this->assertStringNotContainsString('<unsafe>', $content);
     }
 
-    #[DataProvider('granularCacheCommands')]
-    public function test_runs_granular_cache_deploy_commands_when_authorized(string $routeCommand, string $artisanCommand): void
+    public function test_runs_optimize_only_when_authorized(): void
     {
         config(['app.deploy_token' => 'secret-token']);
 
         Artisan::shouldReceive('call')
             ->once()
-            ->with($artisanCommand, []);
+            ->with('optimize', []);
 
         Artisan::shouldReceive('output')
             ->once()
             ->andReturn("ok\n");
 
-        $response = $this->get("/_deploy/{$routeCommand}?token=secret-token");
+        $response = $this->get('/_deploy/optimize?token=secret-token');
 
         $response->assertOk();
-        $response->assertSee($artisanCommand);
-    }
-
-    /**
-     * @return array<string, array{string, string}>
-     */
-    public static function granularCacheCommands(): array
-    {
-        return [
-            'config-cache' => ['config-cache', 'config:cache'],
-            'route-cache' => ['route-cache', 'route:cache'],
-            'event-cache' => ['event-cache', 'event:cache'],
-            'view-cache' => ['view-cache', 'view:cache'],
-        ];
+        $response->assertSee('>>> optimize');
     }
 }
