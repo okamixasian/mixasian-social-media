@@ -4,9 +4,11 @@ import path from 'node:path';
 
 const ENV_PATH = path.resolve(process.cwd(), '.env');
 const APP_URL_LINE_PATTERN = /^APP_URL=.*$/m;
-const NGROK_URL_PATTERN = /https:\/\/[a-z0-9.-]+\.ngrok(?:-free)?\.(?:app|dev|io)/i;
+const NGROK_URL_PATTERN =
+    /https:\/\/[a-z0-9.-]+\.ngrok(?:-free)?\.(?:app|dev|io)/i;
 
-const HOST_HEADER = process.env.TUNNEL_HOST_HEADER || 'mixasian-social-media.test';
+const HOST_HEADER =
+    process.env.TUNNEL_HOST_HEADER || 'mixasian-social-media.test';
 const TARGET_PORT = process.env.TUNNEL_TARGET_PORT || '80';
 
 let originalAppUrlLine = null;
@@ -16,7 +18,9 @@ let shuttingDown = false;
 
 function readEnv() {
     if (!fs.existsSync(ENV_PATH)) {
-        console.warn('[tunnel-ngrok] File .env tidak ditemukan, melewati update APP_URL.');
+        console.warn(
+            '[tunnel-ngrok] File .env tidak ditemukan, melewati update APP_URL.',
+        );
         return null;
     }
 
@@ -46,7 +50,8 @@ function updateAppUrl(url) {
         writeEnvAtomic(content.replace(APP_URL_LINE_PATTERN, nextLine));
     } else {
         originalAppUrlLine = null;
-        const separator = content.endsWith('\n') || content.length === 0 ? '' : '\n';
+        const separator =
+            content.endsWith('\n') || content.length === 0 ? '' : '\n';
         writeEnvAtomic(`${content}${separator}${nextLine}\n`);
     }
 
@@ -57,7 +62,9 @@ function updateAppUrl(url) {
         stdio: 'inherit',
     });
     clearConfig.on('error', (error) => {
-        console.warn(`[tunnel-ngrok] Gagal menjalankan php artisan config:clear: ${error.message}`);
+        console.warn(
+            `[tunnel-ngrok] Gagal menjalankan php artisan config:clear: ${error.message}`,
+        );
     });
 }
 
@@ -69,7 +76,9 @@ function restoreAppUrl() {
     const content = fs.readFileSync(ENV_PATH, 'utf8');
 
     if (originalAppUrlLine !== null) {
-        writeEnvAtomic(content.replace(APP_URL_LINE_PATTERN, originalAppUrlLine));
+        writeEnvAtomic(
+            content.replace(APP_URL_LINE_PATTERN, originalAppUrlLine),
+        );
         console.log(
             `[tunnel-ngrok] APP_URL di .env dikembalikan ke: ${originalAppUrlLine.replace(/^APP_URL=/, '')}`,
         );
@@ -93,7 +102,11 @@ const child = spawn('ngrok', ngrokArgs, {
 function extractTunnelUrl(line) {
     try {
         const entry = JSON.parse(line);
-        if (entry?.msg === 'started tunnel' && typeof entry.url === 'string' && entry.url.startsWith('https://')) {
+        if (
+            entry?.msg === 'started tunnel' &&
+            typeof entry.url === 'string' &&
+            entry.url.startsWith('https://')
+        ) {
             return entry.url;
         }
     } catch {

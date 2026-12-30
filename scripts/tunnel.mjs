@@ -90,12 +90,22 @@ function restoreAppUrl() {
     envUpdated = false;
 }
 
-const cloudflaredArgs = ['tunnel', '--url', TARGET_URL, '--http-host-header', HOST_HEADER];
+const cloudflaredArgs = [
+    'tunnel',
+    '--url',
+    TARGET_URL,
+    '--http-host-header',
+    HOST_HEADER,
+];
 const child =
     process.platform === 'win32'
-        ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'cloudflared', ...cloudflaredArgs], {
-              stdio: ['ignore', 'pipe', 'pipe'],
-          })
+        ? spawn(
+              process.env.ComSpec || 'cmd.exe',
+              ['/d', '/s', '/c', 'cloudflared', ...cloudflaredArgs],
+              {
+                  stdio: ['ignore', 'pipe', 'pipe'],
+              },
+          )
         : spawn('cloudflared', cloudflaredArgs, {
               stdio: ['ignore', 'pipe', 'pipe'],
           });
