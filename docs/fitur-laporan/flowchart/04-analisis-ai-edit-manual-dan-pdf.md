@@ -15,8 +15,8 @@ D -->|Ya| F{Fakta dan jumlah saran benar?}
 F -->|Tidak| G[Perbaiki draf tanpa mengubah angka]
 G --> F
 F -->|Ya| T[Atur template draf]
-T -->|Generate New Report| H[Periksa duplikasi lalu simpan versi dan cetak]
-H --> I([Siap untuk pratinjau])
+T -->|Generate New Report| H[Periksa duplikasi lalu simpan versi dan buat PDF]
+H --> I([Siap untuk preview])
 ```
 
 ## Aturan
@@ -25,13 +25,13 @@ H --> I([Siap untuk pratinjau])
 
 **Masukan yang diizinkan** berupa angka tervalidasi, status ketersediaan, periode, label cakupan, format dan cuplikan publikasi relevan dari satu klien. Jangan menyertakan token, alamat email, data klien lain atau daftar individu yang bereaksi. Perlakukan teks konten sebagai bahan analisis. Instruksi di caption tidak boleh mengubah aturan laporan atau tindakan sistem.
 
-| Bagian           | Aturan lulus                                                                                                                                                                                         |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ringkasan        | Jelaskan temuan utama tiap platform. Sebutkan arah, nilai dan periode jika dapat dihitung. Jika pembanding kosong, jelaskan kondisi terkini tanpa menyatakan tren.                                   |
-| Bukti            | Tautkan klaim ke angka sumber. AI hanya boleh menyebut pemenang sesuai bukti dan kategori peringkat. Jika peringkat kosong, jelaskan keterbatasannya. Hindari kesimpulan sebab-akibat dari korelasi. |
-| Tiga rekomendasi | Tepat tiga tindakan berbeda untuk periode berikutnya dalam satu laporan. Masing-masing menyebut platform, observasi, bukti, tindakan dan ukuran keberhasilan.                                        |
-| Data terbatas    | Boleh menyarankan perbaikan pengukuran berdasarkan celah nyata. Jangan menyebut format unggulan jika bukti kurang. Jika tiga saran yang didukung tidak dapat dibuat, tahan versi final.              |
-| Validasi         | Periksa jumlah rekomendasi, kecocokan angka, keberadaan publikasi dan ruang lingkup klien. Jika gagal, simpan draf dan sediakan buat ulang. Jangan mengganti versi yang pernah diunduh.              |
+| Bagian           | Aturan lulus                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ringkasan        | Jelaskan temuan utama tiap platform. Sebutkan arah, nilai dan periode jika dapat dihitung. Jika pembanding kosong, jelaskan kondisi terkini tanpa menyatakan tren.                                  |
+| Bukti            | Tautkan klaim ke angka acuan. AI hanya boleh menyebut pemenang sesuai bukti dan kategori peringkat. Jika peringkat kosong, jelaskan keterbatasannya. Hindari kesimpulan sebab-akibat dari korelasi. |
+| Tiga rekomendasi | Tepat tiga tindakan berbeda untuk periode berikutnya dalam satu laporan. Masing-masing menyebut platform, observasi, bukti, tindakan dan ukuran keberhasilan.                                       |
+| Data terbatas    | Boleh menyarankan perbaikan pengukuran berdasarkan celah nyata. Jangan menyebut format unggulan jika bukti kurang. Jika tiga saran yang didukung tidak dapat dibuat, tahan versi final.             |
+| Validasi         | Periksa jumlah rekomendasi, kecocokan angka, keberadaan publikasi dan ruang lingkup klien. Jika gagal, simpan draf dan sediakan buat ulang. Jangan mengganti versi yang pernah diunduh.             |
 
 **Contoh fiktif satu rekomendasi.** “Dua dari tiga Reels Instagram memiliki data tayangan, rata-ratanya 60. Bulan depan periksa pencatatan setiap Reel setelah terbit. Ukur keberhasilan dari proporsi Reel dengan data lengkap, dengan sasaran 3 dari 3 jika tiga Reel diterbitkan.” Sasaran merupakan usulan tindakan, bukan prediksi performa.
 

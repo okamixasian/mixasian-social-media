@@ -4,7 +4,7 @@ Dari Reports klien aktif, pilih kelompok periode atau buka modal Generate Report
 
 [Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang pratinjau, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
+Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang preview, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ Contoh untuk 5–12 November, pembandingnya 28 Oktober–4 November. Untuk 1–3
 4. Simpan hasil per sumber beserta waktu, cakupan dan kesalahan. Jika proses berhenti, tampilkan alasan. Pengambilan baru memerlukan tindakan **Generate ulang**.
 5. Setelah data utama lengkap, hitung metrik dan susun Top 3 Organik per platform. Minta AI menyusun ringkasan dan tiga rekomendasi. Simpan hasil sebagai versi yang bisa dilihat di web.
 
-Jangan memuat gambar langsung dari Meta saat pratinjau. Gunakan materi yang disimpan saat Generate jika tersedia dan diizinkan. Jika tidak, tampilkan deskripsi dan tautan asli. Pengguna membuka tautan tersebut atas pilihannya sendiri.
+Jangan memuat gambar langsung dari Meta saat preview. Gunakan materi yang disimpan saat Generate jika tersedia dan diizinkan. Jika tidak, tampilkan deskripsi dan tautan asli. Pengguna membuka tautan tersebut atas pilihannya sendiri.
 
 ## Contoh
 

@@ -10,7 +10,7 @@ N42(["4.2 · Minta analisis"])
 AI["Layanan AI"]
 P3(["3.0 · Periksa dan hitung"])
 N43(["4.3 · Validasi draf dan bukti"])
-S4[("S4 · Draf, versi dan pratinjau")]
+S4[("S4 · Draf, versi dan preview")]
 N41(["4.1 · Pilih fakta"])
 N42 -->|D09 · Fakta dan contoh konten| AI
 AI -->|D10 · Ringkasan dan tiga rekomendasi| N42

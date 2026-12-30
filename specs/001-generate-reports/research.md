@@ -4,7 +4,7 @@
 
 ## Dasar keputusan
 
-Prioritas berurutan ialah isolasi klien dan kebenaran angka, kesamaan PDF dengan pratinjau,
+Prioritas berurutan ialah isolasi klien dan kebenaran angka, kesamaan PDF dengan preview,
 kemudian jumlah komponen yang harus dibuat dan dioperasikan. Audit awal konstitusi
 v1.0.0 lulus untuk tahap desain. Riset ini tidak menjalankan permintaan Meta atau AI
 menggunakan data klien. Nama sumber M/R/P berikut adalah kode katalog internal.
@@ -13,7 +13,7 @@ menggunakan data klien. Nama sumber M/R/P berikut adalah kode katalog internal.
 
 **Keputusan.** Tambahkan modul dalam aplikasi yang ada. Gunakan PHP 8.5, Laravel 13,
 Inertia 3, React 19, TypeScript, Tailwind 4 dan Wayfinder. Tetap gunakan sesi Fortify,
-basis data yang sedang dipakai dan komponen lokal. Tes laporan menggunakan PHPUnit 12
+database yang sedang dipakai dan komponen lokal. Tes laporan menggunakan PHPUnit 12
 sesuai dependensi yang terpasang. Khusus laporan, buat kelas tes dengan
 `rtk php artisan make:test --phpunit Reports/{name} --no-interaction` mengikuti pola
 Feature yang ada. Tambahkan `--unit` untuk tes unit. Aturan ini tetap berlaku pada
@@ -26,7 +26,7 @@ Tambahkan pembatasan khusus laporan karena pengecualian akses lokal di
 akses workspace. Batasi juga daftar klien yang dibagikan lewat
 [HandleInertiaRequests](../../app/Http/Middleware/HandleInertiaRequests.php).
 Gunakan [polling Inertia](https://inertiajs.com/docs/v3/data-props/polling)
-hanya untuk status aktif. Pertahankan riwayat berpaginasi dan muat penampil PDF saat perlu.
+hanya untuk status aktif. Pertahankan riwayat dengan pagination dan muat PDF viewer saat perlu.
 
 **Alternatif.** Layanan API terpisah, autentikasi kedua, WebSocket dan aplikasi frontend
 terpisah menambah kontrak, pengelolaan akses dan proses deployment tanpa kebutuhan
@@ -35,7 +35,7 @@ waktu nyata pada skala evaluasi sepuluh klien.
 ## 2. Menjalankan pekerjaan tanpa membebani penerbitan
 
 **Keputusan.** Gunakan status proses tersimpan sebagai daftar pekerjaan laporan.
-Satu pemroses mengambil langkah siap dari basis data. Scheduler menjalankannya lewat
+Satu pemroses mengambil langkah siap dari database. Scheduler menjalankannya lewat
 perintah Artisan pada VPS. Pada hosting tanpa daemon, cron terautentikasi memanggil
 pemroses yang sama lewat jalur khusus. Aktifkan satu pemicu per lingkungan.
 Hanya permintaan Generate pengguna yang menciptakan pengambilan baru.
@@ -95,12 +95,12 @@ publikasi unik, versi, dan aktivitas. Simpan hasil terukur yang dinormalisasi se
 per proses. Setiap permintaan Generate yang diterima mendapat satu entri audit
 dengan kunci unik, termasuk saat dua permintaan berbagi proses. Dengan demikian
 permintaan kedua yang dikirim ulang tetap menuju hasil awal tanpa tabel keenam.
-Revisi menyimpan teks, template, referensi bukti dan berkas versi tersebut.
+Revisi menyimpan teks, template, referensi bukti dan file versi tersebut.
 Gunakan disk privat tersendiri pada volume persisten satu server. Bila penyimpanan lokal
 bersifat sementara atau server lebih dari satu, gunakan bucket R2 privat terpisah melalui
 adapter S3 yang sudah tersedia. Wajib uji bahwa objek tidak dapat dibaca anonim.
 
-**Alasan.** Paginasi dan pengulangan memerlukan deduplikasi per publikasi. Nilai akun
+**Alasan.** Pagination dan pengulangan memerlukan deduplikasi per publikasi. Nilai akun
 yang selalu dibaca bersama cocok disimpan sebagai satu dokumen terstruktur berversi.
 [Konfigurasi media](../../config/filesystems.php) melayani publikasi sehingga disk publik
 dan URL media tidak cocok untuk PDF. Estimasi kapasitas = jumlah versi 12 bulan × ukuran
@@ -130,27 +130,27 @@ USD 4,50 per sejuta token menghasilkan USD 0,0075 per panggilan sebelum pengulan
 Verifikasi tarif dan pemakaian aktual sebelum menetapkan anggaran.
 
 **Alternatif.** Model lebih kecil dapat mengganti pilihan awal bila lolos evaluasi yang sama
-dengan biaya lebih rendah. SDK tambahan, pemilih banyak penyedia dan pencarian vektor
+dengan biaya lebih rendah. SDK tambahan, fitur untuk memilih beberapa provider dan pencarian vektor
 belum diperlukan. Teks manual tersedia tanpa biaya panggilan AI.
 
-## 6. Satu pratinjau PDF untuk dua format unduhan
+## 6. Satu preview PDF untuk dua format unduhan
 
 **Keputusan.** Usulkan tiga dependensi langsung baru, belum dipasang.
 [dompdf/dompdf](https://github.com/dompdf/dompdf#limitations-known-issues) membuat
 PDF dari Blade, sedangkan [pdfjs-dist](https://mozilla.github.io/pdf.js/examples/)
-menampilkan berkas tersebut di browser. Gunakan worker PDF.js lokal dari versi yang sama.
+menampilkan file tersebut di browser. Gunakan worker PDF.js lokal dari versi yang sama.
 Usulkan phpoffice/phpword untuk menyusun DOCX dengan paragraf dan tabel yang bisa
-disunting. Kunci versi stabil kompatibel dan periksa advisori saat pengajuan instalasi.
+diedit. Kunci versi stabil kompatibel dan periksa advisori saat pengajuan instalasi.
 
-**Alasan.** Satu berkas memberi kesamaan halaman dan tautan tanpa Chromium di hosting.
+**Alasan.** Satu file memberi kesamaan halaman dan tautan tanpa Chromium di hosting.
 Uji ekstensi DOM, mbstring, GD, direktori font sementara, font Unicode lokal serta logo.
 Batasi [opsi Dompdf](https://github.com/dompdf/dompdf/blob/master/src/Options.php)
 untuk membaca direktori aset khusus, matikan sumber jarak jauh, PHP dan JavaScript.
 Gunakan tabel sederhana, baris pendek, potong paragraf panjang antarblok, hindari Grid
 dan Flexbox. Lepas canvas di luar layar sesuai [panduan memori PDF.js](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions).
-Sediakan lapisan teks, tautan dan tabel HTML pendamping yang mengambil angka versi sama.
+Sediakan text layer, tautan dan tabel HTML pendamping yang mengambil angka versi sama.
 
-**Batas produk.** Browser menerima byte PDF untuk menampilkan pratinjau. Konfirmasi halaman
+**Batas produk.** Browser menerima byte PDF untuk menampilkan preview. Konfirmasi halaman
 mengendalikan tombol dan endpoint unduh resmi. Aplikasi tidak dapat membuktikan manusia
 membaca atau mencegah penyalinan dari browser berizin. Jika distribusi byte sebelum tinjauan
 dilarang kelak, perlukan keputusan produk baru untuk rasterisasi di server.
@@ -160,7 +160,7 @@ angka dan tautan konsisten. Konversi dari PDF berisiko menghilangkan struktur ta
 Pembuatan ulang menambah waktu setiap unduhan DOCX, tetapi tidak memerlukan salinan
 permanen atau tabel baru. Uji waktu, ruang sementara dan memori pada hosting target.
 
-**Alternatif.** Penampil bawaan browser tidak memberi konfirmasi per halaman yang andal.
+**Alternatif.** PDF viewer bawaan browser tidak memberi konfirmasi per halaman yang andal.
 Cetak HTML di browser berisiko berbeda antarperangkat. Chromium menjadi opsi cadangan
 jika uji tata letak Dompdf gagal dan tersedia lingkungan eksekusi yang sesuai.
 
@@ -168,6 +168,6 @@ jika uji tata letak Dompdf gagal dan tersedia lingkungan eksekusi yang sesuai.
 
 [Alur Stitch](../../docs/fitur-laporan/google-stitch/system_flow_actors_ui_context.md) menetapkan lima tab. Contoh pembanding terpisah dipakai untuk susunan kolom dalam Account Performance. Gunakan tema aplikasi untuk menjaga keterbacaan di kedua mode. Gunakan daftar bagian berurutan dengan tombol pindah dan drag-and-drop. Editor bebas per halaman berisiko menghilangkan bukti atau memotong tabel saat ekspor DOCX.
 
-Simpan konfigurasi bersama isi versi agar perubahan bawaan tidak mengubah laporan lama. Memisahkan penunjuk terakhir dari versi pilihan memungkinkan unduhan historis tanpa menerima bukti tab usang. Pemeriksaan duplikat berada di bawah kunci laporan agar klik serentak tidak menghasilkan dua PDF.
+Simpan konfigurasi bersama isi versi agar perubahan bawaan tidak mengubah laporan lama. Memisahkan nomor versi terbaru dari versi pilihan memungkinkan unduhan historis tanpa menerima bukti tab lama. Pemeriksaan duplikat berada di bawah kunci laporan agar klik serentak tidak menghasilkan dua PDF.
 
 Gunakan tayangan berbayar terverifikasi sebagai ukuran distribusi iklan. Jangan menyimpulkan efektivitas biaya dari peringkat ini. Belum ada jaminan sumber Ads tersedia bagi setiap klien. Terapkan [syarat bukti](contracts/integrations.md#bukti-ads-dan-batas-proses) sebelum menampilkan angka.

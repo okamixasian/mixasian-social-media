@@ -19,7 +19,7 @@ alt Klaim didukung dan jumlah tepat
  A->>D: Kunci laporan dan bandingkan isi
  alt Valid, berbeda dan asal sesuai
   A->>D: Simpan versi, template dan tautan bukti
-  A-->>U: Buka pratinjau setelah PDF siap
+  A-->>U: Buka preview setelah PDF siap
  else Duplikat atau konflik
   A-->>U: Tunjukkan versi tersimpan atau minta muat ulang
  end

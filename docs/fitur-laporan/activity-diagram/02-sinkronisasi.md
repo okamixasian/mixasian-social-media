@@ -4,7 +4,7 @@ Dari Reports klien aktif, pilih kelompok periode atau buka modal Generate Report
 
 [Activity Diagram](../ACTIVITY_DIAGRAM.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang pratinjau, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
+Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang preview, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
 
 ```mermaid
 flowchart TD

@@ -2,7 +2,7 @@
 
 [Class Diagram](../CLASS_DIAGRAM.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan file secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima file.
 
 ```mermaid
 classDiagram
@@ -25,11 +25,11 @@ DownloadService ..> AccessService : periksa akses
 
 ## Aturan
 
-DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
+DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan file. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
 
 ## Contoh
 
-Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
+Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di file. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
 
 Kebutuhan FR-010, FR-012, FR-015, FR-017, FR-019, FR-025
 Uji U03, U04, U17, U20, U21, U22, U23, U26, U32

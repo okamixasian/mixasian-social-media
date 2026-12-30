@@ -2,7 +2,7 @@
 
 [Sequence Diagram](../SEQUENCE_DIAGRAM.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan file secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima file.
 
 ```mermaid
 sequenceDiagram
@@ -10,14 +10,14 @@ actor U as Pengguna
 participant A as Aplikasi
 participant D as Penyimpanan
 U->>A: Unduh PDF atau DOCX
-A->>D: Periksa akses, versi dan pratinjau pengguna
+A->>D: Periksa akses, versi dan preview pengguna
 alt Belum ditinjau atau tidak berhak
- A-->>U: Minta pratinjau atau tolak akses
+ A-->>U: Minta preview atau tolak akses
 else Valid
- A->>A: Baca PDF privat atau buat DOCX dari versi yang ditinjau
+ A->>A: Baca PDF dengan akses terbatas atau buat DOCX dari versi yang ditinjau
  alt Pembuatan gagal
  A-->>U: Coba lagi tanpa mengambil data
- else Berkas siap
+ else File siap
  A->>D: Periksa kembali hak dan versi
  alt Masih sesuai
  A-->>U: Berikan PDF atau DOCX
@@ -32,11 +32,11 @@ end
 
 ## Aturan
 
-DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
+DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan file. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
 
 ## Contoh
 
-Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
+Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di file. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
 
 Kebutuhan FR-010, FR-012, FR-015, FR-017, FR-019, FR-025
 Uji U03, U04, U17, U20, U21, U22, U23, U26, U32

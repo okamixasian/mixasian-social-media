@@ -17,7 +17,7 @@ F --> G(["Daftar hanya memuat klien yang diizinkan"])
 
 ## Aturan
 
-Periksa akun aktif, peran dan akses klien di server untuk setiap permintaan, termasuk pencarian, detail, status, revisi, pratinjau dan file. Tolak akses langsung lintas klien. Jangan tampilkan kredensial.
+Periksa akun aktif, peran dan akses klien di server untuk setiap permintaan, termasuk pencarian, detail, status, revisi, preview dan file. Tolak akses langsung lintas klien. Jangan tampilkan kredensial.
 
 ## Contoh
 

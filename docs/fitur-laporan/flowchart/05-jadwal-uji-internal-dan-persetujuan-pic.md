@@ -1,8 +1,8 @@
-# FC-05 · Pratinjau dan edit manual
+# FC-05 · Preview dan edit manual
 
 [Flowchart](../FLOWCHART.md) · [PRD](../PRD.md) · [Spesifikasi](../../../specs/001-generate-reports/spec.md)
 
-Aktifkan **Download PDF** dan **Download DOCX** setelah semua halaman PDF versi pilihan tampil dalam sesi yang sama. Periksa ulang akses, masa simpan dan versi saat unduh. Perubahan lokal menonaktifkan kedua tombol. Setelah revisi, buka kembali versi yang diinginkan dan ulangi pratinjau.
+Aktifkan **Download PDF** dan **Download DOCX** setelah semua halaman PDF versi pilihan tampil dalam sesi yang sama. Periksa ulang akses, masa simpan dan versi saat unduh. Perubahan lokal menonaktifkan kedua tombol. Setelah revisi, buka kembali versi yang diinginkan dan ulangi preview.
 
 ```mermaid
 flowchart TD
@@ -26,15 +26,15 @@ J --> A
 
 1. Buka **Pratinjau** di web. Tampilkan halaman PDF sesuai urutan, nama klien, rentang, zona waktu, nomor versi dan status kelengkapan. Jika tampilannya sudah sesuai, pengguna dapat langsung mengunduh.
 2. Pilih **Edit laporan** untuk mengubah ringkasan setiap platform dan tiga rekomendasi. Tampilkan sumber di samping teks. Angka dari Meta, perhitungan, tautan, tanggal, peringkat dan cakupan terkunci.
-3. **Batal** mengembalikan teks semula. **Generate New Report** memeriksa klaim dan jumlah rekomendasi. Tunjukkan kesalahan pada bagian terkait. Jika valid, simpan versi baru beserta penyunting, waktu dan versi asal.
-4. Tampilkan kembali pratinjau hasil revisi. Bila orang lain menyimpan lebih dulu, jangan timpa pekerjaannya. Minta pengguna membuka versi terbaru.
-5. **Download PDF** atau **Download DOCX** memberikan berkas dari versi yang sedang ditinjau. Saat pembuatan gagal, tampilkan **Coba lagi** tanpa mengambil ulang data. Jangan mengganti berkas dengan versi lama.
+3. **Batal** mengembalikan teks semula. **Generate New Report** memeriksa klaim dan jumlah rekomendasi. Tunjukkan kesalahan pada bagian terkait. Jika valid, simpan versi baru beserta editor, waktu dan versi asal.
+4. Tampilkan kembali preview hasil revisi. Bila orang lain menyimpan lebih dulu, jangan timpa pekerjaannya. Minta pengguna membuka versi terbaru.
+5. **Download PDF** atau **Download DOCX** memberikan file dari versi yang sedang ditinjau. Saat pembuatan gagal, tampilkan **Coba lagi** tanpa mengambil ulang data. Jangan mengganti file dengan versi lama.
 
-Contoh nama berkas untuk periode khusus adalah `Mixasian_NamaKlien_2026-11-05_2026-11-12_v2.pdf`. Riwayat menyimpan versi sebelumnya untuk penelusuran dan unduhan ulang setelah pratinjau. Jika ingin memperbarui data, gunakan **Generate ulang** secara terpisah dari edit teks.
+Contoh nama file untuk periode khusus adalah `Mixasian_NamaKlien_2026-11-05_2026-11-12_v2.pdf`. Riwayat menyimpan versi sebelumnya untuk penelusuran dan unduhan ulang setelah preview. Jika ingin memperbarui data, gunakan **Generate ulang** secara terpisah dari edit teks.
 
 ## Contoh
 
-Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk menyunting, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi pratinjau.
+Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk mengedit, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi preview.
 
 Kebutuhan FR-010, FR-012, FR-017, FR-018, FR-023
 Uji U04, U16, U17, U18, U19, U20, U21, U30

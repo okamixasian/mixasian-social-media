@@ -51,11 +51,11 @@ erDiagram
   menerima beberapa permintaan. Setiap kuncinya dicatat di report_events.
 - `timezone`, `client_name`, `page_id`, `instagram_id`, label kedua akun,
   `comparison_start`, `comparison_end`, `cutoff_at`, `is_provisional`, `started_at`,
-  `finished_at`. Nama, waktu dan identitas dibekukan agar hasil dapat direproduksi.
+  `finished_at`. Nama, waktu dan identitas dikunci agar hasilnya bisa dibuat ulang.
 - `state`, `stage`, `available_at`, `lease_id` UUID nullable, `lease_until`,
   `attempts` per langkah, `error_code` tersensor, `checkpoint` JSON terenkripsi.
   `created_at` waktu pembuatan UTC wajib. Indeks (state, available_at) dan (report_id, created_at). Checkpoint hanya memuat sumber,
-  rentang bagian, kursor dan posisi item berikutnya. Bersihkan saat terminal.
+  rentang bagian, cursor dan posisi item berikutnya. Bersihkan saat terminal.
 - `evidence` JSON berversi memuat metrik akun per platform dan rentang, status setiap
   sumber, cakupan waktu, format, peringkat, waktu ukur dan alasan N/A.
   `draft` nullable menyimpan teks aman untuk ditinjau atau diperbaiki, tanpa keluaran mentah.
@@ -78,7 +78,7 @@ erDiagram
   Isi excerpt dari caption yang disaring. Jika kosong, tampilkan format dan tanggal
   tanpa mencari kolom title lokal atau mengarang judul.
 - Simpan nilai konten selama pengambilan, hitung agregat dari baris unik setelah lengkap.
-  Pada pembekuan, simpan urutan pengenal pemenang dan fakta ringkas di evidence.
+  Saat membuat snapshot, simpan urutan ID pemenang dan fakta ringkas di evidence.
   Hanya materi yang dibutuhkan sebagai bukti dipertahankan.
 
 ### report_versions
@@ -90,14 +90,14 @@ erDiagram
 - `created_by` FK nullable, `origin` bernilai ai/manual/revision, `narrative` JSON
   tervalidasi dengan referensi fakta. `model_name` dan `prompt_version` nullable.
   `layout_version` dan `expires_at` wajib. Indeks pada expires_at.
-- `template` JSON wajib memuat daftar berurutan pasangan id dan visible sesuai [katalog](../../docs/fitur-laporan/DESIGN.md#template-laporan). Validasi ID unik, lengkap, status boolean dan posisi sampul. Bekukan dengan layout_version.
+- `template` JSON wajib memuat daftar berurutan pasangan id dan visible sesuai [katalog](../../docs/fitur-laporan/DESIGN.md#template-laporan). Validasi ID unik, lengkap, status boolean dan posisi sampul. Simpan dan kunci bersama layout_version.
 - `pdf_state`, `file_key` privat unik nullable, `page_count`, `file_size`,
   `render_id` UUID, `render_until`, `error_code`, `created_at` waktu pembuatan UTC wajib. Indeks (pdf_state, created_at).
-  Hanya metadata pembuatan berkas yang dapat berubah. Isi versi bersifat tetap.
-  Kolom berkas, jumlah halaman dan status render hanya merujuk PDF. DOCX dibuat dari
-  versi yang sama saat diunduh. Tidak ada status, nomor versi atau berkas permanen baru.
-- Setiap penulisan sukses menetapkan nomor berikutnya dan memperbarui penunjuk laporan
-  dalam satu transaksi. Bila cetak gagal, versi tetap terkini. Jangan kembali ke PDF lama.
+  Hanya metadata pembuatan file yang dapat berubah. Isi versi bersifat tetap.
+  Kolom file, jumlah halaman dan status render hanya merujuk PDF. DOCX dibuat dari
+  versi yang sama saat diunduh. Tidak ada status, nomor versi atau file permanen baru.
+- Setiap penulisan sukses menetapkan nomor berikutnya dan memperbarui nomor versi terbaru pada laporan
+  dalam satu transaksi. Bila pembuatan PDF gagal, versi tetap terkini. Jangan kembali ke PDF lama.
 
 ### report_events
 
@@ -109,27 +109,27 @@ erDiagram
   untuk jenis lain. Satu baris per permintaan yang diterima, termasuk yang bergabung.
   Ikat pelaku, laporan dan proses saat pembuatan. Jika proses dihapus lebih dahulu,
   kosongkan referensinya tanpa menghapus jejak permintaan sebelum masa audit berakhir.
-- Catat perubahan akses, Generate, percobaan layanan, revisi, pratinjau, penolakan dan
+- Catat perubahan akses, Generate, percobaan layanan, revisi, preview, penolakan dan
   penyajian unduhan. Untuk unduhan simpan format terverifikasi (pdf atau docx) dalam
-  context dan hasil dalam outcome. Jangan menyimpan narasi, kredensial, kursor, isi respons atau URL
+  context dan hasil dalam outcome. Jangan menyimpan narasi, kredensial, cursor, isi respons atau URL
   privat di log. Penghapusan pengguna mengosongkan FK pelaku tanpa menghapus laporan.
 
 ## Transisi dan konsistensi
 
-| Entitas | Transisi yang diizinkan                                   | Kondisi                                                                                        |
-| ------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Run     | queued → verifying → collecting → calculating → narrating | Setiap langkah mengulang pemeriksaan akses. Proses aktif mencakup jeda pembatasan layanan.     |
-| Run     | verifying atau collecting → failed                        | Izin salah, data utama gagal atau percobaan habis. Pengambilan baru perlu Generate ulang.      |
-| Run     | calculating → failed                                      | Salah satu platform tidak memenuhi FR-013. Tampilkan status sumber.                            |
-| Run     | calculating → awaiting_text                               | AI dimatikan. Langsung buka jalur manual tanpa permintaan AI.                                  |
-| Run     | narrating → awaiting_text                                 | AI gagal, izin pemrosesan berubah atau narasi tidak valid. Bukti tetap tersedia.               |
-| Run     | awaiting_text → narrating atau completed                  | Coba AI lagi secara eksplisit atau simpan teks manual valid.                                   |
-| Run     | narrating → completed                                     | Simpan versi dan tandai PDF pending.                                                           |
-| Run     | awaiting_text atau draft_ready → cancelled                | Pengguna berhak mengonfirmasi pembatalan draf. Batalkan klaim dan pertahankan versi terdahulu. |
-| Run     | aktif → cancelled                                         | Sistem membatalkan bila akses dicabut atau konteks tidak sah. Tolak hasil terlambat.           |
-| Versi   | pending → rendering → ready atau failed                   | Hanya berkas lengkap dan jumlah halaman positif boleh ready.                                   |
-| Versi   | failed → pending                                          | Coba lagi pada versi pilihan yang belum kedaluwarsa. Tidak membaca Meta atau meminta AI.       |
-| Versi   | setiap status → expired → terhapus                        | Akses berhenti tepat di batas waktu meskipun pembersihan terlambat.                            |
+| Entitas | Transisi yang diizinkan                                   | Kondisi                                                                                                     |
+| ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Run     | queued → verifying → collecting → calculating → narrating | Setiap langkah mengulang pemeriksaan akses. Proses aktif mencakup jeda pembatasan layanan.                  |
+| Run     | verifying atau collecting → failed                        | Izin salah, data utama gagal atau percobaan habis. Pengambilan baru perlu Generate ulang.                   |
+| Run     | calculating → failed                                      | Salah satu platform tidak memenuhi FR-013. Tampilkan status sumber.                                         |
+| Run     | calculating → awaiting_text                               | AI dimatikan. Langsung buka jalur manual tanpa permintaan AI.                                               |
+| Run     | narrating → awaiting_text                                 | AI gagal, izin pemrosesan berubah atau narasi tidak valid. Bukti tetap tersedia.                            |
+| Run     | awaiting_text → narrating atau completed                  | Coba AI lagi secara eksplisit atau simpan teks manual valid.                                                |
+| Run     | narrating → completed                                     | Simpan versi dan tandai PDF pending.                                                                        |
+| Run     | awaiting_text atau draft_ready → cancelled                | Pengguna yang memiliki akses mengonfirmasi pembatalan draf. Batalkan klaim dan pertahankan versi terdahulu. |
+| Run     | aktif → cancelled                                         | Sistem membatalkan bila akses dicabut atau konteks tidak sah. Tolak hasil terlambat.                        |
+| Versi   | pending → rendering → ready atau failed                   | Hanya file lengkap dan jumlah halaman positif boleh ready.                                                  |
+| Versi   | failed → pending                                          | Coba lagi pada versi pilihan yang belum kedaluwarsa. Tidak membaca Meta atau meminta AI.                    |
+| Versi   | setiap status → expired → terhapus                        | Akses berhenti tepat di batas waktu meskipun pembersihan terlambat.                                         |
 
 1. Periksa akses dan keikutsertaan klien, lalu kunci induk laporan dalam transaksi
    singkat. Cari peristiwa berdasarkan request_id **sebelum** mencari run aktif.
@@ -142,35 +142,35 @@ erDiagram
 2. Klaim pekerjaan siap dengan pembaruan bersyarat pada status, waktu siap dan klaim
    yang bebas atau kedaluwarsa. Satu langkah mendapat lease 45 detik. Jaringan dan
    pembuatan PDF berlangsung di luar transaksi. Simpan hasil, posisi berikut dan status
-   sekaligus hanya jika lease masih sah. Penulis terlambat membuang hasilnya.
-3. Paginasi dapat diulang setelah putus. Gunakan upsert untuk publikasi dan ganti hasil
+   sekaligus hanya jika lease masih sah. Jika lease sudah berakhir, worker membuang hasilnya.
+3. Pagination dapat diulang setelah putus. Gunakan upsert untuk publikasi dan ganti hasil
    interval yang sama tanpa menambahkannya dua kali. Setelah 3 kegagalan langkah,
    hentikan atau pindah ke jalur manual untuk AI. Jika status panggilan AI tidak pasti,
    minta keputusan pengguna sebelum menagih panggilan baru.
-4. Saat penyuntingan atau penyelesaian run, kunci induk lalu bandingkan nomor asal dengan
-   versi terkini. Tolak revisi ketika Generate masih aktif. Tolak hasil dari tab usang.
+4. Saat mengedit atau menyelesaikan run, kunci induk lalu bandingkan nomor asal dengan
+   versi terkini. Tolak revisi ketika Generate masih aktif. Tolak hasil dari tab lama.
    Tulis PDF ke objek baru per render_id, lalu terbitkan referensi hanya setelah sukses.
-   Bersihkan objek gagal dan yatim. Jangan menimpa berkas siap.
-5. Simpan tanda pratinjau sementara dalam sesi server per pengguna, versi dan render_id.
+   Bersihkan objek gagal dan yatim. Jangan menimpa file siap.
+5. Simpan tanda preview sementara dalam sesi server per pengguna, versi dan render_id.
    Setiap percobaan memiliki pengenal acak, jumlah halaman dari server dan waktu kedaluwarsa
-   30 menit. Pembaruan versi atau berkas membatalkan hak unduh berdasarkan tanda lama.
+   30 menit. Pembaruan versi atau file membatalkan hak unduh berdasarkan tanda lama.
    Tanda yang sah berlaku untuk kedua format. Kegagalan DOCX tidak mengubah tanda.
 
-Pembatalan manual, percobaan AI dan penyimpanan draf memerlukan status asal yang sesuai. Kedua status tunggu tidak dijalankan pekerja latar.
+Pembatalan manual, percobaan AI dan penyimpanan draf memerlukan status asal yang sesuai. Kedua status tunggu tidak dijalankan background worker.
 Hanya satu perubahan bersyarat yang boleh berhasil. Tolak tindakan lain dari tampilan
 usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
 
 ### Pemulihan setelah proses berhenti
 
 - Bila pengambilan terputus, lanjutkan dari checkpoint terakhir setelah klaim habis.
-  Jika kursor ditolak sumber, hentikan dengan alasan aman dan tawarkan Generate ulang.
+  Jika cursor ditolak sumber, hentikan dengan alasan aman dan tawarkan Generate ulang.
 - Jika waktu klaim AI habis tanpa hasil, pindahkan ke awaiting_text. Jangan mengirim
   permintaan AI kedua secara otomatis. Periksa klaim saat respons terlambat tiba.
 - Jika render_until terlewati sebelum metadata lengkap tersimpan, tandai PDF gagal.
   Hapus hanya objek yatim milik render_id tersebut setelah memeriksa ulang referensinya.
   Pengulangan eksplisit membuat render_id baru untuk versi yang sama.
 - Jika pengguna yang meminta pengambilan kehilangan akses, batalkan pekerjaan aktif
-  pada pemeriksaan berikutnya. Permintaan baru dari pengguna berhak harus dapat berjalan
+  pada pemeriksaan berikutnya. Permintaan baru dari pengguna yang memiliki akses harus dapat berjalan
   setelah pembatalan. Jangan menghapus versi valid karena perubahan penugasan.
 - Periksa klien aktif dan kedua ID akun terhadap salinan awal sebelum membaca Meta
   dan saat menyimpan hasil pengambilan. Jika berubah, batalkan run dan tolak hasil
@@ -178,7 +178,7 @@ usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
 
 ## Retensi dan penghapusan
 
-- Hitung expires_at tepat 12 bulan kalender sejak versi dibuat dalam zona yang dibekukan.
+- Hitung expires_at tepat 12 bulan kalender sejak versi dibuat menurut zona waktu yang tercatat pada versi itu.
   Jepit tanggal ke akhir bulan bila diperlukan, simpan hasil UTC. Unduhan tidak menggeser batas.
   Terapkan batas yang sama untuk kedua format. Hapus DOCX sementara setelah respons
   selesai, gagal atau terputus. Sapu sisa proses yang terhenti saat membersihkan objek yatim.
@@ -197,14 +197,14 @@ usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
   bila tidak ada referensi. Permintaan penghapusan sah mendahului semua jadwal.
 - Saat menghapus klien, tunggu pembatalan jadwal Facebook berhasil. Ambil kunci objek
   privat dalam transaksi yang sama sebelum FK terputus. Hapus objek
-  hanya setelah commit. Jika transaksi batal, pertahankan data dan berkas laporan.
+  hanya setelah commit. Jika transaksi batal, pertahankan data dan file laporan.
   Jika penghapusan objek gagal, pembersihan harian mencari objek yatim pada disk
   laporan dan memeriksa ulang referensinya. Bedakan pemutusan koneksi Meta,
   pembersihan konten publikasi dan penghapusan seluruh data klien. Selaraskan pemberitahuan
   privasi dan prosedur penghapusan sebelum melayani akun eksternal.
 
-## Identitas versi dan pratinjau
+## Identitas versi dan preview
 
-Saat Generate New Report, validasi hak dan asal di bawah kunci induk. Terima draf AI di draft_ready atau teks manual lengkap di awaiting_text. Untuk revisi, wajib memakai run versi terkini dan nomor asal yang sama. Bandingkan identitas sumber, periode, waktu ukur, bukti, teks ternormalisasi, layout_version dan template terurut dengan versi terkini. Abaikan ID permintaan, waktu simpan dan pelaku. Isi identik tidak menaikkan nomor dan tidak memicu cetak. Kembalikan versi identik untuk pengiriman berulang yang sah. Bila run baru identik, tandai completed tanpa menyalin versi. Tolak konflik isi berbeda dari asal usang. Simpan perubahan, penunjuk, audit dan status dalam transaksi yang sama.
+Saat Generate New Report, kunci laporan induk lalu periksa hak akses dan versi asal. Terima draf AI di draft_ready atau teks manual lengkap di awaiting_text. Untuk revisi, wajib memakai run versi terkini dan nomor asal yang sama. Bandingkan identitas sumber, periode, waktu ukur, bukti, teks ternormalisasi, layout_version dan template terurut dengan versi terkini. Abaikan ID permintaan, waktu simpan dan pelaku. Isi identik tidak menaikkan nomor dan tidak memicu pembuatan PDF. Kembalikan versi identik untuk pengiriman berulang yang sah. Bila run baru identik, tandai completed tanpa menyalin versi. Tolak perubahan jika isinya berbeda dan versi asalnya sudah tidak berlaku. Simpan perubahan, nomor versi terbaru, audit dan status dalam transaksi yang sama.
 
-Ikat pratinjau sesi pada versi pilihan, render_id dan nilai latest_version_no saat dibuka. Perubahan penunjuk membatalkan konfirmasi terbuka, termasuk pada tab lain. Pengguna boleh membuka kembali v1 meski penunjuk sekarang v2. Periksa nilai penunjuk saat membuka, menyelesaikan, sebelum dan sesudah ekspor. Jangan memindahkan penunjuk ketika pengguna memilih versi lama.
+Ikat preview sesi pada versi pilihan, render_id dan nilai latest_version_no saat dibuka. Perubahan nomor versi terbaru membatalkan konfirmasi terbuka, termasuk pada tab lain. Pengguna boleh membuka kembali v1 meski versi terbaru sudah v2. Periksa nomor versi terbaru saat membuka, menyelesaikan, sebelum dan sesudah ekspor. Jangan mengubah nomor versi terbaru ketika pengguna memilih versi lama.

@@ -8,7 +8,7 @@
 
 ## Content Quality
 
-- [x] Tidak menetapkan bahasa, kerangka kerja atau antarmuka pemrograman.
+- [x] Tidak menetapkan bahasa, framework atau API.
 - [x] Berfokus pada nilai bagi pengguna dan tujuan bisnis.
 - [x] Dapat dipahami oleh pemangku kepentingan nonteknis.
 - [x] Semua bagian wajib terisi.
@@ -29,11 +29,11 @@
 - [x] Setiap kebutuhan fungsional merujuk ke skenario penerimaan.
 - [x] Skenario mencakup semua alur utama pengguna.
 - [x] Hasil yang ditentukan dapat dinilai dengan ukuran keberhasilan.
-- [x] U18–U23 dan SC-03 membedakan kesamaan halaman PDF dari kesamaan isi DOCX yang dapat disunting.
+- [x] U18–U23 dan SC-03 membedakan kesamaan halaman PDF dari kesamaan isi DOCX yang dapat diedit.
 - [x] FR-007, U06 dan U13 mencakup semua kanal unggah, batas waktu lokal, ID berulang dan publikasi serentak meski Mixasian kosong.
 - [x] U09 mencakup pergantian akun, penonaktifan klien dan penghapusan klien yang gagal.
 - [x] U10 dan U11 membedakan daftar Meta lengkap yang kosong dari halaman wajib yang gagal dibaca.
-- [x] Satu pratinjau PDF mengatur kedua unduhan, termasuk saat revisi berubah atau akses dicabut.
+- [x] Satu preview PDF mengatur kedua unduhan, termasuk saat revisi berubah atau akses dicabut.
 - [x] Tidak ada rincian implementasi dalam spesifikasi.
 
 - [x] FR-020–FR-025 dan U27–U32 mencakup navigasi, Ads, template, duplikasi dan versi historis.

@@ -2,17 +2,17 @@
 
 Superadmin mengelola semua akun pengguna, klien, koneksi Meta, penugasan dan laporan. Strategist adalah admin biasa. Ia hanya dapat melihat dan mengolah laporan klien yang masih ditugaskan kepadanya. Klien menerima PDF di luar aplikasi.
 
-| Kegiatan                                                          | Superadmin              | Strategist                         |
-| ----------------------------------------------------------------- | ----------------------- | ---------------------------------- |
-| Kelola akun, status, peran dan penugasan                          | Semua                   | Tidak                              |
-| Tambah, ubah atau nonaktifkan klien dan atur koneksi Meta         | Semua                   | Tidak                              |
-| Cari klien dan lihat kondisi data                                 | Semua                   | Hanya klien yang ditugaskan        |
-| Pilih periode, Generate, pratinjau, edit, unduh dan lihat riwayat | Semua klien             | Hanya klien yang ditugaskan        |
-| Kirim PDF atau DOCX lewat WhatsApp                                | Manual di luar aplikasi | Manual untuk klien yang ditugaskan |
+| Kegiatan                                                        | Superadmin              | Strategist                         |
+| --------------------------------------------------------------- | ----------------------- | ---------------------------------- |
+| Kelola akun, status, peran dan penugasan                        | Semua                   | Tidak                              |
+| Tambah, ubah atau nonaktifkan klien dan atur koneksi Meta       | Semua                   | Tidak                              |
+| Cari klien dan lihat kondisi data                               | Semua                   | Hanya klien yang ditugaskan        |
+| Pilih periode, Generate, preview, edit, unduh dan lihat riwayat | Semua klien             | Hanya klien yang ditugaskan        |
+| Kirim PDF atau DOCX lewat WhatsApp                              | Manual di luar aplikasi | Manual untuk klien yang ditugaskan |
 
 Admin biasa berarti Strategist. Superadmin tidak memerlukan penugasan. Satu Strategist dapat menangani beberapa klien. Tanpa penugasan, tampilkan “Belum ada klien yang ditugaskan. Hubungi Superadmin.” Jangan tampilkan nama atau jumlah klien lain.
 
-Pilih klien → Reports → Generate Report → periksa draf dan template → Generate New Report → pratinjau lengkap → unduh PDF atau DOCX.
+Pilih klien → Reports → Generate Report → periksa draf dan template → Generate New Report → preview lengkap → unduh PDF atau DOCX.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ D --> M[Meta]
 D --> I[Layanan AI]
 D --> R([Periksa draf dan atur template])
 R --> V([Generate New Report])
-V --> E([Pratinjau])
+V --> E([Preview])
 B --> T([Pilih versi dari riwayat])
 C --> T
 T --> E
@@ -55,7 +55,7 @@ Kasus penggunaan UC01, UC02, UC03, UC04, UC05
 
 ## 2. Periode dan Generate Report
 
-Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang pratinjau, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
+Hanya **Generate Report** yang memulai pengambilan data laporan dari Meta. Membuka halaman, mengganti tanggal, melihat riwayat, memuat ulang preview, menyimpan revisi dan mengunduh PDF memakai data tersimpan.
 
 | ID   | Tindakan                      | Pelaku                                  |
 | ---- | ----------------------------- | --------------------------------------- |
@@ -106,18 +106,18 @@ Kebutuhan FR-009, FR-010, FR-013, FR-014
 Uji U10, U16, U23, U24
 Kasus penggunaan UC14, UC15, UC16, UC17
 
-## 5. Pratinjau dan edit manual
+## 5. Preview dan edit manual
 
-Aktifkan **Download PDF** dan **Download DOCX** setelah semua halaman PDF versi pilihan tampil dalam sesi yang sama. Periksa ulang akses, masa simpan dan versi saat unduh. Perubahan lokal menonaktifkan kedua tombol. Setelah revisi, buka kembali versi yang diinginkan dan ulangi pratinjau.
+Aktifkan **Download PDF** dan **Download DOCX** setelah semua halaman PDF versi pilihan tampil dalam sesi yang sama. Periksa ulang akses, masa simpan dan versi saat unduh. Perubahan lokal menonaktifkan kedua tombol. Setelah revisi, buka kembali versi yang diinginkan dan ulangi preview.
 
 | ID   | Tindakan                 | Pelaku                                  |
 | ---- | ------------------------ | --------------------------------------- |
-| UC18 | Buka pratinjau web       | Superadmin atau Strategist sesuai akses |
+| UC18 | Buka preview web         | Superadmin atau Strategist sesuai akses |
 | UC19 | Edit teks                | Superadmin atau Strategist sesuai akses |
 | UC20 | Batalkan perubahan       | Superadmin atau Strategist sesuai akses |
 | UC21 | Simpan dan tinjau revisi | Superadmin atau Strategist sesuai akses |
 
-Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk menyunting, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi pratinjau.
+Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk mengedit, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi preview.
 
 Kebutuhan FR-010, FR-012, FR-017, FR-018
 Uji U04, U16, U17, U18, U19, U20, U21
@@ -125,7 +125,7 @@ Kasus penggunaan UC18, UC19, UC20, UC21
 
 ## 6. Unduhan PDF atau DOCX dan WhatsApp
 
-Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan file secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima file.
 
 | ID   | Tindakan                   | Pelaku                                  |
 | ---- | -------------------------- | --------------------------------------- |
@@ -135,7 +135,7 @@ Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka
 | UC25 | Lihat riwayat laporan      | Superadmin atau Strategist sesuai akses |
 | UC26 | Bagikan manual di WhatsApp | Superadmin atau Strategist sesuai akses |
 
-Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di berkas. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
+Setelah mengunduh PDF atau DOCX, Strategist memeriksa nama klien, tanggal dan versi di file. Ia membuka percakapan WhatsApp yang benar dan memilih lampiran sendiri.
 
 Kebutuhan FR-010, FR-012, FR-015, FR-017, FR-019
 Uji U03, U04, U17, U20, U21, U22, U23, U26

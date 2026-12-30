@@ -2,7 +2,7 @@
 
 [Rencana](../plan.md) · [Model](../data-model.md) · [Web](web.md)
 
-## Pemicu dan anggaran proses
+## Trigger dan batas waktu proses
 
 Pengaturan baru yang diusulkan memakai konfigurasi Laravel dan contoh tanpa rahasia.
 
@@ -13,20 +13,20 @@ Pengaturan baru yang diusulkan memakai konfigurasi Laravel dan contoh tanpa raha
 | REPORTS_DRIVER     | scheduler atau http, hanya satu aktif. Simpan waktu putaran terakhir di cache bersama, termasuk saat idle.                                        |
 | REPORTS_CRON_TOKEN | Wajib khusus mode http, tanpa nilai bawaan. Jangan gunakan rahasia publikasi.                                                                     |
 | REPORTS_DISK       | reports, mengarah ke direktori privat persisten tanpa URL publik atau bucket privat. Aktifkan kegagalan eksplisit saat menulis.                   |
-| REPORTS_AI_ENABLED | false sampai ada persetujuan pemrosesan data. Jika mati, langsung buka penyunting manual setelah penghitungan.                                    |
+| REPORTS_AI_ENABLED | false sampai ada persetujuan pemrosesan data. Jika mati, langsung buka editor manual setelah penghitungan.                                        |
 | REPORTS_AI_MODEL   | gpt-5.4-mini untuk evaluasi awal. Uji ulang sebelum mengganti model.                                                                              |
 | OPENAI_API_KEY     | Hanya di server jika AI diaktifkan. Jangan sertakan dalam props atau bundle klien.                                                                |
 
-Akses laporan memerlukan sakelar aktif, ID klien dalam daftar dan hak pengguna
+Akses laporan memerlukan feature flag aktif, ID klien dalam daftar dan hak pengguna
 yang sah. Aturan ini berlaku untuk Admin maupun Team, termasuk hitungan, pencarian,
-properti bersama, status, proses latar dan berkas. Klien di luar daftar tidak terlihat
+properti bersama, status, proses latar dan file. Klien di luar daftar tidak terlihat
 dan permintaan langsung menerima 404. Baca konfigurasi terbaru pada setiap putaran.
 Saat klien dikeluarkan, batalkan pekerjaan aktif sebelum langkah atau penyimpanan
-berikutnya dan tolak sesi pratinjau lama. Jangan menghapus riwayat, mengubah akses
+berikutnya dan tolak sesi preview lama. Jangan menghapus riwayat, mengubah akses
 publikasi atau menghentikan pembersihan. Muat ulang konfigurasi pada semua proses
 setelah perubahan. Awali dengan ID klien Mixasian saja.
 
-Jalankan satu putaran sehat sebelum menerima Generate. Jika dua interval terlewat,
+Jalankan satu siklus tanpa error sebelum menerima Generate. Jika dua interval terlewat,
 tahan pekerjaan baru dan beri tahu operator. Jangan menahan pembacaan versi siap.
 
 - Perintah yang direncanakan `reports:tick --budget=20` untuk scheduler tiap menit
@@ -45,13 +45,13 @@ tahan pekerjaan baru dan beri tahu operator. Jangan menahan pembacaan versi siap
   Jika perlu melewati tantangan hosting, pakai pola runner lama dengan jadwal terpisah.
 - Default usulan per putaran 20 detik. Batas setiap panggilan Meta 8 detik dan AI
   15 detik. Sisakan minimal 2 detik untuk menyimpan hasil. Jangan mulai langkah
-  yang batas waktunya melebihi sisa anggaran. Ukur PDF pada hosting sasaran sebelum
-  mengaktifkan fitur. Bila satu render melampaui anggaran, pindahkan eksekusi ke
+  yang batas waktunya melebihi sisa waktu. Ukur PDF pada hosting yang akan digunakan sebelum
+  mengaktifkan fitur. Bila satu render melebihi batas waktu, pindahkan eksekusi ke
   lingkungan worker yang mampu menjalankannya sebelum rilis.
 - Untuk batas sementara Meta, ikuti Retry-After atau jeda 5 lalu 20 detik dengan
   variasi kecil, maksimum tiga percobaan per langkah. Jadwalkan melalui available_at
   tanpa tidur di request. Kesalahan izin atau identitas bersifat terminal.
-  Hentikan kursor berulang. Jangan memulai ulang otomatis setelah kegagalan terminal.
+  Hentikan cursor berulang. Jangan memulai ulang otomatis setelah kegagalan terminal.
 
 ## Meta dan waktu
 
@@ -67,7 +67,7 @@ menyambungkan kembali melalui alur Meta resmi. Pisahkan izin khusus laporan dari
 PUBLISH_PERMISSIONS. Dokumentasikan App Review, persetujuan aset dan penanggung jawab.
 
 Hitung jendela lokal dari pukul 00.00 tanggal awal hingga sebelum pukul 00.00 sehari
-sesudah tanggal akhir. Tambah hari kalender lokal sebelum konversi UTC. Bekukan waktu
+sesudah tanggal akhir. Tambah hari kalender lokal sebelum konversi UTC. Tetapkan waktu
 ukur saat permintaan diterima. Untuk hari berjalan, jangan mengklaim ketepatan hingga
 jam tertentu bila sumber hanya memberi bucket harian. Simpan waktu aktual, beri catatan
 atau N/A bila tidak dapat dipisahkan. Pembanding mengikuti FR-006 termasuk bulan penuh,
@@ -93,7 +93,7 @@ masing-masing, termasuk aktivitas atas konten lama yang dilaporkan sumber.
 | Publikasi   | M21, P01, P07                                 | M10, D01, M11 dan Story M16 terpisah      | M11 views saja tidak membuktikan organik. Angka campuran tidak masuk peringkat. |
 
 Pakai token Page atau User sesuai katalog dari koneksi saat langkah berjalan.
-Jangan menyimpan token di pekerjaan. Ikuti kursor dari sumber terverifikasi dengan
+Jangan menyimpan token di pekerjaan. Ikuti cursor dari sumber terverifikasi dengan
 membangun kembali permintaan pada host dan jalur yang diizinkan. Jangan mengikuti
 URL next mentah. Pisahkan interval berdasarkan batas sumber, catat setiap bagian,
 saring tanggal terbit, dan tandai lengkap hanya jika seluruh halaman telah selesai.
@@ -134,7 +134,7 @@ izin atau lubang data utama menahan laporan.
    waktu terbit menaik, kemudian ID sebagai teks menaik.
    Tampilkan paling banyak tiga beserta alasan kekurangan.
 
-## AI dan penyuntingan manual
+## AI dan edit manual
 
 Usulan penyedia tunggal lewat POST /v1/responses dengan batas waktu, keluaran terstruktur
 ketat dan store=false. Simpan kredensial di lingkungan. Kirim periode, label, status,
@@ -156,12 +156,12 @@ pembanding sah, saran ganda atau bagian kosong. Tampilkan kesalahan per bidang.
 Kesesuaian makna saran tetap perlu ditinjau pengguna. Jika layanan gagal, menolak atau
 keluaran tidak valid, simpan draf aman untuk diperbaiki. Pengguna boleh melengkapi
 manual atau mencoba AI kembali. Jangan mengirim draf manual ke penyedia tanpa tindakan
-eksplisit. Tidak ada panggilan AI saat edit biasa, pratinjau, simpan atau ekspor.
+eksplisit. Tidak ada panggilan AI saat edit biasa, preview, simpan atau ekspor.
 
 ## PDF, DOCX dan audit
 
 Gunakan satu penyusun data versi untuk Blade dan tabel aksesibel React. Ikuti urutan dan visibilitas template versi. Sertakan semua bagian wajib sesuai FR-023.
-Render dari data beku. Sertakan nomor halaman serta label sementara, jam dan zona
+Render dari snapshot data. Sertakan nomor halaman serta label sementara, jam dan zona
 bila diperlukan. Tautan aktif harus berasal dari fakta terkunci. Jangan memuat gambar
 eksternal. Uji nama panjang, Unicode, caption panjang, tautan khusus dan header tabel
 berulang. Kegagalan menulis objek atau memeriksa jumlah halaman berarti PDF gagal.
@@ -174,10 +174,10 @@ setiap halaman termasuk sampul melalui header atau footer.
 
 Selesaikan DOCX di lokasi privat unik per permintaan sebelum mengirimnya. Periksa
 struktur dokumen dan hak unduh sekali lagi. Bersihkan salinan sementara pada semua
-jalur keluar. Kegagalan DOCX tidak memicu cetak PDF, Generate, Meta atau AI.
+jalur keluar. Kegagalan DOCX tidak memicu pembuatan PDF, Generate, Meta atau AI.
 
 Catat waktu tunggu, durasi per tahap, jumlah pengambilan, pengulangan, penggunaan token,
-kegagalan, antrean tertua, pratinjau lengkap dan unduhan resmi. Gunakan ID internal,
+kegagalan, antrean tertua, preview lengkap dan unduhan resmi. Gunakan ID internal,
 tanpa payload. Peringatkan operator bila dua interval pemicu terlewat saat ada pekerjaan
 siap atau pembersihan melewati satu hari. Periksa pula log HTTP, debug dan pelaporan
 exception agar tidak merekam kredensial, prompt atau data klien.
@@ -186,4 +186,4 @@ exception agar tidak merekam kredensial, prompt atau data klien.
 
 Selama Generate Report, terima paid_views hanya dari sumber Meta berizin yang membuktikan akun, platform, ID publikasi, periode, definisi tayangan berbayar dan waktu ukur. Cocokkan dengan publikasi unik pada rentang tersebut. Abaikan baris ganda, periode berbeda dan angka tanpa atribusi. Jangan mengurangi Total dengan organik atau menjumlahkan metrik yang tumpang tindih. Jika cakupan Ads tidak lengkap, catat alasan dan tampilkan N/A tanpa mengubah FR-013. Angka nol terverifikasi sah. Pisahkan ranking.organic dan ranking.ads serta alasan kelayakan per kategori. Jangan masukkan iklan ke daftar organik.
 
-Sebelum mengaktifkan sumber Ads pada pilot, verifikasi izin, contoh respons tersensor dan pembanding untuk setiap platform. Tidak ada asumsi akses baru atau permintaan Linktree. Kegagalan izin khusus iklan tidak menggantikan pemeriksaan izin inti. AI hanya menerima fakta berlabel kategori. Kembalikan narasi valid ke draft_ready. Penerapan template, penyimpanan versi, pratinjau, riwayat dan kedua unduhan tidak menghubungi penyedia.
+Sebelum mengaktifkan sumber Ads pada pilot, verifikasi izin, contoh respons tersensor dan pembanding untuk setiap platform. Tidak ada asumsi akses baru atau permintaan Linktree. Kegagalan izin khusus iklan tidak menggantikan pemeriksaan izin inti. AI hanya menerima fakta berlabel kategori. Kembalikan narasi valid ke draft_ready. Penerapan template, penyimpanan versi, preview, riwayat dan kedua unduhan tidak menghubungi penyedia.

@@ -20,7 +20,7 @@ S1[("S1 · Akun dan klien")]
 S2[("S2 · Generate dan data Meta")]
 P3(["3.0 · Periksa dan hitung"])
 S3[("S3 · Metrik dan bukti")]
-S4[("S4 · Draf, versi dan pratinjau")]
+S4[("S4 · Draf, versi dan preview")]
 S5[("S5 · Unduhan")]
 SA -->|D01 · Pengaturan akun, klien, koneksi dan penugasan| P1
 P1 -->|D02 · Hasil pengaturan dan daftar lengkap| SA
@@ -33,7 +33,7 @@ M -->|D08 · Akun, izin, metrik dan publikasi| P2
 P4 -->|D09 · Fakta dan contoh konten| AI
 AI -->|D10 · Ringkasan dan tiga rekomendasi| P4
 U -->|D11 · Pilihan versi, template dan teks| P5
-P5 -->|D12 · Pratinjau atau kesalahan revisi| U
+P5 -->|D12 · Preview atau kesalahan revisi| U
 U -->|D13 · Permintaan riwayat, PDF atau DOCX| P6
 P6 -->|D14 · Riwayat, PDF, DOCX atau penolakan| U
 P1 -->|Akun, klien, koneksi dan penugasan| S1
@@ -48,9 +48,9 @@ P3 -->|Alasan data tertahan| P2
 P4 -->|Draf, narasi dan sumber| S4
 S1 -->|Hak klien terkini| P5
 S4 -->|Draf, versi dan bukti| P5
-P5 -->|Versi, template dan pratinjau pengguna| S4
+P5 -->|Versi, template dan preview pengguna| S4
 S1 -->|Status akses pengguna| P6
-S4 -->|Versi, pratinjau dan PDF| P6
+S4 -->|Versi, preview dan PDF| P6
 S5 -->|Riwayat unduhan| P6
 P6 -->|Format dan hasil unduhan| S5
 S2 -->|Status proses| P6
@@ -71,9 +71,9 @@ S2 -->|Proses aktif| P2
 1. Superadmin membuat akun Strategist dan menugaskan Klien A.
 2. Strategist masuk, memilih Klien A dan rentang tanggal. Saat ini data laporan belum diminta.
 3. Strategist menekan **Generate Report**. Aplikasi memeriksa akses, meminta data dan menyusun draf.
-4. Strategist meninjau draf, mengatur template, memilih **Generate New Report** lalu membuka pratinjau v1. Jika teks sudah sesuai, ia langsung mengunduhnya. Jika ada koreksi, ia menyimpan revisi dan membuka pratinjau v2.
-5. Strategist memeriksa nama klien dan tanggal pada berkas, lalu memilih percakapan WhatsApp yang benar dan mengirim lampiran secara manual.
+4. Strategist meninjau draf, mengatur template, memilih **Generate New Report** lalu membuka preview v1. Jika teks sudah sesuai, ia langsung mengunduhnya. Jika ada koreksi, ia menyimpan revisi dan membuka preview v2.
+5. Strategist memeriksa nama klien dan tanggal pada file, lalu memilih percakapan WhatsApp yang benar dan mengirim lampiran secara manual.
 
 Superadmin menugaskan A dan B kepada Strategist. Jika akses B dicabut, B hilang dari daftar dan tautan lama ditolak. Pengguna tetap dapat membuka A.
 
-Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk menyunting, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi pratinjau.
+Dua pengguna membuka v1. Setelah satu pengguna menyimpan v2, permintaan simpan dari v1 ditolak. Untuk mengedit, buka v2. Untuk mengunduh v1, pilih kembali v1 dari riwayat dan ulangi preview.

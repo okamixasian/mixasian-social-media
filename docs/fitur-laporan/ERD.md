@@ -1,6 +1,6 @@
 # ERD · Mixasian Social Media Reporting
 
-Model data logis untuk tahap awal. PK berarti kunci utama dan FK berarti kunci asing. Setiap diagram memakai nama entitas yang sama dengan modul terkait di [Class Diagram](CLASS_DIAGRAM.md).
+Model data logis untuk tahap awal. PK berarti primary key dan FK berarti foreign key. Setiap diagram memakai nama entitas yang sama dengan modul terkait di [Class Diagram](CLASS_DIAGRAM.md).
 
 <a id="m1"></a>
 
@@ -156,7 +156,7 @@ Pemetaan 18 field untuk Connect Meta. Kunci internal memakai UUID agar sesuai de
 - Batasi satu koneksi aktif per klien. Terapkan `UNIQUE (connection_id, platform)` pada ASSET. Sebelum aktivasi, pastikan Instagram Professional tertaut ke Page yang dipilih. Saat mengganti pasangan, validasi pasangan baru sebelum menutup koneksi lama agar laporan sebelumnya tetap dapat ditelusuri.
 - Koneksi aktif wajib memiliki satu `credential_ref` yang menunjuk ke `META_CREDENTIAL.id`. Setiap pasangan menyimpan kredensialnya sendiri. Saat koneksi diputus, kosongkan referensi dan hapus kredensial lokal terkait dalam satu transaksi. Pertahankan riwayat koneksi dan aset.
 - `valid_from` dan `valid_until` mencatat masa penggunaan koneksi klien. Saat Generate Report, backend memeriksa penugasan Strategist, kecocokan aset, izin dan masa berlaku akses secara terpisah. Tanggal kedaluwarsa kosong tidak menjamin token masih sah.
-- Hanya layanan integrasi di backend yang boleh membaca token. Simpan kunci enkripsi di luar database. Jangan sertakan token atau referensi privat dalam respons antarmuka, log, audit, masukan AI atau PDF.
+- Hanya layanan integrasi di backend yang boleh membaca token. Simpan kunci enkripsi di luar database. Jangan sertakan token atau referensi privat dalam respons yang dikirim ke frontend, log, audit, input AI atau PDF.
 
 <a id="m3"></a>
 
@@ -281,7 +281,7 @@ REPORT unik menurut klien, tanggal mulai, tanggal akhir dan zona waktu. Tanggal 
 
 <a id="m5"></a>
 
-## 5. Pratinjau dan edit manual
+## 5. Preview dan edit manual
 
 ```mermaid
 erDiagram
@@ -296,7 +296,7 @@ erDiagram
     }
 ```
 
-PREVIEW mencatat pengguna yang benar-benar berhasil menampilkan pratinjau. Status gagal tidak mengizinkan pengunduhan. Setiap revisi memerlukan pratinjau baru. Simpan perubahan teks atau template sebagai REPORT_VERSION baru dalam satu transaksi dengan pemeriksaan versi asal.
+PREVIEW mencatat pengguna yang benar-benar berhasil menampilkan preview. Status gagal tidak mengizinkan pengunduhan. Setiap revisi memerlukan preview baru. Simpan perubahan teks atau template sebagai REPORT_VERSION baru dalam satu transaksi dengan pemeriksaan versi asal.
 
 <a id="m6"></a>
 
@@ -315,10 +315,10 @@ erDiagram
     }
 ```
 
-DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan berkas. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
+DOWNLOAD mengikuti PREVIEW ke akun dan versi. Periksa kembali hak pengguna yang sama, versi pilihan, status valid dan kecocokan PDF sebelum menyediakan file. Catatan unduhan tidak mewakili pesan atau status penerimaan WhatsApp.
 
 ## Pemeriksaan integritas
 
-Tolak hubungan antar klien, permintaan dari akun nonaktif dan penggunaan pratinjau orang lain. Uji dua penyunting bersamaan, pencabutan akses setelah pratinjau dan unduhan dari versi lama. Lihat [skenario penerimaan](PRD.md#uji).
+Tolak relasi data lintas klien, permintaan dari akun nonaktif dan penggunaan preview orang lain. Uji dua pengguna yang mengedit laporan secara bersamaan, pencabutan akses setelah preview dan unduhan dari versi lama. Lihat [skenario penerimaan](PRD.md#uji).
 
-Model ini memisahkan konsep bisnis. [Model penyimpanan](../../specs/001-generate-reports/data-model.md) mengelompokkan bukti dan peringkat dalam evidence, membekukan template per versi dan mencatat format unduhan dalam peristiwa. Satu proses dapat memiliki draf tanpa versi. Satu versi dapat memiliki banyak pratinjau dan unduhan.
+Model ini memisahkan konsep bisnis. [Model penyimpanan](../../specs/001-generate-reports/data-model.md) mengelompokkan bukti dan peringkat dalam evidence, mengunci template per versi dan mencatat format unduhan dalam peristiwa. Satu proses dapat memiliki draf tanpa versi. Satu versi dapat memiliki banyak preview dan unduhan.

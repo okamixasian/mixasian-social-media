@@ -20,7 +20,7 @@ K --> M[Preview]
 K --> N[Report Version History]
 L -->|Apply| M
 M -->|Generate New Report| O{Valid dan berubah?}
-O -->|Ya| P[Simpan versi dan cetak PDF]
+O -->|Ya| P[Simpan versi dan buat PDF]
 O -->|Tidak| Q[Jelaskan kesalahan atau buka versi identik]
 N -->|Pilih versi tersimpan| R[Periksa akses dan tampilkan seluruh PDF]
 P --> R
@@ -35,9 +35,9 @@ R -->|Gagal| T[Nonaktifkan unduhan dan coba lagi]
 | Klien             | Nama, zona waktu dan status koneksi. Hanya Superadmin melihat kontrol pengelolaan dan Connect Meta.                           |
 | Buat laporan      | Klien, tanggal mulai dan akhir, pembanding, zona waktu dan Generate Report. Jelaskan alasan tombol nonaktif.                  |
 | Kondisi Data      | Hasil Generate terakhir per platform, waktu ambil, rentang, metrik N/A, penyebab dan langkah perbaikan.                       |
-| Pratinjau         | Halaman laporan, navigasi halaman, nomor versi, Edit laporan dan Unduh PDF atau DOCX.                                         |
+| Preview           | Halaman laporan, navigasi halaman, nomor versi, Edit laporan dan Unduh PDF atau DOCX.                                         |
 | Edit laporan      | Ringkasan, tiga rekomendasi, bukti, Batal, Generate New Report dan peringatan perubahan belum disimpan.                       |
-| Riwayat laporan   | Filter klien dan periode, status, versi, waktu, penyunting, hasil unduhan dan tautan pratinjau.                               |
+| Riwayat laporan   | Filter klien dan periode, status, versi, waktu, editor, hasil unduhan dan tautan preview.                                     |
 
 ```mermaid
 stateDiagram-v2
@@ -63,18 +63,18 @@ SiapDiunduh --> Ditolak: Akses dicabut atau kedaluwarsa
 
 ## Kondisi layar
 
-| Kondisi                          | Respons                                                                |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| No Report Yet                    | Buka modal Generate Report untuk klien aktif.                          |
-| Processing                       | Tampilkan tahap pengambilan atau cetak.                                |
-| Needs Review                     | Periksa Kondisi Data, selesaikan draf atau pulihkan cetak.             |
-| Ready to Download                | Buka pratinjau lengkap versi pilihan untuk mengaktifkan kedua unduhan. |
-| Memuat                           | Tampilkan progres tanpa memulai Generate kedua.                        |
-| Belum ada klien                  | Minta penugasan dari Superadmin.                                       |
-| Koneksi gagal                    | Tampilkan sumber dan cara menghubungkan ulang tanpa token.             |
-| Data terbatas                    | Jelaskan nilai N/A di dekat metrik.                                    |
-| Sumber utama gagal               | Tahan kedua format dan tampilkan langkah perbaikan.                    |
-| Versi berubah                    | Buka ulang pratinjau versi pilihan.                                    |
-| Sesi berakhir atau akses dicabut | Tutup data lama. Minta masuk ulang atau tolak akses.                   |
+| Kondisi                          | Respons                                                              |
+| -------------------------------- | -------------------------------------------------------------------- |
+| No Report Yet                    | Buka modal Generate Report untuk klien aktif.                        |
+| Processing                       | Tampilkan tahap pengambilan data atau pembuatan PDF.                 |
+| Needs Review                     | Periksa Kondisi Data, selesaikan draf atau coba buat PDF lagi.       |
+| Ready to Download                | Buka preview lengkap versi pilihan untuk mengaktifkan kedua unduhan. |
+| Memuat                           | Tampilkan progres tanpa memulai Generate kedua.                      |
+| Belum ada klien                  | Minta penugasan dari Superadmin.                                     |
+| Koneksi gagal                    | Tampilkan sumber dan cara menghubungkan ulang tanpa token.           |
+| Data terbatas                    | Jelaskan nilai N/A di dekat metrik.                                  |
+| Sumber utama gagal               | Tahan kedua format dan tampilkan langkah perbaikan.                  |
+| Versi berubah                    | Buka ulang preview versi pilihan.                                    |
+| Sesi berakhir atau akses dicabut | Tutup data lama. Minta masuk ulang atau tolak akses.                 |
 
-Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan berkas secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima berkas.
+Tahap awal berakhir di unduhan PDF atau DOCX. Superadmin atau Strategist membuka WhatsApp, memeriksa tujuan dan melampirkan file secara manual. Aplikasi tidak mengakses kontak, mengirim pesan atau mencatat bahwa klien sudah menerima file.

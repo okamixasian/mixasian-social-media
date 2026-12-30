@@ -28,7 +28,7 @@ Superadmin membuka **Pengguna**, menambah akun, memilih peran dan menetapkan kli
 
 Di **Klien**, Superadmin mengisi nama dan zona waktu, mengatur akses Meta melalui **Connect Meta** dan menetapkan Page serta Instagram Professional yang terkait. Otorisasi hanya menyiapkan akses. Tunda pembacaan data akun, pengecekan pasangan dan pengambilan metrik sampai Generate. Jangan memakai akun lain sebagai pengganti jika verifikasi gagal.
 
-Jika Superadmin mengganti pasangan akun, pertahankan identitas sumber pada versi lama. Jangan membandingkan angka antar akun. Saat berpindah klien, tutup pratinjau sebelumnya dan kosongkan pilihan tanggal.
+Jika Superadmin mengganti pasangan akun, pertahankan identitas sumber pada versi lama. Jangan membandingkan angka antar akun. Saat berpindah klien, tutup preview sebelumnya dan kosongkan pilihan tanggal.
 
 ## Contoh
 
