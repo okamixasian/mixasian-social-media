@@ -58,6 +58,15 @@ menunggu lebih dari dua interval pemicu selama tiga pengamatan beruntun pada uji
 
 ## 3. Mengambil data yang dapat dibuktikan
 
+ClientInsights membaca publikasi yang tercatat di Mixasian. Daftar itu melewatkan
+unggahan langsung dan publikasi dari alat lain. Karena itu, baca daftar dari akun
+Meta untuk kedua rentang meski klien baru tersambung. Nyatakan batas riwayat yang
+dapat dibaca. Jangan mengisi bagian yang hilang dengan statistik lokal.
+
+Dua publikasi dapat memiliki jadwal yang sama. Gunakan ID dari Meta untuk membedakan
+keduanya dan waktu terbit aktual untuk memilih periode. Gunakan cuplikan caption
+yang disaring. Kolom judul konten lokal sudah dihapus.
+
 **Keputusan.** Gunakan kembali koneksi terenkripsi dan
 [MetaGraph::authenticatedRequest](../../app/Services/MetaGraph.php) dengan versi dari
 [services.php](../../config/services.php). Pembaca laporan memiliki daftar izin dan

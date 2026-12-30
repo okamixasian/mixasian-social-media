@@ -72,6 +72,17 @@ ukur saat permintaan diterima. Untuk hari berjalan, jangan mengklaim ketepatan h
 jam tertentu bila sumber hanya memberi bucket harian. Simpan waktu aktual, beri catatan
 atau N/A bila tidak dapat dipisahkan. Pembanding mengikuti FR-006 termasuk bulan penuh,
 tahun kabisat dan rentang lintas tahun. Jangan mengubah batas atas sesuai perkiraan.
+Baca semua halaman publikasi akun untuk kedua rentang, termasuk unggahan dari luar
+Mixasian. Jangan memakai daftar ID lokal sebagai filter. Periksa status klien dan
+kedua ID akun sebelum panggilan dan sebelum menyimpan respons. Batalkan pengambilan
+jika klien dinonaktifkan atau pasangan berubah.
+
+Gunakan waktu terbit aktual yang dikonfirmasi Meta. Abaikan waktu unggah, jadwal
+dan status lokal. Keluarkan draf serta jadwal yang belum terbit. Jika waktu terbit
+tidak dapat dipastikan, catat alasannya dan terapkan FR-013 bila cakupan wajib
+tidak dapat dibuktikan. Gabungkan hasil berulang per platform, akun dan ID publikasi
+sebelum menghitung jumlah, rata-rata dan Top 3. Metrik akun tetap mengikuti interval
+masing-masing, termasuk aktivitas atas konten lama yang dilaporkan sumber.
 
 | Fakta       | Facebook Page                                 | Instagram Professional                    | Bila bukti kurang                                                               |
 | ----------- | --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |

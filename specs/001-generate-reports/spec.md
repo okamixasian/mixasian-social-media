@@ -13,6 +13,11 @@ Tim Mixasian perlu menjelaskan performa dua akun kepada satu klien untuk periode
 diminta. Pengguna memilih klien dan tanggal, menekan **Generate Report**, meninjau hasil,
 menyunting narasi bila perlu, lalu mengunduh PDF atau DOCX dari versi yang sudah ditinjau.
 
+Laporan mencakup seluruh publikasi yang dapat dibaca dari Facebook Page dan Instagram
+Professional klien dalam rentang tanggal pilihan. Waktu terbit aktual di zona waktu
+klien menentukan periode. Unggahan langsung, lewat Meta Business Suite, Mixasian
+atau alat lain diperlakukan sama, termasuk saat riwayat unggahan Mixasian kosong.
+
 Tahap ini berakhir di **Unduh PDF** atau **Unduh DOCX**. Pengguna sendiri memeriksa tujuan dan melampirkan
 berkas di WhatsApp. Pengambilan laporan berkala, persetujuan PIC, email, akses kontak,
 konfirmasi pengiriman, portal klien dan Top 3 Ads Performance berada di luar cakupan.
@@ -109,6 +114,17 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 
 ### Edge Cases
 
+- **U06 dan U13** Tanpa unggahan di Mixasian, dua publikasi berbeda dari akun yang sama
+  terbit bersamaan pada awal periode. Satu muncul lagi di halaman berikutnya. Hitung dua.
+  Keluarkan publikasi tepat tengah malam setelah tanggal akhir. Gunakan aturan yang sama
+  untuk pembanding. Konten yang diunggah lebih awal dan terbit dalam periode tetap masuk.
+- **U09** Jika klien dinonaktifkan atau pasangan akun berubah saat pengambilan, hentikan
+  proses dan abaikan respons terlambat. Pertahankan versi yang sudah sah. Jika pembatalan
+  jadwal menghalangi penghapusan klien, riwayat, bukti dan berkas tetap utuh.
+- **U10 dan U11** Draf, jadwal yang belum terbit dan upaya gagal tanpa bukti terbit
+  tidak dihitung. Jika Meta mengonfirmasi publikasi, status lokal yang tertinggal tidak
+  menggugurkannya. Saat halaman wajib gagal dibaca, tampilkan data belum lengkap.
+
 - **U08 dan U24** Kenali permintaan yang pernah diterima selama 12 bulan sejak diterima.
   Periksa hak akses terlebih dahulu. Jika hasil sudah dihapus, nyatakan tidak tersedia.
   Pengiriman ulang tidak boleh membuat laporan pengganti.
@@ -156,7 +172,7 @@ halaman sebelum dan sesudah revisi, lalu ulangi ekspor yang gagal.
 | FR-004 | Hanya Generate Report atau Generate ulang mengambil data laporan. Periksa pengguna, klien aktif dan periode dahulu. Ambil kedua platform dan pembanding dalam proses yang sama. Tampilkan progres yang dapat dibuka kembali. Kondisi Data merinci periode, akun, jam ambil, kelengkapan, batasan dan pemulihan per sumber.                                                                                                                                                 | U05–U10, U21, U24, U25 |
 | FR-005 | Sajikan empat metrik per platform sesuai aturan angka di bawah. Tampilkan nilai pilihan, pembanding, perubahan, cakupan dan catatan. Bedakan Organik, Total dan Belum terverifikasi. Jelaskan setiap N/A.                                                                                                                                                                                                                                                                  | U10–U12, U15           |
 | FR-006 | Tampilkan kedua rentang sebelum Generate. Bandingkan bulan kalender penuh dengan bulan sebelumnya. Untuk rentang lain gunakan hari-hari tepat sebelumnya dengan jumlah hari sama. Pada laporan sementara tampilkan pembanding penuh jika tersedia, perubahan antarperiode N/A dan alasan durasi berbeda. Larang klaim tren, termasuk dalam narasi AI dan hasil suntingan.                                                                                                  | U06, U12               |
-| FR-007 | Hitung publikasi unik yang terbit dalam periode, pisahkan platform dan format. Sajikan jumlah publikasi, jumlah terukur, total terukur dan rata-rata beserta ukuran sampel.                                                                                                                                                                                                                                                                                                | U11, U13               |
+| FR-007 | Hitung setiap publikasi unik yang terbit di akun terhubung dalam rentang pilihan dan pembanding masing-masing, apa pun kanal unggahnya. Pisahkan platform dan format. Sajikan jumlah publikasi, jumlah terukur, total terukur dan rata-rata beserta ukuran sampel.                                                                                                                                                                                                         | U06, U11, U13          |
 | FR-008 | Top 3 Organik per platform hanya memuat publikasi organik dalam periode dengan tautan aktif, tayangan organik terverifikasi dan waktu ukur sebanding sesuai aturan kelayakan di bawah. Keluarkan iklan, angka gabungan dan sumber tidak jelas. Urutkan menurut tayangan menurun, waktu terbit paling awal, lalu pengenal terkecil secara teks. Tampilkan hingga tiga hasil dengan format, tanggal, cuplikan, tautan, nilai dan waktu ukur. Jelaskan bila kurang dari tiga. | U11, U14               |
 | FR-009 | AI merangkum tiap platform dan memberi tepat tiga rekomendasi berbeda per laporan untuk periode berikutnya. Setiap saran menyebut platform, observasi, bukti, tindakan dan ukuran keberhasilan. Jika AI gagal atau hasilnya tidak valid dan data memenuhi FR-013, Superadmin serta Strategist yang berhak boleh menulis manual atau mencoba AI lagi. Terapkan pemeriksaan bukti dan pratinjau yang sama pada semua narasi.                                                 | U14, U16, U19, U23     |
 | FR-010 | Sediakan dua format untuk setiap versi. Gunakan PDF privat yang sama untuk pratinjau dan unduhan PDF. Buat DOCX yang dapat disunting saat diminta dari isi versi yang sama. Suntingan di luar aplikasi tidak mengubah versi tersimpan. Terapkan identitas Mixasian, urutan dan isi minimum di bawah. Revisi tersimpan menghasilkan versi baru.                                                                                                                             | U18–U23                |

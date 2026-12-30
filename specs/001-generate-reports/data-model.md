@@ -68,10 +68,15 @@ erDiagram
 - `run_id` FK, `platform`, `asset_id`, `external_id`, unik sebagai satu gabungan.
   Indeks (run_id, platform, published_at). Identitas akun dan publikasi tidak dikonversi
   ke angka JavaScript. Pengulangan halaman memperbarui entri yang sama.
+  Gunakan ID publikasi Meta tanpa syarat relasi ke konten lokal. Dua ID berbeda
+  pada waktu yang sama tetap dua publikasi. Tentukan rentang dari waktu terbit
+  aktual Meta dalam UTC dan batas kalender klien yang disalin ke proses.
 - `published_at`, `format`, `permalink` nullable, `excerpt` tersensor, `measured_at`,
   `views` nullable, `scope`, `organic_views` nullable, `eligibility_reason`,
   `source_status`. Bedakan nilai nol dari null. Setiap null metrik memiliki alasan.
   Jangan simpan URL gambar sementara. Album diwakili induk. Story terpisah dari Feed.
+  Isi excerpt dari caption yang disaring. Jika kosong, tampilkan format dan tanggal
+  tanpa mencari kolom title lokal atau mengarang judul.
 - Simpan nilai konten selama pengambilan, hitung agregat dari baris unik setelah lengkap.
   Pada pembekuan, simpan urutan pengenal pemenang dan fakta ringkas di evidence.
   Hanya materi yang dibutuhkan sebagai bukti dipertahankan.
@@ -166,6 +171,9 @@ usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
 - Jika pengguna yang meminta pengambilan kehilangan akses, batalkan pekerjaan aktif
   pada pemeriksaan berikutnya. Permintaan baru dari pengguna berhak harus dapat berjalan
   setelah pembatalan. Jangan menghapus versi valid karena perubahan penugasan.
+- Periksa klien aktif dan kedua ID akun terhadap salinan awal sebelum membaca Meta
+  dan saat menyimpan hasil pengambilan. Jika berubah, batalkan run dan tolak hasil
+  terlambat. Pertahankan versi terdahulu beserta identitas akun pada saat dibuat.
 
 ## Retensi dan penghapusan
 
@@ -186,7 +194,10 @@ usang. Jangan terima hasil AI setelah pembatalan atau setelah klaimnya berubah.
   kunci permintaan. Sesudah itu jaminan pengenalan kunci berakhir. Lepas referensi objek
   yang terhapus tanpa menyimpan isi atau identitas eksternalnya. Bersihkan induk kosong
   bila tidak ada referensi. Permintaan penghapusan sah mendahului semua jadwal.
-- Integrasikan pembersihan dengan penghapusan klien sebelum FK terputus. Pastikan berkas
-  dapat ditemukan kembali bila penghapusan objek gagal. Bedakan pemutusan koneksi Meta,
+- Saat menghapus klien, tunggu pembatalan jadwal Facebook berhasil. Ambil kunci objek
+  privat dalam transaksi yang sama sebelum FK terputus. Hapus objek
+  hanya setelah commit. Jika transaksi batal, pertahankan data dan berkas laporan.
+  Jika penghapusan objek gagal, pembersihan harian mencari objek yatim pada disk
+  laporan dan memeriksa ulang referensinya. Bedakan pemutusan koneksi Meta,
   pembersihan konten publikasi dan penghapusan seluruh data klien. Selaraskan pemberitahuan
   privasi dan prosedur penghapusan sebelum melayani akun eksternal.

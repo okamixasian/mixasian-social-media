@@ -150,6 +150,16 @@ duplikasi rumus di React dan abstraksi untuk penyedia kedua yang belum diperluka
 | [Komponen UI](../../resources/js/components/ui)                                                                                                  | Gunakan tabel, tombol, dialog, label, skeleton, textarea dan notifikasi yang sudah ada.                                                                 |
 | [CronController](../../app/Http/Controllers/CronController.php)                                                                                  | Adopsi pola autentikasi dan batas waktu. Gunakan jalur serta kunci terpisah untuk laporan.                                                              |
 
+Pembaca laporan mengambil daftar publikasi kedua akun dari Meta untuk setiap rentang.
+Jumlah unggahan lokal tidak memengaruhi Generate. Proses ini tidak menjalankan
+`content:reconcile` atau mengubah jadwal, status penerbitan maupun statistik lokal.
+
+Pertahankan transaksi [FacebookSchedule](../../app/Services/FacebookSchedule.php)
+di kedua jalur perubahan status klien, termasuk [ClientWorkspaceController](../../app/Http/Controllers/ClientWorkspaceController.php),
+serta saat mengganti Page, memutus koneksi atau menghapus klien. Setelah transaksi
+berhasil, hentikan pengambilan yang kehilangan konteks. Hanya penghapusan klien
+yang memicu pembersihan seluruh laporannya melalui [prosedur penghapusan](data-model.md#retensi-dan-penghapusan).
+
 ## Urutan pengembangan yang disarankan
 
 | Tahap                           | Lingkup terkecil yang bisa didemonstrasikan                                                                                      | Pemeriksaan keluar                                                                                                   |

@@ -14,6 +14,9 @@ Dokumen ini tidak memberi izin untuk migrasi, penghapusan data atau panggilan ek
    Paket PDF dan DOCX harus sudah disetujui serta masuk lockfile sebelum digunakan.
 2. Periksa versi dan perintah dari akar proyek. Jika paket belum dipasang, ikuti
    prosedur persetujuan dependensi proyek. Jangan mengganti versi untuk menjalankan demo.
+   Periksa ekstensi ZIP dan XML untuk DOCX. Uji lokal dengan respons palsu tidak
+   memerlukan tunnel. Untuk OAuth pilot yang diizinkan, ikuti [panduan tunnel](../../README.md)
+   melalui `rtk composer tunnel` atau `rtk pnpm run tunnel-ngrok` di lingkungan terpisah.
 
 ```powershell
 rtk proxy php --version
@@ -48,6 +51,7 @@ rtk proxy php artisan test --compact tests/Feature/Reports
 rtk proxy php artisan test --compact tests/Feature/TeamAssignmentTest.php tests/Feature/DevelopmentWorkspaceAccessTest.php
 rtk proxy php artisan test --compact tests/Feature/ClientMetaConnectionTest.php tests/Feature/ClientInsightsTest.php
 rtk proxy php artisan test --compact tests/Feature/CronEndpointTest.php tests/Feature/ClientContentPublicationTest.php
+rtk proxy php artisan test --compact tests/Feature/FacebookScheduleTest.php tests/Feature/RefreshPublicationStatusTest.php tests/Feature/RemoveContentTitlesTest.php
 ```
 
 4. Uji lintas proses, browser dan scheduler memerlukan basis data persisten terpisah.
@@ -96,6 +100,23 @@ versi, run gagal dan dibatalkan. Polling tidak menunda penghapusan. Ulangi permi
 setelah proses dihapus namun audit masih ada. Harus ditolak tanpa Generate baru.
 Periksa akhir 12 bulan kalender untuk audit dan kunci permintaan secara terpisah dari
 usia setiap versi. Keluarkan klien dari pilot dan pastikan pembersihan tetap berjalan.
+
+### Uji cakupan akun dan perubahan klien
+
+1. Untuk U06 dan U13, pilih 5–12 November di zona klien dengan daftar lokal kosong.
+   Pada setiap platform, simulasikan dua ID berbeda yang terbit 5 November pukul 00.00
+   dari aplikasi Meta dan alat lain. Ulangi satu ID pada halaman kedua. Tambahkan satu
+   publikasi pada 12 November pukul 23.59 dan satu pada 13 November pukul 00.00.
+   Harapkan tiga publikasi per platform pada pratinjau, PDF dan DOCX. Ulangi dengan
+   satu ID tercatat di Mixasian. Hasil harus sama, termasuk saat caption kosong.
+2. Pastikan publikasi 4 November masuk pembanding saja. Jadwal yang belum terbit
+   dan percobaan gagal tidak menambah jumlah. Bila Meta memastikan konten terbit,
+   hitung meski status lokal masih menunggu. Jangan jalankan `content:reconcile`.
+3. Untuk U09, nonaktifkan klien lewat tiap jalur atau ganti salah satu akun saat
+   respons tertunda. Setelah perubahan tersimpan, tolak respons lama. Simulasikan
+   kegagalan pembatalan jadwal saat menghapus klien. Riwayat dan PDF harus tetap
+   tersedia bagi pengguna berhak. Ulangi hingga berhasil dan periksa pembersihan
+   berkas setelah transaksi selesai.
 
 ## Bukti siap rilis
 

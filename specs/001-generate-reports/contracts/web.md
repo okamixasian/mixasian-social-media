@@ -45,6 +45,16 @@ Gunakan rute Laravel yang ada untuk status dan penyuntingan klien, perluas formu
 dengan report_timezone. Hubungkan pengaturan zona ke pembuatan klien melalui koneksi.
 Tidak ada endpoint status yang menjalankan pekerjaan atau menghubungi penyedia.
 
+Pada pemilih tanggal, jelaskan bahwa laporan mencakup publikasi dari semua kanal
+unggah di akun yang terhubung. Izinkan Generate meski daftar konten lokal kosong.
+Jika klien tidak aktif, tolak Generate dan Generate ulang. Jika akun berubah saat
+pengambilan, jelaskan alasan penghentian dan minta pengguna memeriksa pasangan
+sebelum memulai lagi. Jangan menjalankan rekonsiliasi publikasi.
+
+Pertahankan pesan kegagalan pembatalan jadwal pada formulir klien dan Meta.
+Jika transaksi gagal, muat ulang status tersimpan. Jangan menandai klien terhapus,
+mengakhiri proses laporan atau menghapus berkas berdasarkan perubahan yang batal.
+
 ## Pengulangan Generate
 
 - Buat UUID baru hanya untuk tindakan Generate yang disengaja. Gunakan UUID yang sama

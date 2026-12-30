@@ -30,6 +30,9 @@
 - [x] Skenario mencakup semua alur utama pengguna.
 - [x] Hasil yang ditentukan dapat dinilai dengan ukuran keberhasilan.
 - [x] U18–U23 dan SC-03 membedakan kesamaan halaman PDF dari kesamaan isi DOCX yang dapat disunting.
+- [x] FR-007, U06 dan U13 mencakup semua kanal unggah, batas waktu lokal, ID berulang dan publikasi serentak meski Mixasian kosong.
+- [x] U09 mencakup pergantian akun, penonaktifan klien dan penghapusan klien yang gagal.
+- [x] U10 dan U11 membedakan daftar Meta lengkap yang kosong dari halaman wajib yang gagal dibaca.
 - [x] Satu pratinjau PDF mengatur kedua unduhan, termasuk saat revisi berubah atau akses dicabut.
 - [x] Tidak ada rincian implementasi dalam spesifikasi.
 
