@@ -9,6 +9,7 @@ import {
     Search,
     Settings,
     UsersRound,
+    X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -52,9 +53,11 @@ function ClientAvatars({ client }: { client: SidebarClient }) {
 function ClientPicker({
     clients,
     selected,
+    onClearSelection,
 }: {
     clients: SidebarClient[];
     selected?: SidebarClient;
+    onClearSelection?: () => void;
 }) {
     const { isMobile, setOpenMobile } = useSidebar();
     const {
@@ -241,11 +244,16 @@ function ClientPicker({
                         );
                     })}
                 </div>
-                {canAdd && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <AddAccountButton />
-                    </>
+                {(canAdd || selected) && <DropdownMenuSeparator />}
+                {canAdd && <AddAccountButton />}
+                {selected && onClearSelection && (
+                    <DropdownMenuItem
+                        className="min-h-11 px-2 text-muted-foreground"
+                        onSelect={onClearSelection}
+                    >
+                        <X aria-hidden="true" />
+                        Hilangkan pilihan
+                    </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -255,9 +263,11 @@ function ClientPicker({
 export function NavClientAccounts({
     client,
     tab,
+    onClearSelection,
 }: {
     client?: SidebarClient;
     tab?: ClientTab;
+    onClearSelection?: () => void;
 }) {
     const { sidebarClients, auth } = usePage().props;
     const { schedules } = useClientScheduleNavigation();
@@ -304,7 +314,11 @@ export function NavClientAccounts({
 
     return (
         <NavMain label="Client" items={items}>
-            <ClientPicker clients={sidebarClients} selected={client} />
+            <ClientPicker
+                clients={sidebarClients}
+                selected={client}
+                onClearSelection={onClearSelection}
+            />
         </NavMain>
     );
 }
