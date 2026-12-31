@@ -1,0 +1,100 @@
+name: Security Audit Dependencies
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Setiap Senin pukul 01:00 UTC (09:00 WITA)
+    - cron: "0 1 * * 1"
+  push:
+    branches:
+      - main
+    paths:
+      - composer.lock
+      - pnpm-lock.yaml
+      - .github/workflows/security-audit.yml
+  pull_request:
+    paths:
+      - composer.lock
+      - pnpm-lock.yaml
+      - .github/workflows/security-audit.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  composer-audit:
+    name: Audit Composer (PHP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+
+      - name: Run Composer Audit
+        run: |
+          set +e
+          output=$(composer audit --locked --no-interaction --no-ansi 2>&1)
+          status=$?
+          set -e
+
+          echo "$output"
+          {
+            echo "### Composer Security Audit"
+            echo '```text'
+            echo "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$status"
+
+  pnpm-audit:
+    name: Audit pnpm (JS/Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.31.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Run pnpm Audit
+        run: |
+          set +e
+          output=$(pnpm audit --audit-level=moderate 2>&1)
+          status=$?
+          set -e
+
+          echo "$output"
+          {
+            echo "### pnpm Security Audit (moderate+)"
+            echo '```text'
+            echo "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$status"
