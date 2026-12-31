@@ -55,9 +55,7 @@ export function ReportPeriodPicker({
         ? 'Pilih klien terlebih dahulu.'
         : !selectedClient.is_active
           ? 'Klien sedang tidak aktif.'
-          : !selectedClient.report_timezone
-            ? 'Zona waktu laporan klien belum ditetapkan oleh Superadmin.'
-            : !selectedClient.meta_connected
+          : !selectedClient.meta_connected
               ? 'Koneksi Meta klien belum siap atau perlu dihubungkan ulang.'
               : !form.data.start_date || !form.data.end_date
                 ? 'Pilih tanggal mulai dan tanggal akhir.'
@@ -139,9 +137,11 @@ export function ReportPeriodPicker({
                                 </SelectContent>
                             </Select>
                         )}
-                        {selectedClient?.report_timezone && (
+                        {selectedClient && (
                             <p className="text-xs text-muted-foreground">
-                                Timezone: {selectedClient.report_timezone}
+                                Timezone:{' '}
+                                {selectedClient.report_timezone ||
+                                    'Asia/Makassar (WITA)'}
                             </p>
                         )}
                     </div>

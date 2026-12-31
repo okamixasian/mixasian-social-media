@@ -12,7 +12,7 @@ class DeployRouteTest extends TestCase
     #[DataProvider('invalidConfiguredTokens')]
     public function test_returns_403_when_deploy_token_config_is_missing_empty_or_non_string(mixed $configuredToken, string $query): void
     {
-        config(['app.deploy_token' => $configuredToken]);
+        config(['app.cron_token' => $configuredToken]);
 
         $response = $this->get('/_deploy/clear'.$query);
 
@@ -34,7 +34,7 @@ class DeployRouteTest extends TestCase
     #[DataProvider('invalidQueryTokens')]
     public function test_returns_403_when_query_token_is_missing_invalid_or_non_string(string $query): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         $response = $this->get('/_deploy/clear'.$query);
 
@@ -55,7 +55,7 @@ class DeployRouteTest extends TestCase
 
     public function test_returns_404_for_unknown_deploy_commands_when_authorized(): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         $response = $this->get('/_deploy/unknown?token=secret-token');
 
@@ -64,7 +64,7 @@ class DeployRouteTest extends TestCase
 
     public function test_runs_allowed_deploy_command_and_escapes_output_when_authorized(): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         Artisan::shouldReceive('call')
             ->once()
@@ -85,7 +85,7 @@ class DeployRouteTest extends TestCase
 
     public function test_returns_409_when_another_deploy_command_holds_the_lock(): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         $lockPath = storage_path('framework/cache/deploy.lock');
         if (! is_dir(dirname($lockPath))) {
@@ -109,7 +109,7 @@ class DeployRouteTest extends TestCase
 
     public function test_returns_escaped_error_details_when_artisan_command_fails(): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         Artisan::shouldReceive('call')
             ->once()
@@ -128,7 +128,7 @@ class DeployRouteTest extends TestCase
 
     public function test_runs_optimize_only_when_authorized(): void
     {
-        config(['app.deploy_token' => 'secret-token']);
+        config(['app.cron_token' => 'secret-token']);
 
         Artisan::shouldReceive('call')
             ->once()

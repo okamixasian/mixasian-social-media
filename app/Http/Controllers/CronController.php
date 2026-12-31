@@ -8,6 +8,8 @@ use App\Services\ClientContentFiles;
 use App\Services\ConfirmInstagramPublicationAction;
 use App\Services\MusicVideoRenderer;
 use App\Services\ProcessClientContentPublication;
+use App\Services\Reports\AdvanceReport;
+use App\Services\Reports\ReportConfig;
 use App\Services\SyncDuePublicationInsights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -210,6 +212,36 @@ class CronController extends Controller
                 'insights' => $insightsSynced,
                 'has_more' => $remainingDue,
                 'retry_after_seconds' => $retryAfterSeconds,
+            ])->header('Cache-Control', 'private, no-store');
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function reports(Request $request, AdvanceReport $advance): JsonResponse
+    {
+        $this->authorizeCron($request);
+
+        if (! ReportConfig::enabled()) {
+            return response()->json(['status' => 'disabled', 'processed' => 0, 'duration_ms' => 0])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        $started = microtime(true);
+        $lock = Cache::lock('cron.reports', 55);
+
+        if (! $lock->get()) {
+            return response()->json(['status' => 'locked', 'processed' => 0, 'duration_ms' => 0])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        try {
+            $processed = $advance->tick(ReportConfig::budgetSeconds());
+
+            return response()->json([
+                'status' => 'ok',
+                'processed' => $processed,
+                'duration_ms' => (int) round((microtime(true) - $started) * 1000),
             ])->header('Cache-Control', 'private, no-store');
         } finally {
             $lock->release();

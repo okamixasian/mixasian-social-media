@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Client;
+use App\Models\ClientContentItem;
 use App\Models\User;
 use App\Policies\ReportPolicy;
 use App\Services\Reports\ReportPeriod;
@@ -54,12 +55,9 @@ class GenerateReportRequest extends FormRequest
                     return;
                 }
 
-                $timezone = $client->report_timezone;
-                if (! is_string($timezone) || $timezone === '') {
-                    $validator->errors()->add('start_date', 'Zona waktu laporan klien belum ditetapkan oleh Superadmin.');
-
-                    return;
-                }
+                $timezone = is_string($client->report_timezone) && $client->report_timezone !== ''
+                    ? $client->report_timezone
+                    : ClientContentItem::TIMEZONE;
 
                 $connection = $client->metaConnection;
                 if ($connection === null || $connection->requiresReconnect()) {

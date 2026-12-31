@@ -12,7 +12,7 @@ class DeployController extends Controller
 {
     public function __invoke(Request $request, string $command): Response
     {
-        $token = config('app.deploy_token');
+        $token = config('app.cron_token');
         $providedToken = $request->query('token');
 
         // Tolak akses jika token kosong, bukan string, atau tidak cocok

@@ -50,7 +50,7 @@ return [
     'reports' => [
         'enabled' => (bool) env('REPORTS_ENABLED', false),
         'driver' => (string) env('REPORTS_DRIVER', 'scheduler'),
-        'cron_token' => env('REPORTS_CRON_TOKEN'),
+        'cron_token' => env('CRON_TOKEN'),
         'disk' => (string) env('REPORTS_DISK', 'reports'),
         'budget_seconds' => (int) env('REPORTS_BUDGET_SECONDS', 20),
         'meta_timeout_seconds' => (int) env('REPORTS_META_TIMEOUT_SECONDS', 8),

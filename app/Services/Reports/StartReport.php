@@ -3,6 +3,7 @@
 namespace App\Services\Reports;
 
 use App\Models\Client;
+use App\Models\ClientContentItem;
 use App\Models\Report;
 use App\Models\ReportEvent;
 use App\Models\ReportRun;
@@ -28,7 +29,9 @@ final class StartReport
         string $endDate,
         string $requestId,
     ): array {
-        $timezone = (string) $client->report_timezone;
+        $timezone = is_string($client->report_timezone) && $client->report_timezone !== ''
+            ? $client->report_timezone
+            : ClientContentItem::TIMEZONE;
         $computed = $this->period->calculate($startDate, $endDate, $timezone);
 
         try {

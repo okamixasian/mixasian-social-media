@@ -44,6 +44,9 @@ Route::post('/_cron/pending-renders', [CronController::class, 'pendingRenders'])
 Route::post('/_cron/run', [CronController::class, 'run'])
     ->withoutMiddleware('web')->name('cron.run');
 
+Route::post('/_cron/reports', [CronController::class, 'reports'])
+    ->withoutMiddleware('web')->name('cron.reports');
+
 Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::class, 'publicationMedia'])
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');
 

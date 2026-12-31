@@ -64,7 +64,7 @@ class GenerateReportTest extends ReportTestCase
             ->assertSessionHasErrors('request_id');
     }
 
-    public function test_generate_rejects_inactive_client_missing_timezone_and_future_range(): void
+    public function test_generate_rejects_inactive_client_and_future_range_and_defaults_timezone_to_wita(): void
     {
         $this->clientA->update(['is_active' => false]);
 
@@ -84,9 +84,9 @@ class GenerateReportTest extends ReportTestCase
                 'end_date' => '2026-11-12',
                 'request_id' => (string) Str::uuid(),
             ])
-            ->assertSessionHasErrors('start_date');
+            ->assertStatus(303);
 
-        $this->clientA->update(['report_timezone' => 'Asia/Makassar']);
+        $this->assertSame('Asia/Makassar', ReportRun::query()->firstOrFail()->timezone);
 
         $this->actingAs($this->admin)
             ->post(route('clients.reports.store', $this->clientA), [
