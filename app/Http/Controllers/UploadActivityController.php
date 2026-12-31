@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\ClientContentItem;
 use App\Models\User;
-use App\Models\VideoUpload;
 use App\Services\VisibleClients;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -20,6 +19,7 @@ class UploadActivityController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'],
             'client' => ['nullable', 'integer', 'min:1'],
             'uploader' => ['nullable', 'integer', 'min:1'],
+            'format' => ['nullable', 'in:feed,reels,story'],
         ]);
 
         $today = CarbonImmutable::today(ClientContentItem::TIMEZONE);
@@ -29,11 +29,12 @@ class UploadActivityController extends Controller
         $end = $date->endOfMonth();
         $clientId = isset($filters['client']) ? (int) $filters['client'] : null;
         $uploaderId = isset($filters['uploader']) ? (int) $filters['uploader'] : null;
+        $format = isset($filters['format']) ? (string) $filters['format'] : null;
 
         $clients = $visibleClients->for($request, $request->user())->keyBy('id');
         abort_if($clientId !== null && ! $clients->has($clientId), 404);
 
-        $uploads = VideoUpload::query()->whereIntegerInRaw('client_id', $clients->modelKeys());
+        $uploads = ClientContentItem::query()->whereIntegerInRaw('client_id', $clients->modelKeys());
         $uploaders = User::query()->whereIn('id', (clone $uploads)->select('user_id'))
             ->orderBy('name')->orderBy('id')->get(['id', 'name'])->keyBy('id');
         abort_if($uploaderId !== null && ! $uploaders->has($uploaderId), 404);
@@ -44,33 +45,48 @@ class UploadActivityController extends Controller
         if ($uploaderId !== null) {
             $uploads->where('user_id', $uploaderId);
         }
+        if ($format !== null) {
+            $uploads->where('format', $format);
+        }
+
+        $rangeStartUtc = $start->startOfWeek(CarbonInterface::MONDAY)->startOfDay()->utc();
+        $rangeEndUtc = $end->endOfWeek(CarbonInterface::SUNDAY)->addDay()->startOfDay()->utc();
 
         $counts = (clone $uploads)
-            ->whereBetween('wita_date', [
-                $start->startOfWeek(CarbonInterface::MONDAY)->toDateString(),
-                $end->endOfWeek(CarbonInterface::SUNDAY)->toDateString(),
-            ])
-            ->toBase()->selectRaw('wita_date, count(*) as total')
-            ->groupBy('wita_date')->pluck('total', 'wita_date');
+            ->where('created_at', '>=', $rangeStartUtc)
+            ->where('created_at', '<', $rangeEndUtc)
+            ->get(['created_at'])
+            ->countBy(fn (ClientContentItem $item): string => $item->created_at
+                ->toImmutable()
+                ->timezone(ClientContentItem::TIMEZONE)
+                ->toDateString())
+            ->all();
 
-        $entries = $uploads->where('wita_date', $date->toDateString())
-            ->with('contentItem:id,client_id,caption')
-            ->latest('uploaded_at')->latest('id')->paginate(20)
+        $dayStartUtc = $date->startOfDay()->utc();
+        $dayEndUtc = $date->addDay()->startOfDay()->utc();
+
+        $entries = $uploads
+            ->where('created_at', '>=', $dayStartUtc)
+            ->where('created_at', '<', $dayEndUtc)
+            ->with('author:id,name')
+            ->latest('created_at')->latest('id')
+            ->paginate(20)
             ->appends([...$filters, 'date' => $date->toDateString()])
-            ->through(function (VideoUpload $upload) use ($clients): array {
-                $item = $upload->contentItem?->client_id === $upload->client_id ? $upload->contentItem : null;
-                $local = $upload->uploaded_at->timezone(ClientContentItem::TIMEZONE);
+            ->through(function (ClientContentItem $item) use ($clients): array {
+                $local = $item->created_at->toImmutable()->timezone(ClientContentItem::TIMEZONE);
 
                 return [
-                    'id' => $upload->id,
+                    'id' => $item->id,
                     'time' => $local->format('H:i'),
                     'uploadedAt' => $local->toIso8601String(),
-                    'clientName' => $clients->get($upload->client_id)->name,
-                    'uploaderName' => $upload->uploader_name,
-                    'caption' => $item?->caption,
-                    'format' => $upload->format,
-                    'detailsUrl' => $item === null ? null : route('clients.show', [
-                        'client' => $upload->client_id, 'tab' => 'content', 'preview' => $item->id,
+                    'clientName' => $clients->get($item->client_id)->name,
+                    'uploaderName' => $item->author->name ?? 'Unknown',
+                    'caption' => $item->caption,
+                    'format' => $item->format,
+                    'detailsUrl' => route('clients.show', [
+                        'client' => $item->client_id,
+                        'tab' => 'content',
+                        'preview' => $item->id,
                     ], absolute: false),
                 ];
             });
@@ -89,7 +105,11 @@ class UploadActivityController extends Controller
             'uploads' => $entries,
             'clients' => $clients->values(),
             'uploaders' => $uploaders->values(),
-            'filters' => ['client' => $clientId, 'uploader' => $uploaderId],
+            'filters' => [
+                'client' => $clientId,
+                'uploader' => $uploaderId,
+                'format' => $format,
+            ],
         ]);
     }
 }
