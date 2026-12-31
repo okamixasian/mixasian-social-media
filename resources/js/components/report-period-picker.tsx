@@ -108,34 +108,40 @@ export function ReportPeriodPicker({
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={handleSubmit}>
                     <div className="grid gap-2">
-                        <Label htmlFor="report-client-select">Klien</Label>
-                        <Select
-                            value={
-                                form.data.client_id > 0
-                                    ? String(form.data.client_id)
-                                    : ''
-                            }
-                            onValueChange={(value) =>
-                                form.setData('client_id', Number(value))
-                            }
-                        >
-                            <SelectTrigger id="report-client-select">
-                                <SelectValue placeholder="Pilih klien" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {clients.map((client) => (
-                                    <SelectItem
-                                        key={client.id}
-                                        value={String(client.id)}
-                                    >
-                                        {client.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Label htmlFor="report-client-select">Client</Label>
+                        {clients.length === 1 && selectedClient ? (
+                            <p className="text-sm font-medium">
+                                {selectedClient.name}
+                            </p>
+                        ) : (
+                            <Select
+                                value={
+                                    form.data.client_id > 0
+                                        ? String(form.data.client_id)
+                                        : ''
+                                }
+                                onValueChange={(value) =>
+                                    form.setData('client_id', Number(value))
+                                }
+                            >
+                                <SelectTrigger id="report-client-select">
+                                    <SelectValue placeholder="Choose client" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {clients.map((client) => (
+                                        <SelectItem
+                                            key={client.id}
+                                            value={String(client.id)}
+                                        >
+                                            {client.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
                         {selectedClient?.report_timezone && (
                             <p className="text-xs text-muted-foreground">
-                                Zona waktu: {selectedClient.report_timezone}
+                                Timezone: {selectedClient.report_timezone}
                             </p>
                         )}
                     </div>

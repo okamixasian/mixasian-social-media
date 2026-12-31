@@ -4,6 +4,7 @@ import {
     ChartNoAxesColumn,
     Check,
     ChevronDown,
+    FileBarChart2,
     House,
     Search,
     Settings,
@@ -33,6 +34,7 @@ import {
 } from '@/lib/sidebar-client';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/clients';
+import { index as clientReportsIndex } from '@/routes/clients/reports';
 import type { NavItem } from '@/types';
 import type { ClientTab, SidebarClient } from '@/types/client-content';
 
@@ -278,6 +280,11 @@ export function NavClientAccounts({
                   href: show(client.id, { query: { tab: 'insight' } }),
                   icon: ChartNoAxesColumn,
                   isActive: tab === 'insight',
+              },
+              {
+                  title: 'Reports',
+                  href: clientReportsIndex(client.id),
+                  icon: FileBarChart2,
               },
               ...(auth.canManageWorkspace
                   ? [

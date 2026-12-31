@@ -14,7 +14,7 @@ class ReportPolicy
 {
     public function viewAny(User $user): Response
     {
-        if (! $user->is_active || ! ReportConfig::enabled() || ReportConfig::allowedClientIds() === []) {
+        if (! $user->is_active || ! ReportConfig::enabled()) {
             return Response::denyAsNotFound();
         }
 

@@ -49,7 +49,7 @@ abstract class ReportTestCase extends TestCase
 
         $this->team->assignedClients()->attach([$this->clientA->id, $this->clientB->id]);
 
-        $this->enableReportsFor([$this->clientA->id, $this->clientB->id, $this->clientC->id]);
+        $this->enableReports();
     }
 
     protected function createConnectedClient(
@@ -79,11 +79,9 @@ abstract class ReportTestCase extends TestCase
         return $client;
     }
 
-    /** @param list<int> $clientIds */
-    protected function enableReportsFor(array $clientIds, bool $aiEnabled = false): void
+    protected function enableReports(bool $aiEnabled = false): void
     {
         config()->set('services.reports.enabled', true);
-        config()->set('services.reports.client_ids', implode(',', $clientIds));
         config()->set('services.reports.ai_enabled', $aiEnabled);
         config()->set('services.reports.disk', 'reports');
     }

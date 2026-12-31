@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\ReportRun;
 use App\Models\ReportVersion;
 use App\Models\User;
+use App\Policies\ReportPolicy;
 use App\Services\Reports\ReportConfig;
 use App\Services\VisibleClients;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,47 +21,32 @@ class ReportController extends Controller
 {
     private const PER_PAGE = 20;
 
-    public function indexForClient(Request $request, Client $client, VisibleClients $visibleClients): HttpResponse
-    {
-        $request->merge(['client' => $client->id]);
-
-        return $this->index($request, $visibleClients);
-    }
-
-    public function index(Request $request, VisibleClients $visibleClients): HttpResponse
-    {
+    public function indexForClient(
+        Request $request,
+        Client $client,
+        ReportPolicy $policy,
+        VisibleClients $visibleClients,
+    ): HttpResponse {
         /** @var User $user */
         $user = $request->user();
 
-        abort_if(! $user->is_active || ! ReportConfig::enabled() || ReportConfig::allowedClientIds() === [], 404);
+        abort_unless($policy->viewClient($user, $client)->allowed(), 404);
 
         $clients = $visibleClients->forReports($request, $user);
-        $clientIds = array_values($clients->map(fn (Client $client): int => $client->id)->all());
-
-        $selectedClientId = $request->integer('client') ?: null;
-        if ($selectedClientId !== null && ! in_array($selectedClientId, $clientIds, true)) {
-            abort(404);
-        }
+        $selectedClient = $clients->firstWhere('id', $client->id) ?? $client->loadMissing('metaConnection');
 
         $search = trim((string) $request->query('q', ''));
         $period = trim((string) $request->query('period', ''));
         $status = trim((string) $request->query('status', ''));
 
-        $allowedPeriods = $this->availablePeriods($clientIds);
-        $groups = $this->paginateGroups($clientIds, $selectedClientId, $search, $period, $status);
+        $allowedPeriods = $this->availablePeriods([$client->id]);
+        $groups = $this->paginateGroups([$client->id], $client->id, $search, $period, $status);
 
         $response = Inertia::render('reports/index', [
-            'clients' => $clients->map(fn (Client $client): array => [
-                'id' => $client->id,
-                'name' => $client->name,
-                'is_active' => $client->is_active,
-                'report_timezone' => $client->report_timezone,
-                'meta_connected' => $client->metaConnection?->requiresReconnect() === false,
-                'facebook_page_name' => $client->metaConnection?->facebook_page_name,
-                'instagram_username' => $client->metaConnection?->instagram_username,
-            ])->values()->all(),
+            'client' => $this->presentClient($selectedClient),
+            'clients' => [$this->presentClient($selectedClient)],
             'filters' => [
-                'client' => $selectedClientId,
+                'client' => $client->id,
                 'q' => $search,
                 'period' => $period,
                 'status' => $status,
@@ -72,6 +58,71 @@ class ReportController extends Controller
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
 
         return $response;
+    }
+
+    public function index(Request $request, VisibleClients $visibleClients): HttpResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_if(! $user->is_active || ! ReportConfig::enabled(), 404);
+
+        $clients = $visibleClients->forReports($request, $user);
+        $requestedClientId = $request->integer('client') ?: null;
+
+        if ($requestedClientId !== null) {
+            $match = $clients->firstWhere('id', $requestedClientId);
+            abort_if($match === null, 404);
+
+            return to_route('clients.reports.index', array_filter([
+                'client' => $match,
+                'q' => trim((string) $request->query('q', '')) ?: null,
+                'period' => trim((string) $request->query('period', '')) ?: null,
+                'status' => trim((string) $request->query('status', '')) ?: null,
+            ]));
+        }
+
+        $firstClient = $clients->first();
+        if ($firstClient !== null) {
+            return to_route('clients.reports.index', ['client' => $firstClient]);
+        }
+
+        $response = Inertia::render('reports/index', [
+            'client' => null,
+            'clients' => [],
+            'filters' => [
+                'client' => null,
+                'q' => '',
+                'period' => '',
+                'status' => '',
+            ],
+            'periods' => [],
+            'groups' => [
+                'data' => [],
+                'current_page' => 1,
+                'last_page' => 1,
+                'total' => 0,
+                'per_page' => self::PER_PAGE,
+            ],
+        ])->toResponse($request);
+
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
+    }
+
+    /** @return array<string, mixed> */
+    private function presentClient(Client $client): array
+    {
+        return [
+            'id' => $client->id,
+            'name' => $client->name,
+            'is_active' => $client->is_active,
+            'report_timezone' => $client->report_timezone,
+            'meta_connected' => $client->metaConnection?->requiresReconnect() === false,
+            'facebook_page_name' => $client->metaConnection?->facebook_page_name,
+            'instagram_username' => $client->metaConnection?->instagram_username,
+        ];
     }
 
     /**

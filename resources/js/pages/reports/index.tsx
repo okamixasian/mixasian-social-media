@@ -22,50 +22,11 @@ import {
     TableRowHeader,
 } from '@/components/ui/table';
 import { WorkspacePage } from '@/components/workspace-page';
-import { index as reportsIndex } from '@/routes/reports';
-
-type ReportClientOption = {
-    id: number;
-    name: string;
-    is_active: boolean;
-    report_timezone: string | null;
-    meta_connected: boolean;
-    facebook_page_name: string | null;
-    instagram_username: string | null;
-};
-
-type ReportVersionSummary = {
-    id: number;
-    version_no: number;
-    origin: string;
-    pdf_state: string;
-    created_at: string | null;
-    expires_at: string;
-};
-
-type ReportGroup = {
-    report_id: number;
-    client_id: number;
-    client_name: string;
-    start_date: string;
-    end_date: string;
-    status:
-        | 'processing'
-        | 'needs_review'
-        | 'ready_to_download'
-        | 'no_report_yet';
-    latest_run: {
-        id: number;
-        state: string;
-        stage: string;
-        error_code: string | null;
-        is_provisional: boolean;
-        updated_at: string | null;
-    } | null;
-    versions: ReportVersionSummary[];
-};
+import { index as clientReportsIndex } from '@/routes/clients/reports';
+import type { ReportClientOption, ReportGroup } from '@/types/report';
 
 type Props = {
+    client: ReportClientOption | null;
     clients: ReportClientOption[];
     filters: {
         client: number | null;
@@ -106,6 +67,7 @@ function formatPeriodLabel(period: string): string {
 }
 
 export default function ReportsIndex({
+    client,
     clients,
     filters,
     periods,
@@ -114,24 +76,30 @@ export default function ReportsIndex({
     const [search, setSearch] = useState(filters.q);
 
     function applyFilter(patch: Partial<Props['filters']>) {
+        if (!client) {
+            return;
+        }
+
         const next = {
-            client: filters.client,
             q: search,
             period: filters.period,
             status: filters.status,
             ...patch,
         };
 
-        const query: Record<string, string | number> = {};
-        if (next.client !== null) query.client = next.client;
+        const query: Record<string, string> = {};
         if (next.q.trim() !== '') query.q = next.q.trim();
         if (next.period !== '') query.period = next.period;
         if (next.status !== '') query.status = next.status;
 
-        router.get(reportsIndex.url({ query }), {}, { preserveState: true });
+        router.get(
+            clientReportsIndex.url(client.id, { query }),
+            {},
+            { preserveState: true },
+        );
     }
 
-    if (clients.length === 0) {
+    if (!client) {
         return (
             <WorkspacePage title="Reports">
                 <Head title="Reports" />
@@ -142,7 +110,7 @@ export default function ReportsIndex({
                             className="size-10 text-muted-foreground"
                         />
                         <p className="text-base font-medium">
-                            Belum ada klien yang ditugaskan. Hubungi Superadmin.
+                            No clients assigned yet. Contact an Admin.
                         </p>
                     </CardContent>
                 </Card>
@@ -150,18 +118,20 @@ export default function ReportsIndex({
         );
     }
 
+    const pageTitle = `Reports · ${client.name}`;
+
     return (
-        <WorkspacePage title="Reports">
-            <Head title="Reports" />
+        <WorkspacePage title={pageTitle}>
+            <Head title={pageTitle} />
             <div className="grid gap-6">
                 <Card>
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4">
                         <CardTitle className="text-lg">
-                            Daftar Laporan
+                            Report History — {client.name}
                         </CardTitle>
                         <ReportPeriodPicker
                             clients={clients}
-                            defaultClientId={filters.client}
+                            defaultClientId={client.id}
                         />
                     </CardHeader>
                     <CardContent className="grid gap-4">
@@ -182,48 +152,11 @@ export default function ReportsIndex({
                                     onChange={(event) =>
                                         setSearch(event.currentTarget.value)
                                     }
-                                    placeholder="Cari klien, tanggal, atau versi (v1)..."
-                                    aria-label="Cari laporan"
+                                    placeholder="Search date or version (v1)..."
+                                    aria-label="Search reports"
                                     className="pl-9"
                                 />
                             </form>
-
-                            <Select
-                                value={
-                                    filters.client !== null
-                                        ? String(filters.client)
-                                        : 'all'
-                                }
-                                onValueChange={(value) =>
-                                    applyFilter({
-                                        client:
-                                            value === 'all'
-                                                ? null
-                                                : Number(value),
-                                        period: '',
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    className="w-48"
-                                    aria-label="Filter klien"
-                                >
-                                    <SelectValue placeholder="Semua Klien" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua Klien
-                                    </SelectItem>
-                                    {clients.map((client) => (
-                                        <SelectItem
-                                            key={client.id}
-                                            value={String(client.id)}
-                                        >
-                                            {client.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
 
                             <Select
                                 value={filters.period || 'all'}
@@ -235,7 +168,7 @@ export default function ReportsIndex({
                             >
                                 <SelectTrigger
                                     className="w-52"
-                                    aria-label="Filter periode"
+                                    aria-label="Filter period"
                                 >
                                     <SelectValue placeholder="All Periods" />
                                 </SelectTrigger>
@@ -289,25 +222,25 @@ export default function ReportsIndex({
                                 variant="outline"
                                 onClick={() => applyFilter({ q: search })}
                             >
-                                Terapkan
+                                Apply
                             </Button>
                         </div>
 
                         {groups.data.length === 0 ? (
                             <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-                                Belum ada laporan yang sesuai dengan filter.
+                                No reports yet for {client.name}. Click{' '}
+                                <strong>Generate Report</strong> to start.
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <tr>
-                                            <TableHead>Klien</TableHead>
-                                            <TableHead>Periode</TableHead>
+                                            <TableHead>Period</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead>Versi</TableHead>
+                                            <TableHead>Versions</TableHead>
                                             <TableHead className="text-right">
-                                                Aksi
+                                                Action
                                             </TableHead>
                                         </tr>
                                     </TableHeader>
@@ -315,12 +248,9 @@ export default function ReportsIndex({
                                         {groups.data.map((group) => (
                                             <tr key={group.report_id}>
                                                 <TableRowHeader>
-                                                    {group.client_name}
-                                                </TableRowHeader>
-                                                <TableCell>
                                                     {group.start_date} –{' '}
                                                     {group.end_date}
-                                                </TableCell>
+                                                </TableRowHeader>
                                                 <TableCell>
                                                     <Badge
                                                         variant={

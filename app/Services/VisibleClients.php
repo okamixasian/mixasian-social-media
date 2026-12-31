@@ -34,18 +34,13 @@ class VisibleClients
 
     /**
      * Daftar klien untuk modul laporan dengan aturan ketat:
-     * fitur aktif, klien ada di daftar pilot REPORTS_CLIENT_IDS, dan pengguna aktif adalah Admin asli atau Team tertugas.
+     * fitur aktif dan pengguna aktif adalah Admin asli atau Team yang ditugaskan.
      *
      * @return Collection<int, Client>
      */
     public function forReports(Request $request, User $user): Collection
     {
         if (! $user->is_active || ! ReportConfig::enabled()) {
-            return new Collection;
-        }
-
-        $allowedIds = ReportConfig::allowedClientIds();
-        if ($allowedIds === []) {
             return new Collection;
         }
 
@@ -56,7 +51,6 @@ class VisibleClients
         }
 
         $clients = Client::query()
-            ->whereIn('id', $allowedIds)
             ->when(
                 ! $user->isAdmin(),
                 fn (Builder $query) => $query->whereHas('teamMembers', fn (Builder $members) => $members->whereKey($user->getKey())),

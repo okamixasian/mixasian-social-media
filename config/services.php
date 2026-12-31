@@ -49,7 +49,6 @@ return [
 
     'reports' => [
         'enabled' => (bool) env('REPORTS_ENABLED', false),
-        'client_ids' => (string) env('REPORTS_CLIENT_IDS', ''),
         'driver' => (string) env('REPORTS_DRIVER', 'scheduler'),
         'cron_token' => env('REPORTS_CRON_TOKEN'),
         'disk' => (string) env('REPORTS_DISK', 'reports'),
@@ -57,8 +56,10 @@ return [
         'meta_timeout_seconds' => (int) env('REPORTS_META_TIMEOUT_SECONDS', 8),
         'ai_timeout_seconds' => (int) env('REPORTS_AI_TIMEOUT_SECONDS', 15),
         'ai_enabled' => (bool) env('REPORTS_AI_ENABLED', false),
+        'ai_provider' => (string) env('REPORTS_AI_PROVIDER', 'openai'),
+        'ai_base_url' => (string) env('REPORTS_AI_BASE_URL', 'https://api.openai.com/v1'),
         'ai_model' => (string) env('REPORTS_AI_MODEL', 'gpt-5.4-mini'),
-        'openai_api_key' => env('OPENAI_API_KEY'),
+        'ai_api_key' => env('REPORTS_AI_API_KEY') ?: env('OPENAI_API_KEY'),
     ],
 
 ];

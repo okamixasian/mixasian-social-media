@@ -43,54 +43,38 @@ final class ReportConfig
         return max(1, (int) config('services.reports.ai_timeout_seconds', 15));
     }
 
+    public static function aiProvider(): string
+    {
+        $provider = strtolower(trim((string) config('services.reports.ai_provider', 'openai')));
+
+        return $provider !== '' ? $provider : 'openai';
+    }
+
+    public static function aiBaseUrl(): string
+    {
+        $url = rtrim(trim((string) config('services.reports.ai_base_url', 'https://api.openai.com/v1')), '/');
+
+        return $url !== '' ? $url : 'https://api.openai.com/v1';
+    }
+
     public static function aiModel(): string
     {
         return trim((string) config('services.reports.ai_model', 'gpt-5.4-mini'));
     }
 
-    /**
-     * Mem-parsing daftar ID klien pilot dari REPORTS_CLIENT_IDS.
-     * Daftar kosong, wildcard (*), nol, angka negatif, atau format tidak sah menutup akses seluruh klien.
-     *
-     * @return list<int>
-     */
-    public static function allowedClientIds(): array
+    public static function aiApiKey(): ?string
     {
-        $raw = config('services.reports.client_ids', '');
+        $key = config('services.reports.ai_api_key');
 
-        if (! is_string($raw)) {
-            return [];
-        }
-
-        $trimmed = trim($raw);
-        if ($trimmed === '') {
-            return [];
-        }
-
-        $ids = [];
-        foreach (explode(',', $trimmed) as $part) {
-            $token = trim($part);
-            if ($token === '' || ! ctype_digit($token)) {
-                return [];
-            }
-
-            $id = (int) $token;
-            if ($id <= 0) {
-                return [];
-            }
-
-            $ids[$id] = $id;
-        }
-
-        return array_values($ids);
+        return is_string($key) && trim($key) !== '' ? trim($key) : null;
     }
 
+    /**
+     * Memeriksa apakah modul laporan aktif untuk klien tertentu.
+     * Semua klien diizinkan selama REPORTS_ENABLED=true (pembatasan per user tetap diatur oleh ReportPolicy).
+     */
     public static function allowsClient(int $clientId): bool
     {
-        if (! self::enabled() || $clientId <= 0) {
-            return false;
-        }
-
-        return in_array($clientId, self::allowedClientIds(), true);
+        return self::enabled() && $clientId > 0;
     }
 }

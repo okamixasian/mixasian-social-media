@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WorkspacePage } from '@/components/workspace-page';
-import { index as reportsIndex } from '@/routes/reports';
+import { index as clientReportsIndex } from '@/routes/clients/reports';
 import type { ReportEvidence, ReportVersionSummary } from '@/types/report';
 
 type Props = {
@@ -82,9 +82,9 @@ export default function ReportRunShow({
             <div className="grid gap-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button variant="outline" size="sm" asChild>
-                        <Link href={reportsIndex()}>
+                        <Link href={clientReportsIndex(client.id)}>
                             <ArrowLeft />
-                            Kembali ke Reports
+                            Back to Reports
                         </Link>
                     </Button>
                     <div className="flex items-center gap-2">

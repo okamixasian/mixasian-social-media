@@ -9,7 +9,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 class ReportHistoryTest extends ReportTestCase
 {
-    public function test_history_filters_by_search_period_and_status_and_hides_expired_versions(): void
+    public function test_history_filters_by_search_period_and_status_within_selected_client_and_hides_expired_versions(): void
     {
         $reportReady = Report::factory()->create([
             'client_id' => $this->clientA->id,
@@ -31,14 +31,21 @@ class ReportHistoryTest extends ReportTestCase
         ]);
 
         $reportNeedsReview = Report::factory()->create([
-            'client_id' => $this->clientB->id,
+            'client_id' => $this->clientA->id,
             'start_date' => '2026-10-01',
             'end_date' => '2026-10-31',
         ]);
         ReportRun::factory()->failed('source_failed')->create(['report_id' => $reportNeedsReview->id]);
 
+        // Laporan milik klien lain tidak boleh muncul di daftar Client A.
+        Report::factory()->create([
+            'client_id' => $this->clientB->id,
+            'start_date' => '2026-11-05',
+            'end_date' => '2026-11-12',
+        ]);
+
         $this->actingAs($this->admin)
-            ->get(route('reports.index', ['status' => 'ready_to_download']))
+            ->get(route('clients.reports.index', ['client' => $this->clientA, 'status' => 'ready_to_download']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('groups.data', 1)
@@ -48,7 +55,7 @@ class ReportHistoryTest extends ReportTestCase
             );
 
         $this->actingAs($this->admin)
-            ->get(route('reports.index', ['q' => 'v2', 'period' => '2026-11-05..2026-11-12']))
+            ->get(route('clients.reports.index', ['client' => $this->clientA, 'q' => 'v2', 'period' => '2026-11-05..2026-11-12']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('groups.data', 1)
@@ -56,7 +63,7 @@ class ReportHistoryTest extends ReportTestCase
             );
 
         $this->actingAs($this->admin)
-            ->get(route('reports.index', ['status' => 'needs_review']))
+            ->get(route('clients.reports.index', ['client' => $this->clientA, 'status' => 'needs_review']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('groups.data', 1)
