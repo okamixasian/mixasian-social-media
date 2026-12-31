@@ -25,7 +25,7 @@ class VisibleClients
             ->with('metaConnection:id,client_id,facebook_page_id,facebook_page_name,instagram_account_id,instagram_username,access_token,needs_reconnect,expires_at,profile_pictures_revision')
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'is_active', 'report_timezone']);
+            ->get(['id', 'name', 'is_active']);
 
         $request->attributes->set($key, $clients);
 
