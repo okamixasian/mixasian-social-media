@@ -285,6 +285,7 @@ export function NavClientAccounts({
                   title: 'Reports',
                   href: clientReportsIndex(client.id),
                   icon: FileBarChart2,
+                  isActive: tab === 'reports',
               },
               ...(auth.canManageWorkspace
                   ? [

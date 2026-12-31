@@ -41,7 +41,8 @@ export type ClientTab =
     | 'detail'
     | 'settings'
     | 'meta'
-    | 'insight';
+    | 'insight'
+    | 'reports';
 export type ClientPlatform = 'facebook' | 'instagram';
 export type ClientSummary = { id: number; name: string; is_active: boolean };
 export type MetaSummary = {
