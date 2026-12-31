@@ -252,7 +252,7 @@ function ClientPicker({
                         onSelect={onClearSelection}
                     >
                         <X aria-hidden="true" />
-                        Hilangkan pilihan
+                        Clear selection
                     </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
