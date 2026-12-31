@@ -287,6 +287,24 @@ async function run() {
 
             break;
         }
+
+        try {
+            const reports = await postCron(page, `${appUrl}/_cron/reports`);
+            console.log(
+                JSON.stringify({
+                    reports: {
+                        status: reports.status,
+                        processed: reports.processed,
+                        duration_ms: reports.duration_ms,
+                    },
+                }),
+            );
+        } catch (error) {
+            renderFailures++;
+            console.error(
+                `Reports cron failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+            );
+        }
     } finally {
         await browser.close();
     }
