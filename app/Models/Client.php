@@ -16,9 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * @property int $id
  * @property bool $is_active
+ * @property string|null $report_timezone
  * @property string|null $schedule_share_token
  */
-#[Fillable(['name', 'is_active'])]
+#[Fillable(['name', 'is_active', 'report_timezone'])]
 #[Hidden(['schedule_share_token'])]
 class Client extends Model
 {
@@ -58,6 +59,12 @@ class Client extends Model
     public function contentItems(): HasMany
     {
         return $this->hasMany(ClientContentItem::class);
+    }
+
+    /** @return HasMany<Report, $this> */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
     }
 
     public function contentStorageDirectory(): string
