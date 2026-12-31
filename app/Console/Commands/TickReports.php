@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Reports\AdvanceReport;
 use App\Services\Reports\ReportConfig;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -14,7 +15,7 @@ class TickReports extends Command
 
     public const HEALTH_CACHE_KEY = 'reports:tick:last_seen_at';
 
-    public function handle(): int
+    public function handle(AdvanceReport $advance): int
     {
         $budget = max(1, (int) $this->option('budget'));
 
@@ -27,13 +28,7 @@ class TickReports extends Command
         // Perbarui tanda kesehatan cache bersama meski saat idle.
         Cache::put(self::HEALTH_CACHE_KEY, now()->toIso8601String(), now()->addHour());
 
-        $advanceClass = 'App\\Services\\Reports\\AdvanceReport';
-        if (class_exists($advanceClass)) {
-            $advance = app($advanceClass);
-            if (is_object($advance) && method_exists($advance, 'tick')) {
-                $advance->tick($budget);
-            }
-        }
+        $advance->tick($budget);
 
         $this->line("reports:tick ok (budget={$budget}s)");
 

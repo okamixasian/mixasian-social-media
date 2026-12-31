@@ -45,14 +45,11 @@ const statusLabels: Record<ReportGroup['status'], string> = {
 };
 
 const statusBadgeClasses: Record<ReportGroup['status'], string> = {
-    processing:
-        'border-primary/40 bg-primary/10 text-primary',
-    needs_review:
-        'border-amber-500/40 bg-amber-500/10 text-amber-400',
+    processing: 'border-primary/40 bg-primary/10 text-primary',
+    needs_review: 'border-amber-500/40 bg-amber-500/10 text-amber-400',
     ready_to_download:
         'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
-    no_report_yet:
-        'border-border bg-muted text-muted-foreground',
+    no_report_yet: 'border-border bg-muted text-muted-foreground',
 };
 
 function formatPeriodLabel(period: string): string {
@@ -133,8 +130,8 @@ export default function ReportsIndex({
                             Reports
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            View all generated report versions for{' '}
-                            {client.name}.
+                            View all generated report versions for {client.name}
+                            .
                         </p>
                     </div>
                     <ReportPeriodPicker
@@ -256,8 +253,9 @@ export default function ReportsIndex({
                                 {client.name}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                                FB: {client.facebook_page_name || 'Not connected'}{' '}
-                                | IG:{' '}
+                                FB:{' '}
+                                {client.facebook_page_name || 'Not connected'} |
+                                IG:{' '}
                                 {client.instagram_username
                                     ? `@${client.instagram_username}`
                                     : 'Not connected'}

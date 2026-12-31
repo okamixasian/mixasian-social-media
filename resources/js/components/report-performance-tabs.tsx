@@ -66,11 +66,7 @@ function FormatIcon({ format }: { format: string }) {
 
 function ChangeIndicator({ metric }: { metric: ReportMetricFact }) {
     if (metric.change_direction === 'na' || metric.change_percent === null) {
-        return (
-            <span className="text-xs text-muted-foreground">
-                N/A
-            </span>
-        );
+        return <span className="text-xs text-muted-foreground">N/A</span>;
     }
 
     const isUp = metric.change_direction === 'up';

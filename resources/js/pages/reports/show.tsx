@@ -274,10 +274,9 @@ export default function ReportRunShow({
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent className="text-sm text-muted-foreground">
-                                    Kode kendala:{' '}
-                                    <code>{run.error_code}</code>. Periksa
-                                    koneksi Meta atau izin akun klien sebelum
-                                    mencoba Generate ulang.
+                                    Kode kendala: <code>{run.error_code}</code>.
+                                    Periksa koneksi Meta atau izin akun klien
+                                    sebelum mencoba Generate ulang.
                                 </CardContent>
                             </Card>
                         )}

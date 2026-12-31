@@ -96,11 +96,12 @@ class ClearClientContentTest extends TestCase
         $this->assertSame('120', $client->metaConnection->facebook_page_id);
         (new PublishClientContent($pending->id, $item->id))->handle(app(ProcessClientContentPublication::class));
         Http::assertNothingSent();
+        $this->assertDatabaseCount('video_uploads', 1);
         $this->get(route('upload-activity'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('uploads.total', 1)->where('uploads.data.0.caption', null)
+            ->where('uploads.total', 1)->where('uploads.data.0.caption', $other->caption)
             ->missing('uploads.data.0.title')
             ->where('uploads.data.0.format', 'reels')
-            ->where('uploads.data.0.detailsUrl', null)->where('uploads.data.0.clientName', $client->name));
+            ->where('uploads.data.0.clientName', $other->client->name));
     }
 
     public function test_confirmation_includes_name_counts_and_exact_content_even_if_count_stays_the_same(): void

@@ -56,12 +56,12 @@ export function ReportPeriodPicker({
         : !selectedClient.is_active
           ? 'Klien sedang tidak aktif.'
           : !selectedClient.meta_connected
-              ? 'Koneksi Meta klien belum siap atau perlu dihubungkan ulang.'
-              : !form.data.start_date || !form.data.end_date
-                ? 'Pilih tanggal mulai dan tanggal akhir.'
-                : form.data.start_date > form.data.end_date
-                  ? 'Tanggal mulai tidak boleh melewati tanggal akhir.'
-                  : null;
+            ? 'Koneksi Meta klien belum siap atau perlu dihubungkan ulang.'
+            : !form.data.start_date || !form.data.end_date
+              ? 'Pilih tanggal mulai dan tanggal akhir.'
+              : form.data.start_date > form.data.end_date
+                ? 'Tanggal mulai tidak boleh melewati tanggal akhir.'
+                : null;
 
     function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();

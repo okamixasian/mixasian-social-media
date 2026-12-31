@@ -71,8 +71,9 @@ export function ClientInfo({
             (query === '' || zone.toLowerCase().includes(query)),
     );
     const selectedTimezoneLabel =
-        COMMON_TIMEZONES.find((zone) => zone.value === form.data.report_timezone)
-            ?.label ??
+        COMMON_TIMEZONES.find(
+            (zone) => zone.value === form.data.report_timezone,
+        )?.label ??
         form.data.report_timezone ??
         'WITA (Asia/Makassar)';
 
