@@ -75,6 +75,9 @@ if (config('services.reports.enabled') && config('services.reports.driver') === 
     Schedule::command('reports:tick --budget=20')->everyMinute()->withoutOverlapping(5)->runInBackground();
 }
 
+// Pembersihan laporan tetap berjalan meski modul dimatikan.
+Schedule::command('reports:purge')->daily()->withoutOverlapping(10);
+
 if (app()->isLocal()) {
     Schedule::command('debugbar:clear')->hourly();
 }
