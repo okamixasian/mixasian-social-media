@@ -14,6 +14,7 @@ use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportFileController;
 use App\Http\Controllers\ReportRunController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
@@ -102,6 +103,16 @@ Route::middleware('auth')->group(function () {
             ->middleware('throttle:30,1')->name('reports.store');
         Route::get('reports/runs/{run}', [ReportRunController::class, 'show'])
             ->whereNumber('run')->withoutScopedBindings()->name('reports.runs.show');
+
+        Route::prefix('reports/{report}/versions/{version}')->name('reports.versions.')
+            ->whereNumber(['report', 'version'])->withoutScopedBindings()->group(function () {
+                Route::post('preview', [ReportFileController::class, 'preview'])->name('preview');
+                Route::get('preview/{previewId}', [ReportFileController::class, 'inline'])
+                    ->whereUuid('previewId')->name('inline');
+                Route::post('preview/{previewId}/complete', [ReportFileController::class, 'complete'])
+                    ->whereUuid('previewId')->name('complete');
+                Route::post('download', [ReportFileController::class, 'download'])->name('download');
+            });
     });
 
     Route::middleware('can:manage-workspace')->group(function () {
