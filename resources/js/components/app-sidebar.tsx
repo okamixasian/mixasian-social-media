@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CloudUpload, UserRoundCog } from 'lucide-react';
+import { CloudUpload, FileBarChart2, UserRoundCog } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavClientAccounts } from '@/components/nav-client-accounts';
@@ -24,7 +24,12 @@ import {
 import type { ClientPageProps } from '@/lib/sidebar-client';
 import { home, uploadActivity } from '@/routes';
 import { show } from '@/routes/clients';
+import { index as reportsIndex } from '@/routes/reports';
 import { index as usersIndex } from '@/routes/users';
+
+const reportItems = [
+    { title: 'Reports', href: reportsIndex(), icon: FileBarChart2 },
+];
 
 const adminItems = [
     { title: 'Upload Activity', href: uploadActivity(), icon: CloudUpload },
@@ -92,6 +97,9 @@ export function AppSidebar() {
 
             <SidebarContent className="mt-[30px] gap-0 px-[15px] group-data-[collapsible=icon]:mt-4 group-data-[collapsible=icon]:px-1.5">
                 <NavClientAccounts client={selected} tab={activeTab} />
+                <div className="mt-4">
+                    <NavMain label="Reporting" items={reportItems} />
+                </div>
                 {auth.canManageWorkspace && (
                     <div className="mt-auto pt-6">
                         <NavMain label="Admin" items={adminItems} />

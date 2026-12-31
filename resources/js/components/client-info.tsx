@@ -16,10 +16,19 @@ export function ClientInfo({
     client,
     canManage,
 }: {
-    client: { id: number; name: string; is_active: boolean };
+    client: {
+        id: number;
+        name: string;
+        is_active: boolean;
+        report_timezone?: string | null;
+    };
     canManage: boolean;
 }) {
-    const form = useForm({ name: client.name, is_active: client.is_active });
+    const form = useForm({
+        name: client.name,
+        is_active: client.is_active,
+        report_timezone: client.report_timezone ?? '',
+    });
 
     return (
         <section
@@ -86,6 +95,50 @@ export function ClientInfo({
                             <InputError message={form.errors.is_active} />
                         </div>
                     </div>
+                    <div className="grid content-start gap-2 sm:max-w-xs">
+                        <Label htmlFor="client-report-timezone">
+                            Zona Waktu Laporan
+                        </Label>
+                        <Select
+                            value={form.data.report_timezone || '__none__'}
+                            onValueChange={(value) =>
+                                form.setData(
+                                    'report_timezone',
+                                    value === '__none__' ? '' : value,
+                                )
+                            }
+                            disabled={form.processing}
+                        >
+                            <SelectTrigger
+                                id="client-report-timezone"
+                                className="w-full"
+                                aria-invalid={Boolean(
+                                    form.errors.report_timezone,
+                                )}
+                            >
+                                <SelectValue placeholder="Pilih zona waktu" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="__none__">
+                                    Belum ditetapkan
+                                </SelectItem>
+                                <SelectItem value="Asia/Jakarta">
+                                    WIB (Asia/Jakarta)
+                                </SelectItem>
+                                <SelectItem value="Asia/Makassar">
+                                    WITA (Asia/Makassar)
+                                </SelectItem>
+                                <SelectItem value="Asia/Jayapura">
+                                    WIT (Asia/Jayapura)
+                                </SelectItem>
+                                <SelectItem value="Asia/Singapore">
+                                    SGT (Asia/Singapore)
+                                </SelectItem>
+                                <SelectItem value="UTC">UTC</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <InputError message={form.errors.report_timezone} />
+                    </div>
                     <Button
                         type="submit"
                         className="justify-self-start"
@@ -103,6 +156,12 @@ export function ClientInfo({
                     <div>
                         <dt className="text-muted-foreground">Status Klien</dt>
                         <dd>{client.is_active ? 'Active' : 'Inactive'}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-muted-foreground">
+                            Zona Waktu Laporan
+                        </dt>
+                        <dd>{client.report_timezone ?? 'Belum ditetapkan'}</dd>
                     </div>
                 </dl>
             )}

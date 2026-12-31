@@ -13,6 +13,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
@@ -57,6 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('clients', ClientController::class)->only('index');
     Route::get('schedule', ScheduleController::class)->name('schedule');
     Route::get('upload-activity', UploadActivityController::class)->name('upload-activity');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
     Route::prefix('clients/{client}')->name('clients.')->middleware('can:view-client,client')->scopeBindings()->group(function () {
         Route::get('/', [ClientWorkspaceController::class, 'show'])->name('show');

@@ -49,8 +49,13 @@ class HandleInertiaRequests extends Middleware
             return [];
         }
 
+        $isReportsRoute = $request->routeIs('reports.*', 'clients.reports.*');
         $user = $request->user();
-        $clients = fn (): Collection => $user ? app(VisibleClients::class)->for($request, $user) : collect();
+        $clients = fn (): Collection => $user
+            ? ($isReportsRoute
+                ? app(VisibleClients::class)->forReports($request, $user)
+                : app(VisibleClients::class)->for($request, $user))
+            : collect();
 
         $partialData = $request->header('X-Inertia-Partial-Data');
         $includeSidebarClients = ! is_string($partialData)
@@ -62,12 +67,17 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
-                'canManageWorkspace' => $user?->can('manage-workspace') ?? false,
+                'canManageWorkspace' => $isReportsRoute
+                    ? ($user?->isAdmin() ?? false)
+                    : ($user?->can('manage-workspace') ?? false),
             ],
             'sidebarClients' => $includeSidebarClients
                 ? Inertia::always(fn (): array => $this->sidebarClients($clients()))
                 : fn (): array => $this->sidebarClients($clients()),
-            'clientProfilePictures' => $user ? fn () => $this->clientProfilePictures($user, $clients()) : [],
+            // Lewati pemuatan avatar jaringan pada halaman laporan agar tidak memicu request Meta.
+            'clientProfilePictures' => ($user && ! $isReportsRoute)
+                ? fn () => $this->clientProfilePictures($user, $clients())
+                : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
