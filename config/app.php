@@ -127,15 +127,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Deploy Token
+    | Deploy & Cron Token
     |--------------------------------------------------------------------------
     |
-    | This secret token authorizes requests to the deployment route so that
-    | maintenance commands remain accessible even when configuration is cached.
+    | This secret token authorizes requests to the deployment and external
+    | cron routes so that maintenance commands remain accessible even when
+    | configuration is cached.
     |
     */
-
-    'deploy_token' => env('DEPLOY_TOKEN'),
 
     'cron_token' => env('CRON_TOKEN'),
 

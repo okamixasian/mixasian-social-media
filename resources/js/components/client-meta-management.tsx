@@ -62,6 +62,7 @@ export function DisconnectMeta({
                 <Button
                     type="button"
                     variant={settings ? 'destructive' : 'outline'}
+                    className={settings ? 'shrink-0' : undefined}
                 >
                     <Unlink /> Putuskan
                 </Button>
@@ -108,7 +109,7 @@ export function ClientMetaManagement(props: Props) {
             memverifikasi akun.
         </p>
     );
-    const actionWidth = settings ? 'w-44' : undefined;
+    const actionWidth = settings ? 'min-w-44 shrink-0' : undefined;
     const connect = (
         <Form {...start.form(client.id, options)}>
             {({ processing }) => (

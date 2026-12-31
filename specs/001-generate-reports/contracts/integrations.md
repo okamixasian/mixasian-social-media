@@ -6,25 +6,19 @@
 
 Pengaturan baru yang diusulkan memakai konfigurasi Laravel dan contoh tanpa rahasia.
 
-| Variabel           | Nilai awal dan penggunaan                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REPORTS_ENABLED    | false sampai pilot internal siap. Saat mati, tutup akses modul dan hentikan pekerjaan laporan baru. Pembersihan tetap aktif.                      |
-| REPORTS_CLIENT_IDS | Daftar ID klien yang diizinkan, dipisah koma. Saat pilot, hanya ID internal. Daftar kosong, format salah atau wildcard menutup akses semua klien. |
-| REPORTS_DRIVER     | scheduler atau http, hanya satu aktif. Simpan waktu putaran terakhir di cache bersama, termasuk saat idle.                                        |
-| REPORTS_CRON_TOKEN | Wajib khusus mode http, tanpa nilai bawaan. Jangan gunakan rahasia publikasi.                                                                     |
-| REPORTS_DISK       | reports, mengarah ke direktori privat persisten tanpa URL publik atau bucket privat. Aktifkan kegagalan eksplisit saat menulis.                   |
-| REPORTS_AI_ENABLED | false sampai ada persetujuan pemrosesan data. Jika mati, langsung buka editor manual setelah penghitungan.                                        |
-| REPORTS_AI_MODEL   | gpt-5.4-mini untuk evaluasi awal. Uji ulang sebelum mengganti model.                                                                              |
-| OPENAI_API_KEY     | Hanya di server jika AI diaktifkan. Jangan sertakan dalam props atau bundle klien.                                                                |
+| Variabel            | Nilai awal dan penggunaan                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REPORTS_ENABLED     | false sampai siap digunakan. Saat true, semua klien aktif dapat diakses sesuai peran dan penugasan (Admin semua klien, Team klien yang ditugaskan).                                                                       |
+| REPORTS_DRIVER      | scheduler atau http, hanya satu aktif. Simpan waktu putaran terakhir di cache bersama, termasuk saat idle.                                                                                                                |
+| CRON_TOKEN          | Wajib khusus mode http (pakai token tunggal yang sama dengan endpoint deploy dan cron publikasi), tanpa nilai bawaan.                                                                                                     |
+| REPORTS_DISK        | reports, mengarah ke direktori privat persisten tanpa URL publik atau bucket privat. Aktifkan kegagalan eksplisit saat menulis.                                                                                           |
+| REPORTS_AI_ENABLED  | false sampai ada persetujuan pemrosesan data. Jika mati, langsung buka editor manual setelah penghitungan.                                                                                                                |
+| REPORTS_AI_PROVIDER | openai (opsional label: openai, openrouter, groq, gemini, custom). Mendukung endpoint OpenAI-compatible apa pun.                                                                                                          |
+| REPORTS_AI_BASE_URL | Default `https://api.openai.com/v1`. Contoh lain: OpenRouter (`https://openrouter.ai/api/v1`), Groq (`https://api.groq.com/openai/v1`), Gemini OpenAI-compat (`https://generativelanguage.googleapis.com/v1beta/openai`). |
+| REPORTS_AI_MODEL    | gpt-5.4-mini atau nama model apa saja dari provider yang dipilih.                                                                                                                                                         |
+| REPORTS_AI_API_KEY  | Hanya di server jika AI diaktifkan (fallback ke OPENAI_API_KEY jika kosong). Jangan sertakan dalam props atau bundle klien.                                                                                               |
 
-Akses laporan memerlukan feature flag aktif, ID klien dalam daftar dan hak pengguna
-yang sah. Aturan ini berlaku untuk Admin maupun Team, termasuk hitungan, pencarian,
-properti bersama, status, proses latar dan file. Klien di luar daftar tidak terlihat
-dan permintaan langsung menerima 404. Baca konfigurasi terbaru pada setiap putaran.
-Saat klien dikeluarkan, batalkan pekerjaan aktif sebelum langkah atau penyimpanan
-berikutnya dan tolak sesi preview lama. Jangan menghapus riwayat, mengubah akses
-publikasi atau menghentikan pembersihan. Muat ulang konfigurasi pada semua proses
-setelah perubahan. Awali dengan ID klien Mixasian saja.
+Akses laporan memerlukan `REPORTS_ENABLED=true` dan hak pengguna yang sah (Admin aktif dapat mengakses semua klien; Team aktif hanya dapat mengakses klien yang ditugaskan). Setiap klien memiliki menu **Reports** tersendiri di sidebar (`/clients/{client}/reports`) yang hanya menampilkan daftar laporan untuk klien terpilih.
 
 Jalankan satu siklus tanpa error sebelum menerima Generate. Jika dua interval terlewat,
 tahan pekerjaan baru dan beri tahu operator. Jangan menahan pembacaan versi siap.

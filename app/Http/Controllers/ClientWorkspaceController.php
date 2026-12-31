@@ -15,6 +15,7 @@ use App\Services\FacebookSchedule;
 use App\Services\MetaGraph;
 use App\Services\ScheduleClientContentPublication;
 use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,8 @@ class ClientWorkspaceController extends Controller
         }
 
         return Inertia::render('clients/show', [
-            'client' => $client->only(['id', 'name', 'is_active']),
+            'client' => $client->only(['id', 'name', 'is_active', 'report_timezone']),
+            'reportTimezones' => $tab === 'settings' ? DateTimeZone::listIdentifiers(DateTimeZone::ALL) : null,
             'connection' => $connection ? [
                 ...$connection->only(['facebook_page_name', 'instagram_username']),
                 'needs_reconnect' => $connection->requiresReconnect(),

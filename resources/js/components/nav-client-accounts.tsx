@@ -4,10 +4,12 @@ import {
     ChartNoAxesColumn,
     Check,
     ChevronDown,
+    FileBarChart2,
     House,
     Search,
     Settings,
     UsersRound,
+    X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -33,6 +35,7 @@ import {
 } from '@/lib/sidebar-client';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/clients';
+import { index as clientReportsIndex } from '@/routes/clients/reports';
 import type { NavItem } from '@/types';
 import type { ClientTab, SidebarClient } from '@/types/client-content';
 
@@ -50,9 +53,11 @@ function ClientAvatars({ client }: { client: SidebarClient }) {
 function ClientPicker({
     clients,
     selected,
+    onClearSelection,
 }: {
     clients: SidebarClient[];
     selected?: SidebarClient;
+    onClearSelection?: () => void;
 }) {
     const { isMobile, setOpenMobile } = useSidebar();
     const {
@@ -239,11 +244,16 @@ function ClientPicker({
                         );
                     })}
                 </div>
-                {canAdd && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <AddAccountButton />
-                    </>
+                {(canAdd || selected) && <DropdownMenuSeparator />}
+                {canAdd && <AddAccountButton />}
+                {selected && onClearSelection && (
+                    <DropdownMenuItem
+                        className="min-h-11 px-2 text-muted-foreground"
+                        onSelect={onClearSelection}
+                    >
+                        <X aria-hidden="true" />
+                        Clear selection
+                    </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -253,9 +263,11 @@ function ClientPicker({
 export function NavClientAccounts({
     client,
     tab,
+    onClearSelection,
 }: {
     client?: SidebarClient;
     tab?: ClientTab;
+    onClearSelection?: () => void;
 }) {
     const { sidebarClients, auth } = usePage().props;
     const { schedules } = useClientScheduleNavigation();
@@ -279,6 +291,12 @@ export function NavClientAccounts({
                   icon: ChartNoAxesColumn,
                   isActive: tab === 'insight',
               },
+              {
+                  title: 'Reports',
+                  href: clientReportsIndex(client.id),
+                  icon: FileBarChart2,
+                  isActive: tab === 'reports',
+              },
               ...(auth.canManageWorkspace
                   ? [
                         {
@@ -296,7 +314,11 @@ export function NavClientAccounts({
 
     return (
         <NavMain label="Client" items={items}>
-            <ClientPicker clients={sidebarClients} selected={client} />
+            <ClientPicker
+                clients={sidebarClients}
+                selected={client}
+                onClearSelection={onClearSelection}
+            />
         </NavMain>
     );
 }

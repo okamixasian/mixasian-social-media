@@ -82,6 +82,7 @@ const scheduleTabs: { key: ClientTab; label: string }[] = [
 
 export default function ShowClient({
     client,
+    reportTimezones,
     connection,
     publishAccountPictures,
     metaManagement,
@@ -245,9 +246,10 @@ export default function ShowClient({
                 <Suspense fallback={<TabSkeleton />}>
                     <div className="grid gap-4">
                         <ClientInfo
-                            key={`${client.id}:${client.name}:${client.is_active ? 1 : 0}`}
+                            key={`${client.id}:${client.name}:${client.is_active ? 1 : 0}:${client.report_timezone ?? ''}`}
                             client={client}
                             canManage={canManage}
+                            reportTimezones={reportTimezones}
                         />
                         {canManage && connection && metaActions && (
                             <ClientMetaManagement

@@ -71,6 +71,13 @@ Schedule::command('content:sync-insights')->everyFifteenMinutes()->withoutOverla
 Schedule::command('content:publish-due')->everyMinute()->withoutOverlapping(5);
 Schedule::command('content:confirm-instagram')->everyTwoMinutes()->withoutOverlapping(5);
 
+if (config('services.reports.enabled') && config('services.reports.driver') === 'scheduler') {
+    Schedule::command('reports:tick --budget=20')->everyMinute()->withoutOverlapping(5)->runInBackground();
+}
+
+// Pembersihan laporan tetap berjalan meski modul dimatikan.
+Schedule::command('reports:purge')->daily()->withoutOverlapping(10);
+
 if (app()->isLocal()) {
     Schedule::command('debugbar:clear')->hourly();
 }

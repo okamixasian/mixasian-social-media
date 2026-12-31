@@ -14,6 +14,7 @@ class SaveClientRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
             'is_active' => ['required', 'boolean'],
+            'report_timezone' => ['nullable', 'string', 'max:64', 'timezone:all'],
         ];
     }
 }

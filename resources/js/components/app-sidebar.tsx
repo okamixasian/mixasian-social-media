@@ -41,6 +41,14 @@ export function AppSidebar() {
         sidebarClientContext(component, props, lastId);
     const openingClient = useRef<number | undefined>(undefined);
 
+    function handleClearSelection() {
+        openingClient.current = undefined;
+        setLastId(null);
+        saveLastClientId(userId, null);
+        setOpenMobile(false);
+        router.visit(home(), { replace: true });
+    }
+
     useEffect(() => {
         setLastId(rememberedId);
         saveLastClientId(userId, rememberedId);
@@ -91,7 +99,11 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent className="mt-[30px] gap-0 px-[15px] group-data-[collapsible=icon]:mt-4 group-data-[collapsible=icon]:px-1.5">
-                <NavClientAccounts client={selected} tab={activeTab} />
+                <NavClientAccounts
+                    client={selected}
+                    tab={activeTab}
+                    onClearSelection={handleClearSelection}
+                />
                 {auth.canManageWorkspace && (
                     <div className="mt-auto pt-6">
                         <NavMain label="Admin" items={adminItems} />

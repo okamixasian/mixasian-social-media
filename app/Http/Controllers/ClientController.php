@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveClientRequest;
 use App\Models\Client;
+use App\Models\ReportVersion;
 use App\Services\ClientContentFiles;
 use App\Services\FacebookSchedule;
+use App\Services\Reports\PurgeReports;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,10 +35,10 @@ class ClientController extends Controller
         return to_route('clients.show', ['client' => $client, 'tab' => 'detail']);
     }
 
-    public function destroy(Client $client, FacebookSchedule $facebook, ClientContentFiles $files): RedirectResponse
+    public function destroy(Client $client, FacebookSchedule $facebook, ClientContentFiles $files, PurgeReports $purgeReports): RedirectResponse
     {
         try {
-            $paths = DB::transaction(function () use ($client, $facebook): array {
+            [$paths, $reportFileKeys] = DB::transaction(function () use ($client, $facebook): array {
                 $locked = Client::query()->lockForUpdate()->findOrFail($client->id);
                 $facebook->cancelForClient($locked, 'client');
                 $paths = [];
@@ -52,16 +54,24 @@ class ClientController extends Controller
                         }
                     }
                 }
+                $reportFileKeys = array_values(ReportVersion::query()
+                    ->whereHas('report', fn ($query) => $query->where('client_id', $locked->id))
+                    ->whereNotNull('file_key')
+                    ->lockForUpdate()
+                    ->pluck('file_key')
+                    ->filter(fn (mixed $key): bool => is_string($key) && $key !== '')
+                    ->all());
                 $locked->delete();
 
-                return $paths;
+                return [$paths, $reportFileKeys];
             });
         } catch (ValidationException $error) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $error->getMessage()]);
 
             return to_route('clients.show', ['client' => $client, 'tab' => 'detail']);
         }
-        if ($files->removeUnused($client, $paths, includingBulkDrafts: true) > 0) {
+        $failedReportFiles = $purgeReports->deleteFileKeys($reportFileKeys);
+        if ($files->removeUnused($client, $paths, includingBulkDrafts: true) > 0 || $failedReportFiles > 0) {
             Inertia::flash('toast', ['type' => 'warning', 'message' => 'Client removed. Some media files could not be deleted.']);
 
             return to_route('home');

@@ -40,7 +40,11 @@ type Props = {
     uploads: PageData<VideoUpload>;
     clients: FilterOption[];
     uploaders: FilterOption[];
-    filters: { client: number | null; uploader: number | null };
+    filters: {
+        client: number | null;
+        uploader: number | null;
+        format: ContentFormat | null;
+    };
 };
 
 export default function UploadActivity({
@@ -52,7 +56,7 @@ export default function UploadActivity({
     filters,
 }: Props) {
     function navigate(changes: Partial<Props['filters']> & { date?: string }) {
-        const { date, client, uploader } = {
+        const { date, client, uploader, format } = {
             date: calendar.date,
             ...filters,
             ...changes,
@@ -64,6 +68,7 @@ export default function UploadActivity({
                     date,
                     client: client ?? undefined,
                     uploader: uploader ?? undefined,
+                    format: format ?? undefined,
                 },
             }),
             {},
@@ -80,23 +85,50 @@ export default function UploadActivity({
     return (
         <WorkspacePage
             title="Upload Activity"
-            subtitle={total + ' video · ' + calendar.label + ' · WITA'}
+            subtitle={total + ' konten · ' + calendar.label + ' · WITA'}
             action={
-                <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-[24rem]">
+                <div className="grid w-full min-w-0 grid-cols-3 gap-2 sm:w-[32rem]">
                     <ActivityFilter
                         id="upload-client"
-                        label="Klien"
+                        label="Client"
                         value={filters.client}
                         options={clients}
                         onChange={(client) => navigate({ client })}
                     />
                     <ActivityFilter
                         id="upload-uploader"
-                        label="Pengunggah"
+                        label="Uploader"
                         value={filters.uploader}
                         options={uploaders}
                         onChange={(uploader) => navigate({ uploader })}
                     />
+                    <div className="grid min-w-0 gap-1.5">
+                        <Label htmlFor="upload-format">Format</Label>
+                        <Select
+                            value={filters.format ?? 'all'}
+                            onValueChange={(next) =>
+                                navigate({
+                                    format:
+                                        next === 'all'
+                                            ? null
+                                            : (next as ContentFormat),
+                                })
+                            }
+                        >
+                            <SelectTrigger
+                                id="upload-format"
+                                className="w-full min-w-0 bg-card [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:truncate"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                                <SelectItem value="all">All</SelectItem>
+                                <SelectItem value="feed">Feed</SelectItem>
+                                <SelectItem value="reels">Reels</SelectItem>
+                                <SelectItem value="story">Story</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
             }
         >
@@ -105,7 +137,7 @@ export default function UploadActivity({
                     <CompactMonthCalendar
                         month={calendar}
                         counts={counts}
-                        countLabel="video"
+                        countLabel="konten"
                         onDateChange={(date) => navigate({ date })}
                     />
                     <section
@@ -120,7 +152,7 @@ export default function UploadActivity({
                                 {fullDate.format(calendarDate(calendar.date))}
                             </h2>
                             <Badge variant="secondary" aria-live="polite">
-                                {uploads.total} video
+                                {uploads.total} konten
                             </Badge>
                         </header>
                         {uploads.total === 0 ? (
@@ -132,9 +164,11 @@ export default function UploadActivity({
                                     className="size-7"
                                     aria-hidden="true"
                                 />
-                                {filters.client || filters.uploader
-                                    ? 'Tidak ada unggahan video yang cocok dengan filter pada tanggal ini.'
-                                    : 'Belum ada video yang diunggah pada tanggal ini.'}
+                                {filters.client ||
+                                filters.uploader ||
+                                filters.format
+                                    ? 'No uploads match the selected filters on this date.'
+                                    : 'No content uploaded on this date.'}
                             </div>
                         ) : (
                             <ol className="divide-y">
@@ -229,11 +263,9 @@ function UploadRow({ upload }: { upload: VideoUpload }) {
                             contentLabel(upload)
                         )}
                     </h3>
-                    {upload.caption?.trim() && (
-                        <Badge variant="outline">
-                            {formats[upload.format].label}
-                        </Badge>
-                    )}
+                    <Badge variant="outline">
+                        {formats[upload.format].label}
+                    </Badge>
                 </div>
                 <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-muted-foreground">
                     <span className="flex min-w-0 items-start gap-1.5 wrap-anywhere">

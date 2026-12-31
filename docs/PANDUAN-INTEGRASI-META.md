@@ -215,7 +215,7 @@ META_GRAPH_VERSION=v27.0
 META_MEDIA_BASE_URL="${R2_PUBLIC_URL}"
 ```
 
-Jika konfigurasi Laravel sempat di-cache di server, jalankan `php artisan optimize:clear` (atau panggil `/_deploy/clear?token=<DEPLOY_TOKEN>` pada hosting tanpa SSH).
+Jika konfigurasi Laravel sempat di-cache di server, jalankan `php artisan optimize:clear` (atau panggil `/_deploy/clear?token=<CRON_TOKEN>` pada hosting tanpa SSH).
 
 ### 5.2 Media URL Publik HTTPS (Wajib untuk Instagram & Video Facebook)
 

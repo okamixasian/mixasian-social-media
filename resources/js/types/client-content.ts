@@ -41,9 +41,15 @@ export type ClientTab =
     | 'detail'
     | 'settings'
     | 'meta'
-    | 'insight';
+    | 'insight'
+    | 'reports';
 export type ClientPlatform = 'facebook' | 'instagram';
-export type ClientSummary = { id: number; name: string; is_active: boolean };
+export type ClientSummary = {
+    id: number;
+    name: string;
+    is_active: boolean;
+    report_timezone?: string | null;
+};
 export type MetaSummary = {
     facebook_page_name: string;
     instagram_username: string;
@@ -198,6 +204,7 @@ export type ClientInsights = {
 
 export type ClientWorkspace = {
     client: ClientSummary;
+    reportTimezones?: string[] | null;
     canManage: boolean;
     canShareSchedule: boolean;
     directMediaUpload: boolean;

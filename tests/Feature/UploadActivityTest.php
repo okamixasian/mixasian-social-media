@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\User;
-use App\Models\VideoUpload;
 use App\UserRole;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,7 +67,7 @@ class UploadActivityTest extends TestCase
 
     #[TestWith(['reels'])]
     #[TestWith(['story'])]
-    public function test_replacing_a_video_records_the_editor_and_preserves_history_after_file_and_draft_deletion(string $replacementFormat): void
+    public function test_replacing_a_video_updates_content_item_and_preserves_video_upload_audit(string $replacementFormat): void
     {
         Storage::fake('local');
         $this->travelTo(CarbonImmutable::parse('2026-12-13 15:59:59 UTC'));
@@ -88,23 +87,17 @@ class UploadActivityTest extends TestCase
 
         Storage::disk('local')->assertMissing($original);
         $this->assertDatabaseCount('video_uploads', 2);
-        $this->get(route('upload-activity'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('upload-activity', ['date' => '2026-12-13']))->assertInertia(fn (Assert $page) => $page
             ->where('counts.2026-12-13', 1)
-            ->where('counts.2026-12-14', 1)
             ->where('uploads.total', 1)
             ->where('uploads.data.0.caption', $replacementFormat === 'story' ? null : 'Evening')
             ->where('uploads.data.0.format', $replacementFormat)
-            ->where('uploads.data.0.uploaderName', $editor->name));
+            ->where('uploads.data.0.uploaderName', $author->name));
 
         $this->actingAs($author)->delete(route('clients.content.destroy', [$client, $draft]))->assertRedirect();
         $this->get(route('upload-activity', ['date' => '2026-12-13']))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('counts.2026-12-13', 1)
-                ->where('uploads.data.0.time', '23:59')
-                ->where('uploads.data.0.uploaderName', $author->name)
-                ->where('uploads.data.0.caption', null)
-                ->where('uploads.data.0.format', 'reels')
-                ->where('uploads.data.0.detailsUrl', null));
+                ->where('uploads.total', 0));
     }
 
     public function test_caption_and_schedule_changes_do_not_count_an_existing_video_again(): void
@@ -186,24 +179,48 @@ class UploadActivityTest extends TestCase
         $this->assertDatabaseCount('video_uploads', 0);
     }
 
-    public function test_counts_details_and_uploader_choices_are_scoped_to_visible_clients_and_filters(): void
+    public function test_counts_details_and_filters_include_feed_reels_and_story_scoped_to_visible_clients(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-14 01:00:00 UTC'));
         [$first, $second, $private] = Client::factory()->count(3)->create();
         [$member, $colleague, $other] = User::factory()->count(3)->create();
         $member->assignedClients()->attach([$first->id, $second->id]);
         $colleague->assignedClients()->attach($first);
-        VideoUpload::factory()->recycle([$first, $member])->create(['format' => 'reels']);
-        VideoUpload::factory()->recycle([$first, $colleague])->create(['format' => 'story']);
-        VideoUpload::factory()->recycle([$second, $member])->create();
-        VideoUpload::factory()->recycle([$private, $other])->create();
-        VideoUpload::factory()->recycle([$private, $member])->create();
-        VideoUpload::factory()->recycle([$first, $member])->create(['uploaded_at' => now()->subDay()]);
+
+        $first->contentItems()->create([
+            'user_id' => $member->id, 'format' => 'reels', 'platforms' => ['instagram'],
+            'media' => [['path' => 'client-content/1/a.mp4', 'name' => 'a.mp4', 'mime' => 'video/mp4']],
+        ]);
+        $first->contentItems()->create([
+            'user_id' => $colleague->id, 'format' => 'story', 'platforms' => ['instagram'],
+            'media' => [['path' => 'client-content/1/b.jpg', 'name' => 'b.jpg', 'mime' => 'image/jpeg']],
+        ]);
+        $second->contentItems()->create([
+            'user_id' => $member->id, 'format' => 'feed', 'platforms' => ['facebook'],
+            'media' => [['path' => 'client-content/2/c.jpg', 'name' => 'c.jpg', 'mime' => 'image/jpeg']],
+        ]);
+        $private->contentItems()->create([
+            'user_id' => $other->id, 'format' => 'feed', 'platforms' => ['facebook'],
+            'media' => [['path' => 'client-content/3/d.jpg', 'name' => 'd.jpg', 'mime' => 'image/jpeg']],
+        ]);
+        $yesterday = $first->contentItems()->create([
+            'user_id' => $member->id, 'format' => 'feed', 'platforms' => ['instagram'],
+            'media' => [['path' => 'client-content/1/e.jpg', 'name' => 'e.jpg', 'mime' => 'image/jpeg']],
+        ]);
+        $yesterday->forceFill(['created_at' => now()->subDay(), 'updated_at' => now()->subDay()])->saveQuietly();
 
         $this->actingAs($member)->get(route('upload-activity'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('clients', 2)->has('uploaders', 2)
                 ->where('counts.2026-12-14', 3)->where('uploads.total', 3));
+
+        $this->get(route('upload-activity', ['format' => 'feed']))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.format', 'feed')
+                ->where('counts.2026-12-14', 1)
+                ->where('uploads.total', 1)
+                ->where('uploads.data.0.format', 'feed'));
+
         $this->get(route('upload-activity', ['client' => $first->id, 'uploader' => $member->id]))
             ->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('filters.client', $first->id)->where('filters.uploader', $member->id)

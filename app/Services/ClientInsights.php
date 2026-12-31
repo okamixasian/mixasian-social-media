@@ -28,7 +28,7 @@ class ClientInsights
             ])
             ->published()
             ->whereRelation('contentItem', 'client_id', $client->id)
-            ->with('contentItem:id,caption,format');
+            ->with('contentItem:id,client_id,caption,format,media,cover');
 
         $selected = $postId === null ? collect() : (clone $query)
             ->where('client_content_item_id', $postId)
@@ -84,11 +84,42 @@ class ClientInsights
             'platform' => $publication->platform,
             'publishedAt' => $publication->published_at?->toIso8601String(),
             'updatedAt' => $snapshot['updatedAt'] ?? null,
-            'thumbnail' => $snapshot['thumbnail'] ?? null,
+            'thumbnail' => $this->localThumbnail($publication->contentItem) ?? ($snapshot['thumbnail'] ?? null),
             'permalink' => $snapshot['permalink'] ?? $this->facebookLink($publication),
             'metrics' => [...array_fill_keys(MetaPublicationInsights::METRICS, null), ...($snapshot['metrics'] ?? [])],
             'status' => $status,
         ];
+    }
+
+    private function localThumbnail(ClientContentItem $item): ?string
+    {
+        $files = app(ClientContentFiles::class);
+        $asset = null;
+        $file = null;
+
+        if ($item->cover !== null) {
+            $asset = 'cover';
+            $file = $item->cover;
+        } elseif (isset($item->media[0]) && str_starts_with($item->media[0]['mime'], 'image/')) {
+            $asset = '0';
+            $file = $item->media[0];
+        } else {
+            return null;
+        }
+
+        if ($files->isRemote()) {
+            $url = $files->publicUrl($file['path']);
+            if ($url !== null) {
+                return $url;
+            }
+        }
+
+        return route('clients.content.media', [
+            'client' => $item->client_id,
+            'contentItem' => $item->id,
+            'asset' => $asset,
+            'v' => substr(hash('sha256', $file['path']), 0, 12),
+        ], absolute: false);
     }
 
     private function facebookLink(ClientContentPublication $publication): ?string

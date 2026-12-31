@@ -80,8 +80,12 @@ export function sidebarClientContext(
     props: ClientPageProps & { sidebarClients: SidebarClient[] },
     lastId: string | null,
 ) {
+    const isReports =
+        component === 'reports/index' || component === 'reports/show';
     const workspace =
-        component === 'clients/show' || component === 'clients/bulk-schedule';
+        component === 'clients/show' ||
+        component === 'clients/bulk-schedule' ||
+        isReports;
     const showRemembered =
         component === 'home' ||
         component === 'upload-activity' ||
@@ -98,7 +102,11 @@ export function sidebarClientContext(
     return {
         homeClientId: component === 'home' ? restorable?.id : undefined,
         selected: workspace ? client : showRemembered ? restorable : undefined,
-        activeTab: workspace ? (props.tab ?? 'publish') : undefined,
+        activeTab: isReports
+            ? 'reports'
+            : workspace
+              ? (props.tab ?? 'publish')
+              : undefined,
         rememberedId: restorable?.id.toString() ?? null,
     };
 }

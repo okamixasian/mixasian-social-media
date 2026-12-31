@@ -13,6 +13,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportFileController;
+use App\Http\Controllers\ReportRunController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
@@ -41,6 +44,9 @@ Route::post('/_cron/pending-renders', [CronController::class, 'pendingRenders'])
 Route::post('/_cron/run', [CronController::class, 'run'])
     ->withoutMiddleware('web')->name('cron.run');
 
+Route::post('/_cron/reports', [CronController::class, 'reports'])
+    ->withoutMiddleware('web')->name('cron.reports');
+
 Route::get('publication-media/{contentItem}/{asset}', [ClientContentController::class, 'publicationMedia'])
     ->whereNumber('contentItem')->where('asset', 'cover|[0-9]')->middleware('signed:relative')->name('content.publication-media');
 
@@ -57,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('clients', ClientController::class)->only('index');
     Route::get('schedule', ScheduleController::class)->name('schedule');
     Route::get('upload-activity', UploadActivityController::class)->name('upload-activity');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
     Route::prefix('clients/{client}')->name('clients.')->middleware('can:view-client,client')->scopeBindings()->group(function () {
         Route::get('/', [ClientWorkspaceController::class, 'show'])->name('show');
@@ -93,6 +100,22 @@ Route::middleware('auth')->group(function () {
             ->middleware('can:manage-workspace')->name('content.destroy');
         Route::get('content/{contentItem}/media/{asset}', [ClientContentController::class, 'media'])
             ->where('asset', 'cover|music|[0-9]')->name('content.media');
+
+        Route::get('reports', [ReportController::class, 'indexForClient'])->name('reports.index');
+        Route::post('reports', [ReportRunController::class, 'store'])
+            ->middleware('throttle:30,1')->name('reports.store');
+        Route::get('reports/runs/{run}', [ReportRunController::class, 'show'])
+            ->whereNumber('run')->withoutScopedBindings()->name('reports.runs.show');
+
+        Route::prefix('reports/{report}/versions/{version}')->name('reports.versions.')
+            ->whereNumber(['report', 'version'])->withoutScopedBindings()->group(function () {
+                Route::post('preview', [ReportFileController::class, 'preview'])->name('preview');
+                Route::get('preview/{previewId}', [ReportFileController::class, 'inline'])
+                    ->whereUuid('previewId')->name('inline');
+                Route::post('preview/{previewId}/complete', [ReportFileController::class, 'complete'])
+                    ->whereUuid('previewId')->name('complete');
+                Route::post('download', [ReportFileController::class, 'download'])->name('download');
+            });
     });
 
     Route::middleware('can:manage-workspace')->group(function () {
