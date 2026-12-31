@@ -20,6 +20,13 @@ class ReportController extends Controller
 {
     private const PER_PAGE = 20;
 
+    public function indexForClient(Request $request, Client $client, VisibleClients $visibleClients): HttpResponse
+    {
+        $request->merge(['client' => $client->id]);
+
+        return $this->index($request, $visibleClients);
+    }
+
     public function index(Request $request, VisibleClients $visibleClients): HttpResponse
     {
         /** @var User $user */

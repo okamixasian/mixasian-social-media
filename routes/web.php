@@ -14,6 +14,7 @@ use App\Http\Controllers\DeployController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportRunController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UploadActivityController;
 use App\Http\Controllers\UserController;
@@ -95,6 +96,12 @@ Route::middleware('auth')->group(function () {
             ->middleware('can:manage-workspace')->name('content.destroy');
         Route::get('content/{contentItem}/media/{asset}', [ClientContentController::class, 'media'])
             ->where('asset', 'cover|music|[0-9]')->name('content.media');
+
+        Route::get('reports', [ReportController::class, 'indexForClient'])->name('reports.index');
+        Route::post('reports', [ReportRunController::class, 'store'])
+            ->middleware('throttle:30,1')->name('reports.store');
+        Route::get('reports/runs/{run}', [ReportRunController::class, 'show'])
+            ->whereNumber('run')->withoutScopedBindings()->name('reports.runs.show');
     });
 
     Route::middleware('can:manage-workspace')->group(function () {

@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { FileBarChart2, Search } from 'lucide-react';
 import { useState } from 'react';
+import { ReportPeriodPicker } from '@/components/report-period-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -154,10 +155,14 @@ export default function ReportsIndex({
             <Head title="Reports" />
             <div className="grid gap-6">
                 <Card>
-                    <CardHeader className="pb-4">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4">
                         <CardTitle className="text-lg">
                             Daftar Laporan
                         </CardTitle>
+                        <ReportPeriodPicker
+                            clients={clients}
+                            defaultClientId={filters.client}
+                        />
                     </CardHeader>
                     <CardContent className="grid gap-4">
                         <div className="flex flex-wrap items-center gap-3">
