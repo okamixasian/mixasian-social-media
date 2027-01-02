@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\PublicationTaskStatus;
+use App\Services\QStash\QStashOutboxDispatcher;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -9,8 +11,10 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * @property int $id
@@ -26,15 +30,18 @@ use Illuminate\Support\Facades\Cache;
  * @phpstan-import-type Progress from \App\Services\InstagramCarousel
  * @phpstan-import-type ReelProgress from \App\Services\FacebookReelCover
  *
- * @property list<string>|Progress|ReelProgress|null $remote_ids
+ * @property list<string>|Progress|ReelProgress|array{facebook_photos: list<string>, revision: string}|null $remote_ids
  * @property string|null $post_id
  * @property string|null $error
  * @property Carbon|null $published_at
+ * @property string|null $cancellation_token
+ * @property Carbon|null $cancellation_started_at
+ * @property Carbon|null $cancellation_confirmed_at
  * @property Carbon|null $insight_checked_at
  * @property string|null $insight_status
  * @property array<string, mixed>|null $insight_snapshot
  */
-#[Fillable(['delivery_method', 'facebook_schedule_id', 'platform', 'account_id', 'status', 'available_at', 'started_at', 'remote_ids', 'post_id', 'error', 'published_at', 'insight_checked_at', 'insight_status', 'insight_snapshot'])]
+#[Fillable(['delivery_method', 'facebook_schedule_id', 'platform', 'account_id', 'status', 'available_at', 'started_at', 'remote_ids', 'post_id', 'error', 'published_at', 'cancellation_token', 'cancellation_started_at', 'cancellation_confirmed_at', 'insight_checked_at', 'insight_status', 'insight_snapshot'])]
 #[Hidden(['remote_ids', 'facebook_schedule_id'])]
 class ClientContentPublication extends Model
 {
@@ -162,6 +169,13 @@ class ClientContentPublication extends Model
         return $this->started_at === null && ! $this->remote_ids;
     }
 
+    public function preparingPhotos(): bool
+    {
+        return $this->platform === 'facebook' && $this->facebook_schedule_id === null
+            && in_array($this->status, ['processing', 'waiting'], true)
+            && isset($this->remote_ids['facebook_photos'], $this->remote_ids['revision']);
+    }
+
     public function hasUnverifiedFacebookUpload(): bool
     {
         if ($this->platform !== 'facebook' || $this->hasFacebookSchedule() || $this->remote_ids === null) {
@@ -231,6 +245,18 @@ class ClientContentPublication extends Model
         return $this->belongsTo(ClientContentItem::class, 'client_content_item_id');
     }
 
+    /** @return HasMany<PublicationTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(PublicationTask::class, 'publication_id');
+    }
+
+    public function managedByOutbox(): bool
+    {
+        return Schema::hasTable('publication_tasks') && $this->tasks()->where('provider', 'qstash')
+            ->whereIn('action', QStashOutboxDispatcher::ACTIONS)->exists();
+    }
+
     /** @param Builder<ClientContentPublication> $query */
     #[Scope]
     protected function published(Builder $query): void
@@ -243,16 +269,31 @@ class ClientContentPublication extends Model
     protected function due(Builder $query): void
     {
         // Also recover missed after-commit dispatches and interrupted Facebook confirmations.
-        $query->whereNull('post_id')->whereNull('published_at')->where(function (Builder $jobs): void {
-            $jobs->where(fn (Builder $due) => $due->whereIn('status', self::ACTIVE_STATUSES)
-                ->where('available_at', '<=', now()))
-                ->orWhere(fn (Builder $early) => $early->where('delivery_method', 'facebook')
-                    ->where('status', 'pending')->whereNull('facebook_schedule_id'))
-                ->orWhere(fn (Builder $review) => $review->where(fn (Builder $fb) => $fb
-                    ->where('delivery_method', 'facebook')->orWhereNotNull('facebook_schedule_id'))
-                    ->where('status', 'review')->where('available_at', '<=', now())
-                    ->whereRelation('contentItem', 'proposed_at', '>', now()->subDay()));
-        });
+        // Skip publications actively owned by QStash tasks to prevent double execution with HTTP cron.
+        $query->whereNull('post_id')->whereNull('published_at')
+            ->whereDoesntHave('tasks', fn (Builder $tasks) => $tasks
+                ->where('provider', 'qstash')
+                ->whereNotIn('status', PublicationTaskStatus::TERMINAL))
+            ->where(function (Builder $jobs): void {
+                $jobs->where(fn (Builder $due) => $due->whereIn('status', self::ACTIVE_STATUSES)
+                    ->where('available_at', '<=', now()))
+                    ->orWhere(fn (Builder $early) => $early->where('delivery_method', 'facebook')
+                        ->where('status', 'pending')->whereNull('facebook_schedule_id'))
+                    ->orWhere(fn (Builder $review) => $review->where(fn (Builder $fb) => $fb
+                        ->where('delivery_method', 'facebook')->orWhereNotNull('facebook_schedule_id'))
+                        ->where('status', 'review')->where('available_at', '<=', now())
+                        ->whereRelation('contentItem', 'proposed_at', '>', now()->subDay()));
+            });
+    }
+
+    /** @param Builder<ClientContentPublication> $query */
+    #[Scope]
+    protected function instagramReceiptDue(Builder $query): void
+    {
+        $query->where('platform', 'instagram')->where('status', 'published')
+            ->where(fn (Builder $missing) => $missing->whereNull('post_id')->orWhere('post_id', ''))
+            ->whereNull('error')->where('published_at', '>=', now()->subMinutes(15))
+            ->whereColumn('available_at', '>', 'published_at')->where('available_at', '<=', now());
     }
 
     /** @param Builder<ClientContentPublication> $query */
@@ -260,6 +301,9 @@ class ClientContentPublication extends Model
     protected function instagramConfirmationDue(Builder $query): void
     {
         $query->where('platform', 'instagram')->where('status', 'review')->whereNull('post_id')->whereNull('published_at')
+            ->whereDoesntHave('tasks', fn (Builder $tasks) => $tasks
+                ->where('provider', 'qstash')
+                ->whereNotIn('status', PublicationTaskStatus::TERMINAL))
             ->whereJsonLength('remote_ids', '>', 0)
             ->where('started_at', '>', now()->subDay())
             ->where('available_at', '<=', now());
@@ -273,6 +317,8 @@ class ClientContentPublication extends Model
             'started_at' => 'datetime',
             'remote_ids' => 'array',
             'published_at' => 'datetime',
+            'cancellation_started_at' => 'datetime',
+            'cancellation_confirmed_at' => 'datetime',
             'insight_checked_at' => 'datetime',
             'insight_snapshot' => 'array',
         ];

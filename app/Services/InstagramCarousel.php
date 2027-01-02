@@ -133,6 +133,12 @@ final class InstagramCarousel
         }
     }
 
+    /** @return list<string> */
+    public function childIds(): array
+    {
+        return $this->progress['children'];
+    }
+
     public function stage(): string
     {
         if ($this->finished) {
@@ -175,7 +181,7 @@ final class InstagramCarousel
         }
     }
 
-    private function subject(): string
+    public function subject(): string
     {
         $index = $this->index();
 

@@ -246,6 +246,14 @@ cloudflared --version
     > - **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**: `<URL_TUNNEL>/meta/callback`
     > - **App Settings → Basic → App Domains**: `<host>.trycloudflare.com` (tanpa `https://` dan tanpa path)
 
+    **Alternatif Laragon (tanpa `php artisan serve`):** jika web server Laragon (Apache/Nginx) sudah melayani aplikasi, jalankan:
+
+    ```bash
+    composer run dev-laragon
+    ```
+
+    Skrip ini hanya menjalankan `queue:listen`, `pnpm run dev`, dan `schedule:work` (tanpa `php artisan serve`) sehingga lebih stabil di Windows dan menghindari error intermiten pembacaan `.env` (`MissingAppKeyException`).
+
     **Alternatif tanpa tunnel:** jika hanya menguji UI/fitur lokal tanpa integrasi Meta atau HTTPS publik, jalankan:
 
     ```bash
@@ -341,8 +349,18 @@ Argumen email boleh dikosongkan hanya jika terdapat tepat satu akun di database.
 | `R2_ENDPOINT`                 | _(kosong)_                        | Endpoint S3 R2 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)                                  |
 | `R2_PUBLIC_URL`               | _(kosong)_                        | URL HTTPS publik bucket R2 (Custom Domain atau `https://pub-*.r2.dev`)                            |
 | `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY`                         | Secret opsional untuk WebAuthn user handle                                                        |
-| `DEPLOY_TOKEN`                | _(kosong)_                        | Token rahasia untuk mengakses endpoint `/_deploy/{command}`                                       |
-| `CRON_TOKEN`                  | _(kosong)_                        | Token rahasia header `X-Cron-Token` untuk endpoint `/_cron/run` & `/_cron/pending-renders`        |
+| `CRON_TOKEN`                  | _(kosong)_                        | Token rahasia tunggal untuk `/_deploy/*` dan header `X-Cron-Token` endpoint `/_cron/*`            |
+| `PUBLISH_TASK_DRIVER`         | `database`                        | Driver tugas publikasi (`database` default / HTTP cron; `qstash` opsional)                        |
+| `QSTASH_ENABLED`              | `false`                           | Aktifkan integrasi QStash (opsional; default nonaktif, endpoint `/api/qstash/*` return `404`)     |
+| `QSTASH_PRODUCTION_ENABLED`   | `false`                           | Safety opt-in wajib `true` jika QStash diaktifkan saat `APP_ENV=production`                       |
+| `QSTASH_OUTBOX_ENABLED`       | `false`                           | Aktifkan endpoint webhook `POST /api/qstash/tasks`                                                |
+| `QSTASH_RECOVERY_ENABLED`     | `false`                           | Aktifkan endpoint recovery `POST /api/qstash/recovery`                                            |
+| `QSTASH_INSIGHTS_ENABLED`     | `false`                           | Aktifkan endpoint sinkronisasi insight `POST /api/qstash/insights`                                |
+| `QSTASH_URL`                  | _(kosong)_                        | Endpoint resmi Upstash QStash (`qstash.upstash.io`, `qstash-eu-central-1`, `qstash-us-east-1`)   |
+| `QSTASH_TOKEN`                | _(kosong)_                        | Token API Upstash QStash                                                                          |
+| `QSTASH_CURRENT_SIGNING_KEY`  | _(kosong)_                        | Signing key aktif dari Upstash (≥ 32 karakter, berbeda dari `NEXT` dan `QSTASH_TOKEN`)            |
+| `QSTASH_NEXT_SIGNING_KEY`     | _(kosong)_                        | Signing key rotasi dari Upstash (≥ 32 karakter, wajib berbeda di production)                      |
+| `QSTASH_CALLBACK_URL`         | `"${APP_URL}/api/qstash/tasks"`   | URL callback HTTPS publik (tanpa hardcode domain, wajib berakhir `/api/qstash/tasks`)             |
 | `DEBUGBAR_ENABLED`            | _(unset / mengikuti `APP_DEBUG`)_ | Set `false` bila `fruitcake/laravel-debugbar` memperbesar header respons di belakang proxy/tunnel |
 | `AWS_*`                       | _(kosong)_                        | Konfigurasi opsional penyimpanan AWS S3                                                           |
 
@@ -472,15 +490,18 @@ Untuk hosting seperti `dashboard.free-hosting.org` (tanpa cron/queue daemon, `pr
 | `GET /_cron/health`                                                              | Publik (ringan)         | Health check untuk melewati tantangan JS hosting pada Puppeteer               |
 | `POST /_cron/pending-renders`                                                    | `X-Cron-Token`          | Daftar item bermusik belum terender di R2 beserta presigned `PUT` URL         |
 | `POST /_cron/run`                                                                | `X-Cron-Token`          | Eksekusi sinkron publish, confirm IG, dan sync insights (time budget 25 dtk)  |
-| `GET /_deploy/{command}?token=...`                                               | `DEPLOY_TOKEN`          | Endpoint deployment whitelist (`migrate`, `clear`, `optimize`)                |
+| `POST /_cron/reports`                                                            | `X-Cron-Token`          | Eksekusi pemrosesan laporan via HTTP cron                                     |
+| `POST /api/qstash/{tasks,recovery,insights}`                                     | Upstash Signature       | Webhook QStash opsional (return JSON `404` saat default nonaktif)             |
+| `GET /_deploy/{command}?token=...`                                               | `CRON_TOKEN`            | Endpoint deployment whitelist (`migrate`, `clear`, `optimize`)                |
 
 ### Perintah Artisan Custom
 
 - `php artisan users:create-admin` — membuat akun admin pertama secara interaktif.
 - `php artisan users:make-admin {email?}` — memberikan role `admin` ke akun yang sudah ada.
-- `php artisan content:publish-due` — menjalankan dispatch manual konten jatuh tempo.
+- `php artisan content:publish-due` — menjalankan dispatch manual konten jatuh tempo (melewati task QStash aktif).
 - `php artisan content:confirm-instagram` — menjalankan konfirmasi manual publikasi Instagram yang menggantung.
 - `php artisan content:sync-insights` — menjalankan sinkronisasi manual insight konten yang sudah terbit.
+- `php artisan qstash:status` — memeriksa status konfigurasi QStash, skema `publication_tasks`, dan heartbeat callback tanpa memanggil provider eksternal.
 
 ---
 

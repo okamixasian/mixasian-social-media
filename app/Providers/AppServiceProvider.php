@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Models\Client;
 use App\Models\User;
+use App\Services\QStash\QStashExecutionHandler;
+use App\Services\QStash\QStashOutboxDispatcher;
+use App\Services\QStash\QStashPublicationHandler;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        if ($this->app->runningUnitTests() || QStashOutboxDispatcher::enabled()) {
+            $this->app->bind(QStashExecutionHandler::class, QStashPublicationHandler::class);
+        }
     }
 
     /**

@@ -28,6 +28,28 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'publish_task_driver' => env('PUBLISH_TASK_DRIVER', 'database'),
+
+    'qstash' => [
+        'enabled' => env('QSTASH_ENABLED', false),
+        'production_enabled' => env('QSTASH_PRODUCTION_ENABLED', false),
+        'outbox_enabled' => env('QSTASH_OUTBOX_ENABLED', false),
+        'recovery_enabled' => env('QSTASH_RECOVERY_ENABLED', false),
+        'recovery_limit' => (int) env('QSTASH_RECOVERY_LIMIT', 25),
+        'recovery_seconds' => (int) env('QSTASH_RECOVERY_SECONDS', 5),
+        'insights_enabled' => env('QSTASH_INSIGHTS_ENABLED', false),
+        'insights_limit' => filter_var(env('QSTASH_INSIGHTS_LIMIT', 20), FILTER_VALIDATE_INT),
+        'insights_seconds' => filter_var(env('QSTASH_INSIGHTS_SECONDS', 10), FILTER_VALIDATE_INT),
+        'url' => env('QSTASH_URL'),
+        'token' => env('QSTASH_TOKEN'),
+        'current_signing_key' => env('QSTASH_CURRENT_SIGNING_KEY'),
+        'next_signing_key' => env('QSTASH_NEXT_SIGNING_KEY'),
+        'callback_url' => env('QSTASH_CALLBACK_URL'),
+        'max_delay_days' => filter_var(env('QSTASH_MAX_DELAY_DAYS', 6), FILTER_VALIDATE_INT),
+        'connect_timeout' => filter_var(env('QSTASH_CONNECT_TIMEOUT', 5), FILTER_VALIDATE_INT),
+        'request_timeout' => filter_var(env('QSTASH_REQUEST_TIMEOUT', 10), FILTER_VALIDATE_INT),
+    ],
+
     'meta' => [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),

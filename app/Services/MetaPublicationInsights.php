@@ -16,33 +16,30 @@ class MetaPublicationInsights
 
     public function __construct(private readonly MetaGraph $graph) {}
 
-    public function sync(ClientContentPublication $publication): void
+    public function sync(ClientContentPublication $publication, ?InsightBudget $budget = null): ?string
     {
         $item = $publication->contentItem;
+        if ($item === null || $item->client === null || $publication->published_at === null) {
+            return null;
+        }
         $connection = $item->client->metaConnection;
         $snapshot = $publication->insight_snapshot ?? [];
         $id = $publication->post_id;
         $instagram = $publication->platform === 'instagram';
 
         if ($instagram && $item->format === 'story' && $publication->published_at->lte(now()->subDay())) {
-            $this->record($publication, isset($snapshot['updatedAt']) ? 'ready' : 'unavailable');
-
-            return;
+            return $this->record($publication, isset($snapshot['updatedAt']) ? 'ready' : 'unavailable');
         }
 
         $accountId = $instagram ? $connection?->instagram_account_id : $connection?->facebook_page_id;
         $token = $instagram ? $connection?->instagram_user_access_token : $connection?->access_token;
 
         if ($connection === null || $connection->requiresReconnect() || $accountId !== $publication->account_id || ! filled($token)) {
-            $this->record($publication, 'reconnect');
-
-            return;
+            return $this->record($publication, 'reconnect');
         }
 
         if (! $this->graph->configured() || ! is_string($id) || preg_match('/^\d+(?:_\d+)?$/D', $id) !== 1) {
-            $this->record($publication, 'unavailable');
-
-            return;
+            return $this->record($publication, 'unavailable');
         }
 
         $reel = ! $instagram && $item->format === 'reels';
@@ -52,12 +49,10 @@ class MetaPublicationInsights
             default => ['insights', ['post_total_media_view_unique', 'post_media_view', 'post_reactions_by_type_total']],
         };
 
-        $response = $this->get($token, "$id/$edge", ['metric' => implode(',', $metricNames)]);
+        $response = $this->get($token, "$id/$edge", ['metric' => implode(',', $metricNames)], $budget);
         $error = $this->responseStatus($response);
         if ($error === 'reconnect' || $error === 'error') {
-            $this->record($publication, $error);
-
-            return;
+            return $this->record($publication, $error);
         }
 
         $values = $response?->json('data');
@@ -82,7 +77,7 @@ class MetaPublicationInsights
 
         $publishedAt = $this->publicationTime($snapshot['publishedAt'] ?? null);
 
-        $this->record(
+        return $this->record(
             $publication,
             $error ?? ($hasMetrics ? 'ready' : 'unavailable'),
             $snapshot,
@@ -115,7 +110,7 @@ class MetaPublicationInsights
     }
 
     /** @param array<string, mixed>|null $snapshot */
-    private function record(ClientContentPublication $publication, string $status, ?array $snapshot = null, ?CarbonImmutable $publishedAt = null): void
+    private function record(ClientContentPublication $publication, string $status, ?array $snapshot = null, ?CarbonImmutable $publishedAt = null): string
     {
         $changes = ['insight_status' => $status, 'insight_checked_at' => now()];
         if ($snapshot !== null) {
@@ -131,13 +126,23 @@ class MetaPublicationInsights
             ->where('post_id', $publication->post_id)
             ->where('insight_checked_at', $publication->insight_checked_at)
             ->update($changes));
+
+        return $status;
     }
 
     /** @param array<string, string> $query */
-    private function get(string $token, string $path, array $query): ?Response
+    private function get(string $token, string $path, array $query, ?InsightBudget $budget = null): ?Response
     {
+        $timeout = 5;
+        if ($budget !== null) {
+            $remaining = $budget->startRequest();
+            if ($remaining === null) {
+                return null;
+            }
+            $timeout = max(1, (int) floor($remaining));
+        }
         try {
-            return $this->graph->authenticatedRequest($token, timeout: 5)->get($path, $query);
+            return $this->graph->authenticatedRequest($token, timeout: $timeout)->get($path, $query);
         } catch (ConnectionException) {
             return null;
         }

@@ -73,6 +73,20 @@ class ClientContentItem extends Model
         return $musicVideo === null ? $this->media : [$musicVideo];
     }
 
+    /** @return list<array{path: string, name: string, mime: string}> */
+    public function instagramMedia(): array
+    {
+        return $this->mediaForPublication();
+    }
+
+    public function publicationAssetVersion(string $asset): string
+    {
+        $file = $asset === 'cover' ? $this->cover : ($this->mediaForPublication()[(int) $asset] ?? null);
+        $identity = [$this->client_id, $this->id, $asset, $file['path'] ?? null, $file['mime'] ?? null];
+
+        return hash('sha256', json_encode($identity, JSON_THROW_ON_ERROR));
+    }
+
     /** @return array{scope: string|null, reason: string|null, version: string}|null */
     public function cancellation(Client $client): ?array
     {

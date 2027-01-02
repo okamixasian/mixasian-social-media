@@ -13,11 +13,21 @@ use Illuminate\Support\Str;
 
 class MetaContentPublisher
 {
+    private ?Closure $requestGuard = null;
+
     public function __construct(
         private MetaGraph $graph,
         private MusicVideoRenderer $music,
         private ClientContentFiles $files,
     ) {}
+
+    public function withRequestGuard(Closure $guard): self
+    {
+        $publisher = clone $this;
+        $publisher->requestGuard = $guard;
+
+        return $publisher;
+    }
 
     public function mediaBaseUrl(): ?string
     {
@@ -519,8 +529,35 @@ class MetaContentPublisher
      * @param  array{resource, string, string}|null  $upload
      * @return array<string, mixed>
      */
+    /** @param array{path: string, name: string, mime: string} $file */
+    public function uploadPhoto(ClientContentPublication $target, array $file, string $token): string
+    {
+        $stream = $this->openMedia($file['path']);
+        try {
+            return $this->id($this->send(
+                'POST',
+                $target->account_id.'/photos',
+                $token,
+                ['published' => 'false'],
+                upload: [$stream, basename($file['path']), $file['mime']],
+            ));
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @param  array{0: resource, 1: string, 2: string}|null  $upload
+     * @return array<string, mixed>
+     */
     private function send(string $method, string $path, string $token, array $fields, ?array $upload = null, int $timeout = 7): array
     {
+        if ($this->requestGuard !== null) {
+            ($this->requestGuard)();
+        }
         $request = $this->graph->authenticatedRequest($token, timeout: $timeout);
         if ($upload !== null) {
             [$stream, $name, $mime] = $upload;
