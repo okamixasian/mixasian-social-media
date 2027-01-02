@@ -30,7 +30,7 @@ class FacebookSchedule
         };
     }
 
-    public function plan(ClientContentItem $item, ClientContentPublication $target): void
+    public function plan(ClientContentItem $item, ClientContentPublication $target, bool $dispatchToQueue = true): void
     {
         $remote = $target->platform === 'facebook' && self::eligible($item);
         $target->fill([
@@ -41,7 +41,7 @@ class FacebookSchedule
         ]);
         $item->publications()->save($target);
 
-        if ($remote) {
+        if ($remote && $dispatchToQueue) {
             DB::afterCommit(static function () use ($target): void {
                 // A queue outage must not trigger file cleanup after a successful commit.
                 try {

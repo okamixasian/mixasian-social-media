@@ -3,12 +3,20 @@
 use App\Jobs\ConfirmInstagramPublication;
 use App\Jobs\PublishClientContent;
 use App\Models\ClientContentPublication;
+use App\Models\PublicationTask;
+use App\PublicationTaskStatus;
+use App\Services\InsightSync;
 use App\Services\MetaPublicationException;
+use App\Services\QStash\QStashConfiguration;
+use App\Services\QStash\QStashEndpoint;
+use App\Services\QStash\QStashOutboxDispatcher;
+use App\Services\QStash\QStashRecovery;
 use App\Services\ScheduleClientContentPublication;
 use App\Services\SyncDuePublicationInsights;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -66,6 +74,58 @@ Artisan::command('content:confirm-instagram', function (): void {
 Artisan::command('content:sync-insights', function (SyncDuePublicationInsights $sync): void {
     $sync->handle(limit: 5);
 })->purpose('Refresh saved Instagram and Facebook publication insights');
+
+Artisan::command('qstash:status', function (QStashOutboxDispatcher $outbox, QStashRecovery $recovery, InsightSync $insights): int {
+    $environment = app()->environment();
+    $driver = config('services.publish_task_driver');
+    $clientIssues = QStashConfiguration::clientIssues();
+    $webhookIssues = QStashConfiguration::webhookIssues();
+    $issues = array_unique([...QStashConfiguration::activationIssues(), ...$clientIssues, ...$webhookIssues]);
+    $this->line('Offline configuration and recorded heartbeats only. Provider connectivity not tested.');
+    $this->line('Environment: '.(in_array($environment, ['production', 'local', 'testing'], true) ? $environment : 'unsupported'));
+    $this->line('Publication driver: '.(in_array($driver, ['database', 'qstash'], true) ? $driver : 'unsupported'));
+    $this->line('Production opt-in: '.(config('services.qstash.production_enabled') === true ? 'on' : 'off'));
+    $this->line('QStash enabled flag: '.(config('services.qstash.enabled') === true ? 'on' : 'off'));
+    $this->line('Callback: '.(in_array('QSTASH_CALLBACK_URL', $issues, true) ? 'missing or invalid' : 'configured'));
+    $this->line('Signing keys: '.(array_diff($webhookIssues, ['QSTASH_CALLBACK_URL']) ? 'missing or invalid' : 'configured'));
+    if (config('services.qstash.outbox_enabled') !== true) {
+        $issues[] = 'QSTASH_OUTBOX_ENABLED';
+    }
+    if (config('services.qstash.recovery_enabled') !== true) {
+        $issues[] = 'QSTASH_RECOVERY_ENABLED';
+    }
+    if ($issues) {
+        $this->line('Missing, invalid or disabled for QStash publishing: '.implode(', ', $issues));
+    }
+
+    $schema = Schema::hasTable('publication_tasks');
+    $pending = $schema ? PublicationTask::query()->where('provider', 'qstash')->whereNotNull('publication_id')
+        ->whereNotIn('status', PublicationTaskStatus::TERMINAL)->count() : 0;
+    $this->line("Non-terminal QStash publication tasks: $pending");
+    $migrated = $schema && Schema::hasColumns('client_content_publications', [
+        'cancellation_token', 'cancellation_started_at', 'cancellation_confirmed_at',
+    ]);
+    $this->line('Publication schema: '.($migrated ? 'ready' : 'incomplete'));
+    $ready = $outbox->ready() && $migrated;
+    $this->line('Publication outbox: '.($ready ? 'configured' : 'disabled or incomplete'));
+    $healthy = $ready || ($pending === 0 && $driver === 'database');
+    foreach ([QStashEndpoint::Recovery, QStashEndpoint::Insights] as $endpoint) {
+        $required = $endpoint === QStashEndpoint::Recovery
+            ? $ready || $pending > 0 || config('services.qstash.recovery_enabled')
+            : config('services.qstash.insights_enabled');
+        if (! $required) {
+            $this->line($endpoint->value.': disabled');
+
+            continue;
+        }
+        $enabled = $endpoint === QStashEndpoint::Recovery ? $ready && $recovery->enabled() : $insights->ready();
+        $recent = $enabled && $endpoint->recent();
+        $this->line($endpoint->value.': '.(! $enabled ? 'disabled or incomplete' : ($recent ? 'recent callback' : 'no recent callback')));
+        $healthy = $healthy && $recent;
+    }
+
+    return $healthy ? 0 : 1;
+})->purpose('Check QStash ownership and recent recurring callbacks without contacting any provider');
 
 Schedule::command('content:sync-insights')->everyFifteenMinutes()->withoutOverlapping(10);
 Schedule::command('content:publish-due')->everyMinute()->withoutOverlapping(5);

@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.3",
         "aws/aws-sdk-php": "~3.0",
+        "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
@@ -57,6 +58,11 @@
             "Composer\\Config::disableProcessTimeout",
             "@putenv FORCE_COLOR=1",
             "npx concurrently -c \"blue.bold,magenta.bold,yellow.bold,green.bold\" \"php artisan serve\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"pnpm run dev\" \"php artisan schedule:work\" --names=\"server,queue,vite,scheduler\""
+        ],
+        "dev-laragon": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv FORCE_COLOR=1",
+            "npx concurrently -c \"magenta.bold,yellow.bold,green.bold\" \"php artisan queue:listen --queue=content-publishing,default --tries=1 --timeout=80\" \"pnpm run dev\" \"php artisan schedule:work\" --names=\"queue,vite,scheduler\""
         ],
         "dev:tunnel": [
             "Composer\\Config::disableProcessTimeout",

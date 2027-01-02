@@ -45,6 +45,14 @@ final class FacebookReelCover
         ]));
     }
 
+    public static function checkpoint(ClientContentItem $item, ClientContentPublication $target, string $revision, string $state, int $attempt): void
+    {
+        $target->update(['remote_ids' => [
+            'video_id' => self::videoId($item, $target),
+            'cover' => ['revision' => $revision, 'state' => $state, 'attempt' => $attempt, 'at' => now()->timestamp],
+        ]]);
+    }
+
     public static function afterConfirmation(ClientContentItem $item, ClientContentPublication $target, bool $edited = false): void
     {
         $video = self::videoId($item, $target);
