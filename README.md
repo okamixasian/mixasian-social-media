@@ -356,7 +356,7 @@ Argumen email boleh dikosongkan hanya jika terdapat tepat satu akun di database.
 | `QSTASH_OUTBOX_ENABLED`       | `false`                           | Aktifkan endpoint webhook `POST /api/qstash/tasks`                                                |
 | `QSTASH_RECOVERY_ENABLED`     | `false`                           | Aktifkan endpoint recovery `POST /api/qstash/recovery`                                            |
 | `QSTASH_INSIGHTS_ENABLED`     | `false`                           | Aktifkan endpoint sinkronisasi insight `POST /api/qstash/insights`                                |
-| `QSTASH_URL`                  | _(kosong)_                        | Endpoint resmi Upstash QStash (`qstash.upstash.io`, `qstash-eu-central-1`, `qstash-us-east-1`)   |
+| `QSTASH_URL`                  | _(kosong)_                        | Endpoint resmi Upstash QStash (`qstash.upstash.io`, `qstash-eu-central-1`, `qstash-us-east-1`)    |
 | `QSTASH_TOKEN`                | _(kosong)_                        | Token API Upstash QStash                                                                          |
 | `QSTASH_CURRENT_SIGNING_KEY`  | _(kosong)_                        | Signing key aktif dari Upstash (≥ 32 karakter, berbeda dari `NEXT` dan `QSTASH_TOKEN`)            |
 | `QSTASH_NEXT_SIGNING_KEY`     | _(kosong)_                        | Signing key rotasi dari Upstash (≥ 32 karakter, wajib berbeda di production)                      |
